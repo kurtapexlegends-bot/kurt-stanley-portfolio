@@ -1,0 +1,145 @@
+import type { PortfolioData } from '../../data/portfolio';
+import { AdminFieldError, getAdminInputClass } from './adminShared';
+
+interface ContactEditorProps {
+  contact: PortfolioData['contact'];
+  onChange: (nextContact: PortfolioData['contact']) => void;
+  errors?: Record<string, string>;
+}
+
+export function ContactEditor({
+  contact,
+  onChange,
+  errors = {},
+}: ContactEditorProps) {
+  const update = (field: keyof PortfolioData['contact'], value: string) => {
+    onChange({ ...contact, [field]: value });
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="border-b border-zinc-950/[0.08] pb-4">
+        <h2 className="text-lg font-semibold tracking-tight text-[#09090B]">
+          Contact &amp; Social Links
+        </h2>
+        <p className="mt-1 text-xs text-zinc-600">
+          Update your contact section text, direct email, social profiles, and
+          optional Formspree/Web3Forms endpoint.
+        </p>
+      </div>
+
+      <div>
+        <label htmlFor="contact-heading-input" className="block text-xs font-medium text-[#09090B]">
+          Section Heading <span className="text-red-700">*</span>
+        </label>
+        <input
+          id="contact-heading-input"
+          type="text"
+          required
+          value={contact.heading}
+          onChange={(e) => update('heading', e.target.value)}
+          aria-invalid={Boolean(errors['contact.heading'])}
+          aria-describedby={errors['contact.heading'] ? 'contact-heading-input-error' : undefined}
+          className={getAdminInputClass(Boolean(errors['contact.heading']))}
+        />
+        <AdminFieldError error={errors['contact.heading']} inputId="contact-heading-input" />
+      </div>
+
+      <div>
+        <label htmlFor="contact-subtext-input" className="block text-xs font-medium text-[#09090B]">
+          Intro Text <span className="text-red-700">*</span>
+        </label>
+        <textarea
+          id="contact-subtext-input"
+          rows={3}
+          required
+          value={contact.subtext}
+          onChange={(e) => update('subtext', e.target.value)}
+          aria-invalid={Boolean(errors['contact.subtext'])}
+          aria-describedby={errors['contact.subtext'] ? 'contact-subtext-input-error' : undefined}
+          className={getAdminInputClass(Boolean(errors['contact.subtext']))}
+        />
+        <AdminFieldError error={errors['contact.subtext']} inputId="contact-subtext-input" />
+      </div>
+
+      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+        <div>
+          <label htmlFor="contact-email-input" className="block text-xs font-medium text-[#09090B]">
+            Direct Email Address <span className="text-red-700">*</span>
+          </label>
+          <input
+            id="contact-email-input"
+            type="email"
+            required
+            value={contact.email}
+            onChange={(e) => update('email', e.target.value)}
+            aria-invalid={Boolean(errors['contact.email'])}
+            aria-describedby={errors['contact.email'] ? 'contact-email-input-error' : undefined}
+            className={getAdminInputClass(Boolean(errors['contact.email']), 'font-mono')}
+          />
+          <AdminFieldError error={errors['contact.email']} inputId="contact-email-input" />
+        </div>
+        <div>
+          <label htmlFor="contact-endpoint-input" className="block text-xs font-medium text-[#09090B]">
+            Form Endpoint (optional)
+          </label>
+          <input
+            id="contact-endpoint-input"
+            type="url"
+            placeholder="https://formspree.io/f/your-id"
+            value={contact.formEndpoint}
+            onChange={(e) => update('formEndpoint', e.target.value)}
+            aria-invalid={Boolean(errors['contact.formEndpoint'])}
+            aria-describedby={
+              errors['contact.formEndpoint']
+                ? 'contact-endpoint-input-error'
+                : 'contact-endpoint-input-hint'
+            }
+            className={getAdminInputClass(Boolean(errors['contact.formEndpoint']), 'font-mono text-xs')}
+          />
+          <p id="contact-endpoint-input-hint" className="mt-1.5 text-xs text-zinc-600">
+            Leave empty to use the built-in Email App + Copy Message flow.
+          </p>
+          <AdminFieldError error={errors['contact.formEndpoint']} inputId="contact-endpoint-input" />
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+        <div>
+          <label htmlFor="contact-github-input" className="block text-xs font-medium text-[#09090B]">
+            GitHub URL
+          </label>
+          <input
+            id="contact-github-input"
+            type="url"
+            placeholder="https://github.com/username"
+            value={contact.githubUrl}
+            onChange={(e) => update('githubUrl', e.target.value)}
+            aria-invalid={Boolean(errors['contact.githubUrl'])}
+            aria-describedby={errors['contact.githubUrl'] ? 'contact-github-input-error' : undefined}
+            className={getAdminInputClass(Boolean(errors['contact.githubUrl']), 'font-mono text-xs')}
+          />
+          <AdminFieldError error={errors['contact.githubUrl']} inputId="contact-github-input" />
+        </div>
+        <div>
+          <label htmlFor="contact-linkedin-input" className="block text-xs font-medium text-[#09090B]">
+            LinkedIn URL
+          </label>
+          <input
+            id="contact-linkedin-input"
+            type="url"
+            placeholder="https://linkedin.com/in/username"
+            value={contact.linkedinUrl}
+            onChange={(e) => update('linkedinUrl', e.target.value)}
+            aria-invalid={Boolean(errors['contact.linkedinUrl'])}
+            aria-describedby={
+              errors['contact.linkedinUrl'] ? 'contact-linkedin-input-error' : undefined
+            }
+            className={getAdminInputClass(Boolean(errors['contact.linkedinUrl']), 'font-mono text-xs')}
+          />
+          <AdminFieldError error={errors['contact.linkedinUrl']} inputId="contact-linkedin-input" />
+        </div>
+      </div>
+    </div>
+  );
+}

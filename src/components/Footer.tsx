@@ -1,0 +1,74 @@
+import { useState } from 'react';
+import { ArrowUp } from 'lucide-react';
+import { usePortfolio } from '../context/PortfolioContext';
+import { getShortcutLabel } from '../utils/platform';
+import { safeHref } from '../utils/url';
+
+export interface FooterProps {
+  onOpenCommandMenu: () => void;
+  inert?: boolean;
+}
+
+export function Footer({ onOpenCommandMenu, inert = false }: FooterProps) {
+  const { data: portfolio } = usePortfolio();
+  const [shortcutLabel] = useState<string>(() => getShortcutLabel());
+  const year = new Date().getFullYear();
+  const githubHref = safeHref(portfolio.contact.githubUrl);
+  const linkedinHref = safeHref(portfolio.contact.linkedinUrl);
+
+  return (
+    <footer
+      inert={inert}
+      className="border-t border-zinc-950/[0.08] bg-[#FCFCFB] pt-10 pb-24"
+    >
+      <div className="mx-auto flex max-w-5xl flex-col items-start justify-between gap-4 px-6 sm:flex-row sm:items-center">
+        <p className="font-mono text-xs tabular-nums text-zinc-600">
+          &copy; {year} {portfolio.profile.name}. {portfolio.profile.location} (
+          {portfolio.profile.timezone}).
+        </p>
+
+        <div className="flex flex-wrap items-center gap-3 sm:gap-5">
+          <button
+            type="button"
+            onClick={onOpenCommandMenu}
+            aria-label="Open command menu"
+            className="-ml-1.5 inline-flex min-h-[44px] items-center gap-2 rounded-md px-1.5 text-xs text-zinc-600 transition-[color,transform] duration-150 ease-out hover:text-zinc-950 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none sm:ml-0 sm:px-2"
+          >
+            <span>Command menu</span>
+            <kbd className="rounded border border-zinc-950/[0.08] bg-white px-1.5 py-0.5 font-mono text-[11px] text-zinc-600">
+              {shortcutLabel}
+            </kbd>
+          </button>
+
+          {githubHref && (
+            <a
+              href={githubHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center px-2 py-2.5 text-xs text-zinc-600 transition-colors hover:text-zinc-950 motion-reduce:transition-none"
+            >
+              GitHub
+            </a>
+          )}
+          {linkedinHref && (
+            <a
+              href={linkedinHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center px-2 py-2.5 text-xs text-zinc-600 transition-colors hover:text-zinc-950 motion-reduce:transition-none"
+            >
+              LinkedIn
+            </a>
+          )}
+          <a
+            href="#top"
+            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1 px-2 py-2.5 text-xs font-medium text-zinc-950 underline-offset-4 hover:underline"
+          >
+            <span>Back to top</span>
+            <ArrowUp className="h-3.5 w-3.5" aria-hidden="true" />
+          </a>
+        </div>
+      </div>
+    </footer>
+  );
+}

@@ -1,0 +1,431 @@
+import {
+  memo, useCallback, useEffect, useMemo, useRef, useState,
+  type FormEvent, type RefObject,
+} from 'react';
+import { ArrowUp, RotateCcw, X } from 'lucide-react';
+import { usePortfolio } from '../context/PortfolioContext';
+import type { ProjectItem } from '../data/portfolio';
+import { generateChatReply, type ChatAction } from '../utils/chatEngine';
+import { copyTextToClipboard } from '../utils/clipboard';
+import { isExternalHttpUrl, safeHref } from '../utils/url';
+import { ChatMessageList, type ChatMessage } from './chat/ChatMessageList';
+import { ChatStarterChips } from './chat/ChatStarterChips';
+
+export interface PortfolioChatbotProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  externalPrompt?: { text: string; nonce: number } | null;
+  onSelectProject: (project: ProjectItem) => void;
+  onInquireService: (serviceTitle: string) => void;
+  offsetBottom?: boolean;
+  triggerRef?: RefObject<HTMLButtonElement | null>;
+}
+
+function clearTimer(ref: { current: number | undefined }) {
+  window.clearTimeout(ref.current);
+  ref.current = undefined;
+}
+
+function prefersReducedMotion(): boolean {
+  return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
+function isElementVisible(el: HTMLElement | null | undefined): el is HTMLElement {
+  return Boolean(
+    el &&
+      el.isConnected &&
+      el.getClientRects().length > 0 &&
+      window.getComputedStyle(el).visibility !== 'hidden'
+  );
+}
+
+function restoreFocusOnClose(
+  triggerRef: RefObject<HTMLButtonElement | null> | undefined,
+  previousFocusRef: { current: HTMLElement | null }
+) {
+  if (document.querySelector('dialog[open]')) return;
+  if (isElementVisible(triggerRef?.current)) {
+    triggerRef.current.focus();
+    return;
+  }
+  if (isElementVisible(previousFocusRef.current)) {
+    previousFocusRef.current.focus({ preventScroll: true });
+    return;
+  }
+  const fallback = document.querySelector<HTMLElement>(
+    'header button[aria-label="Open command menu"], header a[href="#top"]'
+  );
+  if (isElementVisible(fallback)) fallback.focus({ preventScroll: true });
+}
+
+function scrollToSectionById(sectionId: string) {
+  const target = document.getElementById(sectionId);
+  if (!target) return;
+  target.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+  window.requestAnimationFrame(() => {
+    if (!target.hasAttribute('tabindex')) target.setAttribute('tabindex', '-1');
+    target.focus({ preventScroll: true });
+  });
+}
+
+function triggerResumeDownload(resumeUrl: string, resumeFileName: string) {
+  const resumeHref = safeHref(resumeUrl, { httpsOrRootOnly: true });
+  if (!resumeHref) return;
+  const anchor = document.createElement('a');
+  anchor.href = resumeHref;
+  if (isExternalHttpUrl(resumeHref)) anchor.target = '_blank';
+  else anchor.download = resumeFileName || 'resume.pdf';
+  anchor.rel = 'noopener noreferrer';
+  anchor.setAttribute('data-chat-trigger', 'true');
+  anchor.style.display = 'none';
+  document.body.appendChild(anchor);
+  anchor.click();
+  window.setTimeout(() => anchor.remove(), 150);
+}
+
+function PortfolioChatbotImpl({
+  open,
+  onOpenChange,
+  externalPrompt,
+  onSelectProject,
+  onInquireService,
+  offsetBottom = false,
+  triggerRef,
+}: PortfolioChatbotProps) {
+  const { data } = usePortfolio();
+  const firstName = useMemo(
+    () => data.profile.name.trim().split(/\s+/)[0] || data.profile.name,
+    [data.profile.name]
+  );
+
+  const buildGreetingMessage = useCallback(
+    (): ChatMessage => ({
+      id: 'greeting',
+      role: 'assistant',
+      text: `Hi — ask me anything about ${firstName}'s projects, ${data.profile.focusSummary} experience, services, or availability.`,
+    }),
+    [firstName, data.profile.focusSummary]
+  );
+
+  const [messages, setMessages] = useState<ChatMessage[]>(() => [buildGreetingMessage()]);
+  const [input, setInput] = useState('');
+  const [isTyping, setIsTyping] = useState(false);
+  const [copiedActionKey, setCopiedActionKey] = useState<string | null>(null);
+  const [liveAnnouncement, setLiveAnnouncement] = useState('');
+
+  const panelRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+  const lastNonceRef = useRef<number | null>(null);
+  const typingTimerRef = useRef<number | undefined>(undefined);
+  const copyTimerRef = useRef<number | undefined>(undefined);
+  const announceTimerRef = useRef<number | undefined>(undefined);
+  const replyGenRef = useRef(0);
+  const wasOpenRef = useRef(false);
+  const previousFocusRef = useRef<HTMLElement | null>(null);
+  const skipFocusRestoreRef = useRef(false);
+
+  const announce = useCallback((text: string) => {
+    clearTimer(announceTimerRef);
+    setLiveAnnouncement('');
+    announceTimerRef.current = window.setTimeout(() => setLiveAnnouncement(text), 30);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      replyGenRef.current += 1;
+      clearTimer(typingTimerRef);
+      clearTimer(copyTimerRef);
+      clearTimer(announceTimerRef);
+    };
+  }, []);
+
+  const submitQuery = useCallback(
+    (rawText: string) => {
+      const trimmed = rawText.trim();
+      if (!trimmed) return;
+      const gen = ++replyGenRef.current;
+      clearTimer(typingTimerRef);
+      const userMessage: ChatMessage = { id: `user-${Date.now()}-${gen}`, role: 'user', text: trimmed };
+      const reply = generateChatReply(trimmed, data);
+
+      const appendAssistantReply = () => {
+        if (gen !== replyGenRef.current) return;
+        setIsTyping(false);
+        announce(reply.text);
+        setMessages((prev) => [
+          ...prev,
+          { id: `assistant-${Date.now()}-${gen}`, role: 'assistant', text: reply.text, actions: reply.actions },
+        ]);
+      };
+
+      setMessages((prev) => [...prev, userMessage]);
+      if (prefersReducedMotion()) {
+        appendAssistantReply();
+        return;
+      }
+      setIsTyping(true);
+      typingTimerRef.current = window.setTimeout(appendAssistantReply, 240);
+    },
+    [data, announce]
+  );
+
+  useEffect(() => {
+    if (!externalPrompt || externalPrompt.nonce === lastNonceRef.current) return;
+    lastNonceRef.current = externalPrompt.nonce;
+    if (!open) onOpenChange(true);
+    submitQuery(externalPrompt.text);
+  }, [externalPrompt, open, onOpenChange, submitQuery]);
+
+  useEffect(() => {
+    const justOpened = open && !wasOpenRef.current;
+    const justClosed = !open && wasOpenRef.current;
+    wasOpenRef.current = open;
+
+    if (justOpened) {
+      skipFocusRestoreRef.current = false;
+      const active = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      previousFocusRef.current =
+        active && active !== document.body && !panelRef.current?.contains(active) && !active.closest('dialog')
+          ? active
+          : null;
+      window.requestAnimationFrame(() => inputRef.current?.focus());
+    } else if (justClosed) {
+      const shouldSkip = skipFocusRestoreRef.current || Boolean(document.querySelector('dialog[open]'));
+      skipFocusRestoreRef.current = false;
+      if (!shouldSkip) {
+        window.requestAnimationFrame(() => restoreFocusOnClose(triggerRef, previousFocusRef));
+      }
+    }
+  }, [open, triggerRef]);
+
+  useEffect(() => {
+    if (!open) return;
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      if (document.querySelector('dialog[open]')) return;
+      e.preventDefault();
+      onOpenChange(false);
+    };
+
+    const onDocumentClick = (e: MouseEvent) => {
+      if (document.querySelector('dialog[open]')) return;
+      const target = e.target;
+      if (!(target instanceof Node) || !target.isConnected) return;
+      const element = target instanceof Element ? target : target.parentElement;
+      if (
+        panelRef.current?.contains(target) ||
+        triggerRef?.current?.contains(target) ||
+        element?.closest('[data-chat-trigger]')
+      ) {
+        return;
+      }
+      skipFocusRestoreRef.current = true;
+      onOpenChange(false);
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    document.addEventListener('click', onDocumentClick);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      document.removeEventListener('click', onDocumentClick);
+    };
+  }, [open, onOpenChange, triggerRef]);
+
+  const wasScrolledOpenRef = useRef(false);
+  useEffect(() => {
+    const justOpened = open && !wasScrolledOpenRef.current;
+    wasScrolledOpenRef.current = open;
+    if (!open || !listRef.current) return;
+
+    if (justOpened) {
+      listRef.current.scrollTop = listRef.current.scrollHeight;
+      return;
+    }
+
+    listRef.current.scrollTo({
+      top: listRef.current.scrollHeight,
+      behavior: prefersReducedMotion() ? 'auto' : 'smooth',
+    });
+  }, [open, messages, isTyping]);
+
+  const handleReset = useCallback(() => {
+    replyGenRef.current += 1;
+    clearTimer(typingTimerRef);
+    clearTimer(announceTimerRef);
+    setIsTyping(false);
+    setLiveAnnouncement('');
+    setInput('');
+    setMessages([buildGreetingMessage()]);
+    window.requestAnimationFrame(() => {
+      inputRef.current?.focus();
+    });
+  }, [buildGreetingMessage]);
+
+  const handleFormSubmit = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (!input.trim()) return;
+    const text = input;
+    setInput('');
+    submitQuery(text);
+  };
+
+  const handleActionClick = useCallback(
+    (action: ChatAction, actionKey: string) => {
+      switch (action.type) {
+        case 'project': {
+          const project = data.projects.find((p) => p.id === action.projectId);
+          if (project) onSelectProject(project);
+          break;
+        }
+        case 'inquire': {
+          skipFocusRestoreRef.current = true;
+          onOpenChange(false);
+          onInquireService(action.serviceTitle);
+          break;
+        }
+        case 'scroll': {
+          scrollToSectionById(action.sectionId);
+          if (window.innerWidth < 640) {
+            skipFocusRestoreRef.current = true;
+            onOpenChange(false);
+          }
+          break;
+        }
+        case 'copy-email': {
+          void (async () => {
+            const ok = await copyTextToClipboard(data.contact.email);
+            clearTimer(copyTimerRef);
+            if (ok) {
+              setCopiedActionKey(actionKey);
+              announce(`Copied ${data.contact.email} to clipboard.`);
+            } else {
+              setCopiedActionKey(`${actionKey}:error`);
+              announce('Copy failed. Please copy the email address manually.');
+            }
+            copyTimerRef.current = window.setTimeout(() => {
+              setCopiedActionKey(null);
+            }, 2000);
+          })();
+          break;
+        }
+        case 'resume': {
+          triggerResumeDownload(
+            data.profile.resumeUrl,
+            data.profile.resumeFileName
+          );
+          break;
+        }
+      }
+    },
+    [
+      data.projects, data.contact.email, data.profile.resumeUrl,
+      data.profile.resumeFileName, onSelectProject, onOpenChange,
+      onInquireService, announce,
+    ]
+  );
+
+  const showStarterChips = messages.length <= 1;
+
+  return (
+    <div
+      ref={panelRef}
+      id="portfolio-chatbot-panel"
+      role="dialog"
+      aria-label="Portfolio assistant"
+      aria-hidden={!open}
+      inert={!open}
+      data-open={open ? 'true' : 'false'}
+      className={`chatbot-panel fixed inset-x-3 bottom-3 z-40 flex max-h-[82dvh] origin-bottom-right flex-col overflow-hidden rounded-lg bg-white text-zinc-950 shadow-[0_24px_64px_-12px_rgba(9,9,11,0.16)] ring-1 ring-zinc-950/[0.1] sm:inset-x-auto sm:right-6 sm:w-[380px] sm:max-h-[min(75dvh,540px)] ${
+        offsetBottom ? 'sm:bottom-[7.5rem]' : 'sm:bottom-20'
+      }`}
+    >
+      <div role="status" aria-live="polite" aria-atomic="true" className="sr-only">
+        {liveAnnouncement}
+      </div>
+
+      <div className="flex shrink-0 items-center justify-between gap-3 border-b border-zinc-950/[0.08] bg-white px-4 py-3">
+        <div className="min-w-0">
+          <p className="truncate text-sm font-medium tracking-[-0.01em] text-zinc-950">
+            {firstName} Assistant
+          </p>
+          <p className="truncate font-mono text-[11px] text-zinc-500">
+            Projects, stack &amp; availability
+          </p>
+        </div>
+
+        <div className="flex shrink-0 items-center gap-1">
+          <button
+            type="button"
+            onClick={handleReset}
+            aria-label="Reset conversation"
+            title="Reset conversation"
+            className="inline-flex h-11 w-11 items-center justify-center rounded-md text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-zinc-950 motion-reduce:transition-none"
+          >
+            <RotateCcw className="h-4 w-4" aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            onClick={() => onOpenChange(false)}
+            aria-label="Close assistant"
+            title="Close assistant"
+            className="inline-flex h-11 w-11 items-center justify-center rounded-md text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-zinc-950 motion-reduce:transition-none"
+          >
+            <X className="h-4 w-4" aria-hidden="true" />
+          </button>
+        </div>
+      </div>
+
+      <div
+        ref={listRef}
+        className="min-h-0 flex-1 space-y-3.5 overflow-y-auto overscroll-contain bg-[#FCFCFB] px-4 py-4"
+      >
+        <ChatMessageList
+          messages={messages}
+          copiedActionKey={copiedActionKey}
+          onActionClick={handleActionClick}
+        />
+
+        {showStarterChips && !isTyping && <ChatStarterChips onSelect={submitQuery} />}
+
+        {isTyping && (
+          <div className="flex items-start" aria-hidden="true">
+            <div className="inline-flex items-center gap-1 rounded-lg bg-white px-3.5 py-3 ring-1 ring-zinc-950/[0.08]">
+              <span className="chat-dot h-1.5 w-1.5 rounded-full bg-zinc-500" />
+              <span className="chat-dot h-1.5 w-1.5 rounded-full bg-zinc-500" />
+              <span className="chat-dot h-1.5 w-1.5 rounded-full bg-zinc-500" />
+            </div>
+          </div>
+        )}
+      </div>
+
+      <form
+        onSubmit={handleFormSubmit}
+        className="flex shrink-0 items-center gap-2 border-t border-zinc-950/[0.08] bg-white px-3 py-2.5"
+      >
+        <input
+          ref={inputRef}
+          type="text"
+          value={input}
+          onChange={(e) => setInput(e.target.value)}
+          placeholder={`Ask about ${firstName}...`}
+          aria-label={`Ask a question about ${firstName}`}
+          autoComplete="off"
+          className="min-w-0 flex-1 rounded-md bg-zinc-50 px-3 py-2 text-base text-zinc-950 ring-1 ring-zinc-950/[0.08] placeholder:text-zinc-500 focus:bg-white focus:outline-none focus-visible:ring-zinc-950 sm:text-sm"
+        />
+        <button
+          type="submit"
+          disabled={!input.trim()}
+          aria-label="Send message"
+          className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-md bg-zinc-950 px-3 text-white transition-[background-color,opacity,transform] duration-150 hover:bg-zinc-800 active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-40 motion-reduce:transition-none motion-reduce:transform-none sm:h-10 sm:w-10"
+        >
+          <ArrowUp className="h-4 w-4" aria-hidden="true" />
+        </button>
+      </form>
+    </div>
+  );
+}
+
+export const PortfolioChatbot = memo(PortfolioChatbotImpl);
+export default PortfolioChatbot;
