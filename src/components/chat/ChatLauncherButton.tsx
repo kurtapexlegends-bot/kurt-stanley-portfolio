@@ -45,12 +45,13 @@ export function ChatLauncherButton({
       data-chat-trigger="true"
       aria-expanded={open}
       aria-controls="portfolio-chatbot-panel"
+      aria-label={open ? 'Close assistant' : `Ask about ${firstName}`}
       aria-hidden={inert || undefined}
       tabIndex={inert ? -1 : undefined}
       onClick={onToggle}
       onMouseEnter={onPrefetch}
       onFocus={onPrefetch}
-      className={`hero-stagger-4 fixed right-4 z-40 min-h-[44px] items-center gap-2 rounded-lg bg-zinc-950 px-4 py-2.5 text-xs font-medium text-white shadow-[0_12px_32px_-8px_rgba(9,9,11,0.28)] ring-1 ring-zinc-950/10 transition-[background-color,transform,box-shadow] duration-150 hover:bg-zinc-800 active:scale-[0.97] motion-reduce:transition-none motion-reduce:transform-none sm:right-6 ${mobileVisibilityClass} ${
+      className={`hero-stagger-4 fixed right-4 z-40 h-12 w-12 items-center justify-center gap-2 rounded-lg bg-zinc-950 p-0 text-xs font-medium text-white shadow-[0_12px_32px_-8px_rgba(9,9,11,0.28)] ring-1 ring-zinc-950/10 transition-[background-color,transform,box-shadow] duration-150 hover:bg-zinc-800 active:scale-[0.97] motion-reduce:transition-none motion-reduce:transform-none sm:right-6 sm:h-auto sm:min-h-[44px] sm:w-auto sm:px-4 sm:py-2.5 ${mobileVisibilityClass} ${
         offsetBottom ? 'bottom-16' : 'bottom-4 sm:bottom-6'
       }`}
     >
@@ -70,7 +71,7 @@ export function ChatLauncherButton({
           }`}
         />
       </span>
-      <span>Ask about {firstName}</span>
+      <span className="hidden sm:inline">Ask about {firstName}</span>
     </button>
   );
 }

@@ -252,10 +252,10 @@ export function Hero() {
   return (
     <section
       id="top"
-      className="border-b border-zinc-950/[0.08] bg-[#FCFCFB] pt-6 pb-8 sm:pt-10 sm:pb-12 lg:pt-12 lg:pb-14"
+      className="border-b border-zinc-950/[0.08] bg-[#FCFCFB] pt-6 pb-8 sm:pt-12 sm:pb-14"
     >
-      <div className="mx-auto max-w-5xl px-6">
-        <div className="hero-stagger-1 inline-flex items-center gap-2 border-b border-zinc-950/[0.08] pb-2">
+      <div className="mx-auto max-w-5xl px-5 sm:px-6">
+        <div className="hero-stagger-1 inline-flex items-center gap-2">
           <span
             className="mt-[5px] h-1.5 w-1.5 shrink-0 self-start rounded-full bg-emerald-600"
             aria-hidden="true"
@@ -265,15 +265,15 @@ export function Hero() {
           </span>
         </div>
 
-        <h1 className="hero-stagger-2 mt-3.5 max-w-[24ch] text-balance text-[2rem] leading-[1.12] font-medium tracking-[-0.035em] text-zinc-950 sm:mt-5 sm:text-5xl sm:leading-[1.08] lg:text-[3.25rem] lg:leading-[1.06]">
+        <h1 className="hero-stagger-2 mt-3 max-w-[24ch] text-balance text-[1.75rem] leading-[1.15] font-medium tracking-[-0.035em] text-zinc-950 sm:mt-5 sm:text-5xl sm:leading-[1.08] lg:text-[3.25rem] lg:leading-[1.06]">
           {profile.headline}
         </h1>
 
-        <p className="hero-stagger-3 mt-3 max-w-2xl text-base leading-relaxed text-zinc-600 sm:mt-5 sm:text-lg sm:leading-relaxed">
+        <p className="hero-stagger-3 mt-2.5 max-w-2xl text-[15px] leading-relaxed text-zinc-600 sm:mt-5 sm:text-lg sm:leading-relaxed">
           {profile.intro}
         </p>
 
-        <div className="hero-stagger-3 mt-4 flex flex-wrap items-center gap-2 sm:mt-8 sm:gap-3">
+        <div className="hero-stagger-3 mt-5 grid grid-cols-2 gap-2.5 sm:mt-8 sm:flex sm:flex-wrap sm:items-center sm:gap-3">
           <a
             ref={ctaRef}
             href="#work"
@@ -282,9 +282,10 @@ export function Hero() {
             onPointerDown={handleCtaPointerDown}
             onPointerLeave={handleCtaPointerLeave}
             onTransitionEnd={handleCtaTransitionEnd}
-            className="group inline-flex min-h-[44px] items-center gap-2 rounded-md bg-zinc-950 px-4 py-2.5 text-sm font-medium text-white transition-[color,background-color,box-shadow,transform] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-zinc-800 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none sm:px-5"
+            className="group inline-flex min-h-[44px] items-center justify-center gap-2 rounded-md bg-zinc-950 px-4 py-2.5 text-sm font-medium text-white transition-[color,background-color,box-shadow,transform] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-zinc-800 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none sm:px-5"
           >
-            <span>View Selected Work</span>
+            <span className="sm:hidden">View Work</span>
+            <span className="hidden sm:inline">View Selected Work</span>
             <ArrowRight
               className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5 motion-reduce:transition-none motion-reduce:group-hover:translate-x-0"
               aria-hidden="true"
@@ -293,7 +294,7 @@ export function Hero() {
 
           <a
             href="#contact"
-            className="inline-flex min-h-[44px] items-center gap-2 rounded-md bg-white px-4 py-2.5 text-sm font-medium text-zinc-950 ring-1 ring-zinc-950/[0.12] transition-[color,background-color,box-shadow,transform] duration-150 ease-out hover:bg-zinc-50 hover:ring-zinc-950/25 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none sm:px-5"
+            className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-md bg-white px-4 py-2.5 text-sm font-medium text-zinc-950 ring-1 ring-zinc-950/[0.12] transition-[color,background-color,box-shadow,transform] duration-150 ease-out hover:bg-zinc-50 hover:ring-zinc-950/25 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none sm:px-5"
           >
             <span>Get in Touch</span>
           </a>
@@ -305,14 +306,14 @@ export function Hero() {
               target={isExternalResume ? '_blank' : undefined}
               rel={isExternalResume ? 'noopener noreferrer' : undefined}
               aria-label="Download Resume PDF"
-              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-md bg-white px-3.5 py-2.5 text-sm font-medium text-zinc-950 ring-1 ring-zinc-950/[0.12] transition-[color,background-color,box-shadow,transform] duration-150 ease-out hover:bg-zinc-50 hover:ring-zinc-950/25 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none sm:px-4"
+              className="col-span-2 inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-md bg-white px-3.5 py-2.5 text-sm font-medium text-zinc-950 ring-1 ring-zinc-950/[0.12] transition-[color,background-color,box-shadow,transform] duration-150 ease-out hover:bg-zinc-50 hover:ring-zinc-950/25 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none sm:col-span-1 sm:px-4"
             >
               <ArrowDownToLine className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span>Resume PDF</span>
             </a>
           )}
 
-          <div className="flex items-center gap-2 sm:ml-auto">
+          <div className="hidden items-center gap-2 sm:ml-auto sm:flex">
             {githubHref && (
               <a
                 href={githubHref}
@@ -338,34 +339,45 @@ export function Hero() {
           </div>
         </div>
 
-        <dl className="hero-stagger-4 mt-5 grid grid-cols-1 divide-y divide-zinc-950/[0.08] border-y border-zinc-950/[0.08] sm:mt-8 sm:grid-cols-3 sm:divide-x sm:divide-y-0">
-          <div className="py-2.5 sm:py-4 sm:pr-6">
-            <dt className="font-mono text-[11px] uppercase tracking-[0.08em] text-zinc-500">
-              Role
-            </dt>
-            <dd className="mt-1 text-sm font-medium text-zinc-950 sm:mt-1.5">
-              {profile.role}
-            </dd>
-          </div>
-          <div className="py-2.5 sm:px-6 sm:py-4">
-            <dt className="font-mono text-[11px] uppercase tracking-[0.08em] text-zinc-500">
-              Core Focus
-            </dt>
-            <dd className="mt-1 text-sm font-medium text-zinc-950 sm:mt-1.5">
-              {profile.focusSummary}
-            </dd>
-          </div>
-          <div className="py-2.5 sm:py-4 sm:pl-6">
-            <dt className="font-mono text-[11px] uppercase tracking-[0.08em] text-zinc-500">
-              Local Time
-            </dt>
-            <dd className="mt-1 text-sm font-medium tabular-nums text-zinc-950 sm:mt-1.5">
-              {localTime
-                ? `${profile.location} · ${localTime} (${profile.timezone})`
-                : `${profile.location} (${profile.timezone})`}
-            </dd>
-          </div>
-        </dl>
+        <div className="hero-stagger-4 mt-5 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-zinc-950/[0.08] pt-3.5 font-mono text-xs tabular-nums text-zinc-500 sm:mt-8 sm:justify-start sm:pt-4">
+          <span>
+            {localTime
+              ? `${profile.location} · ${localTime} ${profile.timezone}`
+              : `${profile.location} · ${profile.timezone}`}
+          </span>
+          {profile.focusSummary && (
+            <span className="hidden text-zinc-400 sm:inline" aria-hidden="true">
+              /
+            </span>
+          )}
+          {profile.focusSummary && (
+            <span className="hidden sm:inline">{profile.focusSummary}</span>
+          )}
+          {(githubHref || linkedinHref) && (
+            <div className="flex items-center gap-3 sm:hidden">
+              {githubHref && (
+                <a
+                  href={githubHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-zinc-700 underline decoration-zinc-300 underline-offset-4 hover:text-zinc-950"
+                >
+                  GitHub
+                </a>
+              )}
+              {linkedinHref && (
+                <a
+                  href={linkedinHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-zinc-700 underline decoration-zinc-300 underline-offset-4 hover:text-zinc-950"
+                >
+                  LinkedIn
+                </a>
+              )}
+            </div>
+          )}
+        </div>
       </div>
     </section>
   );

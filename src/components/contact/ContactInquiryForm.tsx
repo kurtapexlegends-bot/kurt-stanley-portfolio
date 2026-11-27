@@ -143,8 +143,6 @@ export function ContactInquiryForm({
           minLength={10}
           value={message}
           onChange={(e) => onMessageChange(e.target.value)}
-          aria-describedby="contact-message-hint"
-          data-hint="contact-message-hint"
           data-error="contact-message-error"
           placeholder={`Hi ${firstName}, we are looking for...`}
           className="portfolio-field mt-1.5 block w-full resize-y rounded-md border border-zinc-950/[0.12] bg-white px-3 py-2 text-base text-zinc-950 placeholder:text-zinc-500 transition-[color,background-color,border-color] duration-150 hover:border-zinc-950/25 sm:text-sm"
@@ -156,19 +154,13 @@ export function ContactInquiryForm({
           <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
           <span>Please include a short message (at least 10 characters).</span>
         </div>
-        <span
-          id="contact-message-hint"
-          className="mt-1 block text-[11px] text-zinc-600"
-        >
-          Share the role, project scope, or timeline.
-        </span>
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-4 pt-1">
+      <div className="pt-1">
         <button
           type="submit"
           disabled={isSubmitting}
-          className="inline-flex min-h-[44px] items-center gap-2 rounded-md bg-zinc-950 px-5 py-2.5 text-sm font-medium text-white transition-[color,background-color,box-shadow,transform] duration-150 ease-out hover:bg-zinc-800 disabled:opacity-60 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none"
+          className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-md bg-zinc-950 px-5 py-2.5 text-sm font-medium text-white transition-[color,background-color,box-shadow,transform] duration-150 ease-out hover:bg-zinc-800 disabled:opacity-60 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none sm:w-auto"
         >
           {hasDirectEndpoint ? (
             <Send className="h-4 w-4" aria-hidden="true" />
@@ -183,10 +175,6 @@ export function ContactInquiryForm({
                 : 'Prepare Email Inquiry'}
           </span>
         </button>
-
-        <span className="font-mono text-[11px] tabular-nums text-zinc-600">
-          Typical reply: &lt; 24 hours
-        </span>
       </div>
     </form>
   );

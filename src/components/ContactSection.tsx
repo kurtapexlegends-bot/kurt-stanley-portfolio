@@ -51,6 +51,7 @@ export function ContactSection({ prefillInquiry }: ContactSectionProps) {
 
   const [emailCopyState, setEmailCopyState] = useState<CopyState>('idle');
   const [inquiryCopyState, setInquiryCopyState] = useState<CopyState>('idle');
+  const [mobileTab, setMobileTab] = useState<'direct' | 'form'>('direct');
   const [status, setStatus] = useState<FormStatus>('idle');
   useLayoutEffect(() => {
     statusRef.current = status;
@@ -81,6 +82,7 @@ export function ContactSection({ prefillInquiry }: ContactSectionProps) {
 
   useEffect(() => {
     if (!prefillInquiry) return;
+    setMobileTab('form');
     const wasSent = statusRef.current === 'sent';
     abortInFlightSubmit();
     setStatus('idle');
@@ -319,26 +321,30 @@ export function ContactSection({ prefillInquiry }: ContactSectionProps) {
     : directMailHref;
 
   return (
-    <section id="contact" className="bg-[#FCFCFB] py-16 sm:py-20">
+    <section id="contact" className="bg-[#FCFCFB] py-12 sm:py-20">
       <div
         ref={revealRef}
-        className={`reveal mx-auto max-w-5xl px-6 ${isVisible ? 'reveal-visible' : ''}`}
+        className={`reveal mx-auto max-w-5xl px-5 sm:px-6 ${isVisible ? 'reveal-visible' : ''}`}
       >
-        <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:items-start lg:gap-12">
+        <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-start lg:gap-12">
           <ContactDirectInfo
             heading={contact.heading}
             subtext={contact.subtext}
             email={contact.email}
-            location={profile.location}
-            timezone={profile.timezone}
             directMailHref={directMailHref}
             githubHref={githubHref}
             linkedinHref={linkedinHref}
             emailCopyState={emailCopyState}
             onCopyEmail={handleCopyEmail}
+            mobileTab={mobileTab}
+            onMobileTabChange={setMobileTab}
           />
 
-          <div className="rounded-lg bg-white p-6 ring-1 ring-zinc-950/[0.07] sm:p-8 lg:col-span-8">
+          <div
+            className={`${
+              mobileTab === 'direct' ? 'hidden lg:block' : 'block'
+            } rounded-lg bg-white p-5 ring-1 ring-zinc-950/[0.07] sm:p-8 lg:col-span-8`}
+          >
             <div aria-live="polite" className="sr-only">
               {announcement}
             </div>

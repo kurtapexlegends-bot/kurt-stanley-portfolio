@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowDownToLine, ArrowUpRight, Plus } from 'lucide-react';
+import { ArrowDownToLine, Plus } from 'lucide-react';
 import { usePortfolio } from '../context/PortfolioContext';
 import type { ExperienceItem } from '../data/portfolio';
 import { useReveal } from '../hooks/useReveal';
 import { isExternalHttpUrl, safeHref } from '../utils/url';
+import { SkillsSection } from './experience/SkillsSection';
 
 interface ExperienceSectionProps {
   onAskSkill?: (skill: string) => void;
@@ -141,10 +142,19 @@ export function ExperienceSection({ onAskSkill }: ExperienceSectionProps) {
                 aria-expanded={isOpen}
                 aria-controls={panelId}
                 onClick={() => toggleEntry(stateKey)}
-                className="group grid w-full min-h-[44px] grid-cols-1 gap-2 py-5 pr-2 pl-3 text-left transition-colors motion-reduce:transition-none hover:bg-zinc-950/[0.02] sm:grid-cols-12 sm:items-center sm:gap-6 sm:px-4"
+                className="group grid w-full min-h-[44px] grid-cols-1 gap-1.5 py-4 pr-2 pl-3 text-left transition-colors motion-reduce:transition-none hover:bg-zinc-950/[0.02] sm:grid-cols-12 sm:items-center sm:gap-6 sm:px-4 sm:py-5"
               >
-                <span className="font-mono text-xs tabular-nums text-zinc-600 sm:col-span-3">
-                  {item.period}
+                <span className="flex items-center justify-between gap-2 sm:col-span-3 sm:block">
+                  <span className="font-mono text-xs tabular-nums text-zinc-500">
+                    {item.period}
+                    <span className="sm:hidden"> · {item.location}</span>
+                  </span>
+                  <Plus
+                    aria-hidden="true"
+                    className={`h-4 w-4 shrink-0 text-zinc-500 transition-transform duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:text-zinc-950 motion-reduce:transition-none sm:hidden ${
+                      isOpen ? 'rotate-45 text-zinc-950' : 'rotate-0'
+                    }`}
+                  />
                 </span>
 
                 <span className="sm:col-span-6">
@@ -156,8 +166,8 @@ export function ExperienceSection({ onAskSkill }: ExperienceSectionProps) {
                   </span>
                 </span>
 
-                <span className="flex items-center justify-between gap-3 sm:col-span-3 sm:justify-end">
-                  <span className="font-mono text-xs text-zinc-600">
+                <span className="hidden items-center justify-end gap-3 sm:col-span-3 sm:flex">
+                  <span className="font-mono text-xs text-zinc-500">
                     {item.location}
                   </span>
                   <Plus
@@ -220,21 +230,16 @@ export function ExperienceSection({ onAskSkill }: ExperienceSectionProps) {
   return (
     <section
       id="experience"
-      className="border-b border-zinc-950/[0.08] bg-[#FCFCFB] py-16 sm:py-20"
+      className="border-b border-zinc-950/[0.08] bg-[#FCFCFB] py-12 sm:py-20"
     >
       <div
         ref={revealRef}
-        className={`reveal mx-auto max-w-5xl px-6 ${isVisible ? 'reveal-visible' : ''}`}
+        className={`reveal mx-auto max-w-5xl px-5 sm:px-6 ${isVisible ? 'reveal-visible' : ''}`}
       >
-        <div className="flex flex-col justify-between gap-6 pb-10 sm:flex-row sm:items-end">
-          <div>
-            <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-zinc-500">
-              Experience &amp; Skills
-            </p>
-            <h2 className="mt-2.5 text-2xl font-medium tracking-[-0.025em] text-zinc-950 sm:text-3xl">
-              Background &amp; technical toolkit
-            </h2>
-          </div>
+        <div className="flex flex-col justify-between gap-4 pb-6 sm:flex-row sm:items-end sm:gap-6 sm:pb-8">
+          <h2 className="text-2xl font-medium tracking-[-0.025em] text-zinc-950 sm:text-3xl">
+            Experience
+          </h2>
 
           {resumeHref && (
             <a
@@ -251,7 +256,7 @@ export function ExperienceSection({ onAskSkill }: ExperienceSectionProps) {
           )}
         </div>
 
-        <div className="space-y-10">
+        <div className="space-y-8 sm:space-y-10">
           {workExperience.length > 0 &&
             renderLedgerGroup('Work Experience', workExperience, 'work')}
 
@@ -259,64 +264,11 @@ export function ExperienceSection({ onAskSkill }: ExperienceSectionProps) {
             renderLedgerGroup('Education', education, 'edu')}
         </div>
 
-        <div className="mt-12 border-t border-zinc-950/[0.08] pt-12">
-          <div className="flex flex-col justify-between gap-2 pb-6 sm:flex-row sm:items-baseline">
-            <h3 className="font-mono text-[11px] uppercase tracking-[0.08em] text-zinc-600">
-              Technical Toolkit
-            </h3>
-            {onAskSkill && (
-              <p className="text-xs text-zinc-600">
-                Select any skill to ask about project usage
-              </p>
-            )}
-          </div>
-
-          <div
-            className={`focus-dim-list reveal-stagger grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-4 ${
-              isVisible ? 'reveal-visible' : ''
-            }`}
-          >
-            {portfolio.skills.map((group, idx) => (
-              <div
-                key={`${group.category}-${idx}`}
-                className="focus-dim-item transition-opacity duration-200 motion-reduce:transition-none"
-              >
-                <h4 className="border-b border-zinc-950/[0.08] pb-2.5 text-xs font-medium text-zinc-950">
-                  {group.category}
-                </h4>
-
-                <div className="mt-3 flex flex-wrap gap-2">
-                  {group.items.map((skill, skillIdx) =>
-                    onAskSkill ? (
-                      <button
-                        key={`${skill}-${skillIdx}`}
-                        type="button"
-                        data-chat-trigger="true"
-                        onClick={() => onAskSkill(skill)}
-                        title={`Ask assistant about ${skill}`}
-                        aria-label={`Ask assistant about ${skill}`}
-                        className="group inline-flex min-h-[44px] items-center gap-1.5 rounded-md bg-white px-2.5 py-1.5 font-mono text-[11px] text-zinc-700 ring-1 ring-zinc-950/[0.08] transition-[color,background-color,box-shadow,transform] duration-150 ease-out hover:bg-zinc-950 hover:text-white hover:ring-zinc-950 active:scale-[0.97] motion-reduce:transition-none motion-reduce:transform-none sm:min-h-[36px]"
-                      >
-                        <span>{skill}</span>
-                        <ArrowUpRight
-                          aria-hidden="true"
-                          className="h-3 w-3 shrink-0 text-zinc-500 transition-[color,transform] duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-white motion-reduce:transition-none motion-reduce:group-hover:translate-x-0 motion-reduce:group-hover:translate-y-0"
-                        />
-                      </button>
-                    ) : (
-                      <span
-                        key={`${skill}-${skillIdx}`}
-                        className="inline-flex min-h-[36px] items-center rounded-md bg-white px-2.5 py-1.5 font-mono text-[11px] text-zinc-700 ring-1 ring-zinc-950/[0.08]"
-                      >
-                        {skill}
-                      </span>
-                    )
-                  )}
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
+        <SkillsSection
+          skills={portfolio.skills}
+          isVisible={isVisible}
+          onAskSkill={onAskSkill}
+        />
       </div>
     </section>
   );
