@@ -5,6 +5,7 @@ import type { ExperienceItem } from '../data/portfolio';
 import { useReveal } from '../hooks/useReveal';
 import { isExternalHttpUrl, safeHref } from '../utils/url';
 import { SkillsSection } from './experience/SkillsSection';
+import { useTimelineSpine } from './experience/useTimelineSpine';
 
 interface ExperienceSectionProps {
   onAskSkill?: (skill: string) => void;
@@ -19,7 +20,9 @@ function isEducationEntry(item: { role: string; organization: string }) {
   );
 }
 
-function getExperienceKey(item: Pick<ExperienceItem, 'role' | 'organization' | 'period'>) {
+function getExperienceKey(
+  item: Pick<ExperienceItem, 'role' | 'organization' | 'period'>
+) {
   return `${item.role}-${item.organization}-${item.period}`;
 }
 
@@ -31,30 +34,23 @@ export function ExperienceSection({ onAskSkill }: ExperienceSectionProps) {
   });
   const isExternalResume = isExternalHttpUrl(resumeHref);
 
-  const workExperience = useMemo(
-    () => portfolio.experience.filter((item) => !isEducationEntry(item)),
-    [portfolio.experience]
-  );
-  const education = useMemo(
-    () => portfolio.experience.filter((item) => isEducationEntry(item)),
+  const entries = useMemo(
+    () =>
+      portfolio.experience.map((item, idx) => ({
+        item,
+        kind: isEducationEntry(item) ? 'Education' : 'Work',
+        isPresent: /present/i.test(item.period),
+        stateKey: `exp-${getExperienceKey(item)}-${idx}`,
+      })),
     [portfolio.experience]
   );
 
   const [expandedKeys, setExpandedKeys] = useState<Record<string, boolean>>(
     () => {
       const initial: Record<string, boolean> = {};
-      const work = portfolio.experience.filter(
-        (item) => !isEducationEntry(item)
-      );
-      const edu = portfolio.experience.filter((item) => isEducationEntry(item));
-      work.forEach((item, idx) => {
+      portfolio.experience.forEach((item, idx) => {
         if (/present/i.test(item.period)) {
-          initial[`work-${getExperienceKey(item)}-${idx}`] = true;
-        }
-      });
-      edu.forEach((item, idx) => {
-        if (/present/i.test(item.period)) {
-          initial[`edu-${getExperienceKey(item)}-${idx}`] = true;
+          initial[`exp-${getExperienceKey(item)}-${idx}`] = true;
         }
       });
       return initial;
@@ -63,33 +59,19 @@ export function ExperienceSection({ onAskSkill }: ExperienceSectionProps) {
   const seenKeysRef = useRef<Set<string> | null>(null);
 
   useEffect(() => {
-    const currentEntries: Array<{ key: string; isPresent: boolean }> = [];
-    workExperience.forEach((item, idx) => {
-      currentEntries.push({
-        key: `work-${getExperienceKey(item)}-${idx}`,
-        isPresent: /present/i.test(item.period),
-      });
-    });
-    education.forEach((item, idx) => {
-      currentEntries.push({
-        key: `edu-${getExperienceKey(item)}-${idx}`,
-        isPresent: /present/i.test(item.period),
-      });
-    });
-
     if (seenKeysRef.current === null) {
-      seenKeysRef.current = new Set(currentEntries.map((entry) => entry.key));
+      seenKeysRef.current = new Set(entries.map((entry) => entry.stateKey));
       return;
     }
 
     const prevSeen = seenKeysRef.current;
     const newlyAddedPresent: string[] = [];
-    for (const entry of currentEntries) {
-      if (!prevSeen.has(entry.key) && entry.isPresent) {
-        newlyAddedPresent.push(entry.key);
+    for (const entry of entries) {
+      if (!prevSeen.has(entry.stateKey) && entry.isPresent) {
+        newlyAddedPresent.push(entry.stateKey);
       }
     }
-    seenKeysRef.current = new Set(currentEntries.map((entry) => entry.key));
+    seenKeysRef.current = new Set(entries.map((entry) => entry.stateKey));
 
     if (newlyAddedPresent.length > 0) {
       setExpandedKeys((prev) => {
@@ -100,7 +82,9 @@ export function ExperienceSection({ onAskSkill }: ExperienceSectionProps) {
         return next;
       });
     }
-  }, [workExperience, education]);
+  }, [entries]);
+
+  const { containerRef, fillRef, setNodeRef } = useTimelineSpine(entries.length);
 
   const toggleEntry = (key: string) => {
     setExpandedKeys((prev) => ({
@@ -108,124 +92,6 @@ export function ExperienceSection({ onAskSkill }: ExperienceSectionProps) {
       [key]: !prev[key],
     }));
   };
-
-  const renderLedgerGroup = (
-    heading: string,
-    items: ExperienceItem[],
-    prefix: 'work' | 'edu'
-  ) => (
-    <div>
-      <h3 className="font-mono text-[11px] uppercase tracking-[0.08em] text-zinc-500">
-        {heading}
-      </h3>
-
-      <div className="mt-3 divide-y divide-zinc-950/[0.08] border-y border-zinc-950/[0.08]">
-        {items.map((item, idx) => {
-          const entryKey = getExperienceKey(item);
-          const stateKey = `${prefix}-${entryKey}-${idx}`;
-          const panelId = `experience-panel-${prefix}-${entryKey
-            .toLowerCase()
-            .replace(/[^a-z0-9]+/g, '-')
-            .replace(/^-|-$/g, '')}-${idx}`;
-          const isOpen = Boolean(expandedKeys[stateKey]);
-
-          return (
-            <article key={stateKey} className="relative">
-              <span
-                aria-hidden="true"
-                className={`pointer-events-none absolute top-4 bottom-4 left-0 w-[2px] origin-top bg-zinc-950 transition-[transform,opacity] duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
-                  isOpen ? 'scale-y-100 opacity-100' : 'scale-y-0 opacity-0'
-                }`}
-              />
-              <button
-                type="button"
-                aria-expanded={isOpen}
-                aria-controls={panelId}
-                onClick={() => toggleEntry(stateKey)}
-                className="group grid w-full min-h-[44px] grid-cols-1 gap-1.5 py-4 pr-2 pl-3 text-left transition-colors motion-reduce:transition-none hover:bg-zinc-950/[0.02] sm:grid-cols-12 sm:items-center sm:gap-6 sm:px-4 sm:py-5"
-              >
-                <span className="flex items-center justify-between gap-2 sm:col-span-3 sm:block">
-                  <span className="font-mono text-xs tabular-nums text-zinc-500">
-                    {item.period}
-                    <span className="sm:hidden"> · {item.location}</span>
-                  </span>
-                  <Plus
-                    aria-hidden="true"
-                    className={`h-4 w-4 shrink-0 text-zinc-500 transition-transform duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:text-zinc-950 motion-reduce:transition-none sm:hidden ${
-                      isOpen ? 'rotate-45 text-zinc-950' : 'rotate-0'
-                    }`}
-                  />
-                </span>
-
-                <span className="sm:col-span-6">
-                  <span className="block text-base font-medium tracking-[-0.015em] text-zinc-950 sm:text-lg">
-                    {item.role}
-                  </span>
-                  <span className="mt-0.5 block text-sm text-zinc-600">
-                    {item.organization}
-                  </span>
-                </span>
-
-                <span className="hidden items-center justify-end gap-3 sm:col-span-3 sm:flex">
-                  <span className="font-mono text-xs text-zinc-500">
-                    {item.location}
-                  </span>
-                  <Plus
-                    aria-hidden="true"
-                    className={`h-4 w-4 shrink-0 text-zinc-500 transition-transform duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:text-zinc-950 motion-reduce:transition-none ${
-                      isOpen ? 'rotate-45 text-zinc-950' : 'rotate-0'
-                    }`}
-                  />
-                </span>
-              </button>
-
-              <div
-                id={panelId}
-                aria-hidden={!isOpen}
-                inert={!isOpen}
-                className={`grid transition-[grid-template-rows] duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
-                  isOpen ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'
-                }`}
-              >
-                <div className="min-h-0 overflow-hidden">
-                  <div
-                    className={`grid grid-cols-1 gap-4 pr-2 pb-6 pl-3 transition-opacity duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none sm:grid-cols-12 sm:gap-6 sm:px-4 ${
-                      isOpen ? 'opacity-100' : 'opacity-0'
-                    }`}
-                  >
-                    <div className="sm:col-span-6 sm:col-start-4">
-                      {item.summary && (
-                        <p className="text-sm leading-relaxed text-zinc-600">
-                          {item.summary}
-                        </p>
-                      )}
-
-                      {item.achievements.length > 0 && (
-                        <ul className="mt-3.5 space-y-1.5">
-                          {item.achievements.map((ach, achIdx) => (
-                            <li
-                              key={`${ach}-${achIdx}`}
-                              className="flex items-start gap-2.5 text-sm leading-relaxed text-zinc-700"
-                            >
-                              <span
-                                className="mt-2.5 h-1 w-1 shrink-0 rounded-full bg-zinc-950"
-                                aria-hidden="true"
-                              />
-                              <span>{ach}</span>
-                            </li>
-                          ))}
-                        </ul>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </article>
-          );
-        })}
-      </div>
-    </div>
-  );
 
   return (
     <section
@@ -256,12 +122,131 @@ export function ExperienceSection({ onAskSkill }: ExperienceSectionProps) {
           )}
         </div>
 
-        <div className="space-y-8 sm:space-y-10">
-          {workExperience.length > 0 &&
-            renderLedgerGroup('Work Experience', workExperience, 'work')}
+        <div ref={containerRef} className="relative pl-7 sm:pl-10">
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute top-6 bottom-6 left-[7px] w-px bg-zinc-950/[0.1] sm:left-[9px]"
+          />
+          <span
+            ref={fillRef}
+            aria-hidden="true"
+            className="pointer-events-none absolute top-6 bottom-6 left-[6.75px] w-[1.5px] origin-top bg-zinc-950 will-change-transform motion-reduce:transform-none sm:left-[8.75px]"
+            style={{ transform: 'scaleY(0)' }}
+          />
 
-          {education.length > 0 &&
-            renderLedgerGroup('Education', education, 'edu')}
+          <div className="divide-y divide-zinc-950/[0.08] border-y border-zinc-950/[0.08]">
+            {entries.map(({ item, kind, isPresent, stateKey }, idx) => {
+              const panelId = `experience-panel-${stateKey
+                .toLowerCase()
+                .replace(/[^a-z0-9]+/g, '-')
+                .replace(/^-|-$/g, '')}`;
+              const isOpen = Boolean(expandedKeys[stateKey]);
+
+              return (
+                <article key={stateKey} className="relative">
+                  <span
+                    ref={(el) => setNodeRef(idx, el)}
+                    aria-hidden="true"
+                    data-reached="false"
+                    data-present={isPresent ? 'true' : undefined}
+                    className="pointer-events-none absolute top-[22px] -left-[25px] h-[9px] w-[9px] rounded-[2px] bg-[#FCFCFB] ring-1 ring-zinc-950/25 transition-[background-color,box-shadow,transform] duration-200 data-[reached=true]:bg-zinc-950 data-[reached=true]:ring-zinc-950 data-[present=true]:data-[reached=true]:outline-1 data-[present=true]:data-[reached=true]:outline-zinc-950/25 data-[present=true]:data-[reached=true]:outline-offset-2 sm:top-[26px] sm:-left-[35px]"
+                  />
+
+                  <button
+                    type="button"
+                    aria-expanded={isOpen}
+                    aria-controls={panelId}
+                    onClick={() => toggleEntry(stateKey)}
+                    className="group grid w-full min-h-[44px] grid-cols-1 gap-1.5 py-4 pr-2 pl-2 text-left transition-colors motion-reduce:transition-none hover:bg-zinc-950/[0.02] sm:grid-cols-12 sm:items-start sm:gap-6 sm:px-3 sm:py-5"
+                  >
+                    <span className="flex items-center justify-between gap-2 sm:col-span-3 sm:block">
+                      <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5 sm:block">
+                        <span className="font-mono text-xs tabular-nums text-zinc-500">
+                          {item.period}
+                        </span>
+                        <span className="font-mono text-[10px] uppercase tracking-[0.08em] text-zinc-400 sm:mt-1 sm:block">
+                          {kind}
+                        </span>
+                      </span>
+                      <Plus
+                        aria-hidden="true"
+                        className={`h-4 w-4 shrink-0 text-zinc-500 transition-transform duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:text-zinc-950 motion-reduce:transition-none sm:hidden ${
+                          isOpen ? 'rotate-45 text-zinc-950' : 'rotate-0'
+                        }`}
+                      />
+                    </span>
+
+                    <span className="sm:col-span-6">
+                      <span className="block text-base font-medium tracking-[-0.02em] text-zinc-950 sm:text-lg">
+                        {item.role}
+                      </span>
+                      <span className="mt-0.5 block text-sm text-zinc-600">
+                        {item.organization}
+                        <span className="font-mono text-xs text-zinc-400 sm:hidden">
+                          {' · '}
+                          {item.location}
+                        </span>
+                      </span>
+                    </span>
+
+                    <span className="hidden items-center justify-end gap-3 pt-0.5 sm:col-span-3 sm:flex">
+                      <span className="font-mono text-xs text-zinc-500">
+                        {item.location}
+                      </span>
+                      <Plus
+                        aria-hidden="true"
+                        className={`h-4 w-4 shrink-0 text-zinc-500 transition-transform duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:text-zinc-950 motion-reduce:transition-none ${
+                          isOpen ? 'rotate-45 text-zinc-950' : 'rotate-0'
+                        }`}
+                      />
+                    </span>
+                  </button>
+
+                  <div
+                    id={panelId}
+                    aria-hidden={!isOpen}
+                    inert={!isOpen}
+                    className={`grid transition-[grid-template-rows] duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
+                      isOpen ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'
+                    }`}
+                  >
+                    <div className="min-h-0 overflow-hidden">
+                      <div
+                        className={`grid grid-cols-1 gap-4 pr-2 pb-6 pl-2 transition-opacity duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none sm:grid-cols-12 sm:gap-6 sm:px-3 ${
+                          isOpen ? 'opacity-100' : 'opacity-0'
+                        }`}
+                      >
+                        <div className="sm:col-span-6 sm:col-start-4">
+                          {item.summary && (
+                            <p className="text-sm leading-relaxed text-zinc-600">
+                              {item.summary}
+                            </p>
+                          )}
+
+                          {item.achievements.length > 0 && (
+                            <ul className="mt-3.5 space-y-1.5">
+                              {item.achievements.map((ach, achIdx) => (
+                                <li
+                                  key={`${ach}-${achIdx}`}
+                                  className="flex items-start gap-2.5 text-sm leading-relaxed text-zinc-700"
+                                >
+                                  <span
+                                    className="mt-2.5 h-1 w-1 shrink-0 rounded-full bg-zinc-950"
+                                    aria-hidden="true"
+                                  />
+                                  <span>{ach}</span>
+                                </li>
+                              ))}
+                            </ul>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
         </div>
 
         <SkillsSection
