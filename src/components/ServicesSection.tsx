@@ -1,12 +1,5 @@
-import {
-  useCallback,
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-  type KeyboardEvent as ReactKeyboardEvent,
-} from 'react';
-import { ArrowRight, Check, Plus } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { ArrowRight, Plus } from 'lucide-react';
 import { usePortfolio } from '../context/PortfolioContext';
 import { useReveal } from '../hooks/useReveal';
 
@@ -14,23 +7,15 @@ interface ServicesSectionProps {
   onInquireService: (serviceTitle: string) => void;
 }
 
+const HOVER_INTENT_MS = 110;
+
 export function ServicesSection({ onInquireService }: ServicesSectionProps) {
   const { data: portfolio } = usePortfolio();
   const { ref: revealRef, isVisible } = useReveal<HTMLDivElement>();
 
   const [activeServiceIndex, setActiveServiceIndex] = useState(0);
-  const [mobileOpenIndex, setMobileOpenIndex] = useState<number | null>(0);
-  const [indicator, setIndicator] = useState<{
-    top: number;
-    bottom: number;
-    ready: boolean;
-    animateMove: boolean;
-  }>({ top: 0, bottom: 0, ready: false, animateMove: false });
-
-  const tabContainerRef = useRef<HTMLDivElement>(null);
-  const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
-  const wasReadyRef = useRef(false);
-  const updateIndicatorRef = useRef<() => void>(() => {});
+  const [mobileOpenIndex, setMobileOpenIndex] = useState<number | null>(null);
+  const hoverTimerRef = useRef<number | undefined>(undefined);
 
   const serviceCount = portfolio.services.length;
   const safeServiceIndex =
@@ -39,84 +24,32 @@ export function ServicesSection({ onInquireService }: ServicesSectionProps) {
     mobileOpenIndex !== null && mobileOpenIndex < serviceCount
       ? mobileOpenIndex
       : null;
-  const activeService = portfolio.services[safeServiceIndex];
 
-  const updateIndicator = useCallback(() => {
-    const containerEl = tabContainerRef.current;
-    const activeTab = tabRefs.current[safeServiceIndex];
-    if (!containerEl || !activeTab || activeTab.offsetHeight === 0) {
-      wasReadyRef.current = false;
-      setIndicator((prev) =>
-        prev.ready ? { ...prev, ready: false, animateMove: false } : prev
-      );
-      return;
+  const cancelHoverIntent = useCallback(() => {
+    if (hoverTimerRef.current !== undefined) {
+      window.clearTimeout(hoverTimerRef.current);
+      hoverTimerRef.current = undefined;
     }
-    const top = activeTab.offsetTop;
-    const bottom = Math.max(
-      0,
-      containerEl.clientHeight - activeTab.offsetTop - activeTab.offsetHeight
-    );
-    const animateMove = wasReadyRef.current;
-    wasReadyRef.current = true;
-    setIndicator({
-      top,
-      bottom,
-      ready: true,
-      animateMove,
-    });
-  }, [safeServiceIndex]);
-
-  useLayoutEffect(() => {
-    updateIndicatorRef.current = updateIndicator;
-    updateIndicator();
-  }, [updateIndicator, serviceCount]);
-
-  useEffect(() => {
-    const handleIndicatorSync = () => updateIndicatorRef.current();
-    window.addEventListener('resize', handleIndicatorSync);
-
-    let observer: ResizeObserver | undefined;
-    if (typeof ResizeObserver !== 'undefined' && tabContainerRef.current) {
-      observer = new ResizeObserver(handleIndicatorSync);
-      observer.observe(tabContainerRef.current);
-    }
-
-    let cancelled = false;
-    if (document.fonts?.ready) {
-      document.fonts.ready.then(() => {
-        if (!cancelled) updateIndicatorRef.current();
-      });
-    }
-
-    return () => {
-      cancelled = true;
-      window.removeEventListener('resize', handleIndicatorSync);
-      observer?.disconnect();
-    };
   }, []);
 
-  const handleTabKeyDown = (
-    e: ReactKeyboardEvent<HTMLButtonElement>,
-    idx: number
-  ) => {
-    if (serviceCount <= 1) return;
+  const scheduleHoverIntent = useCallback(
+    (idx: number) => {
+      cancelHoverIntent();
+      hoverTimerRef.current = window.setTimeout(() => {
+        hoverTimerRef.current = undefined;
+        setActiveServiceIndex(idx);
+      }, HOVER_INTENT_MS);
+    },
+    [cancelHoverIntent]
+  );
 
-    let nextIdx: number | null = null;
-    if (e.key === 'ArrowDown' || e.key === 'ArrowRight') {
-      nextIdx = (idx + 1) % serviceCount;
-    } else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') {
-      nextIdx = (idx - 1 + serviceCount) % serviceCount;
-    } else if (e.key === 'Home') {
-      nextIdx = 0;
-    } else if (e.key === 'End') {
-      nextIdx = serviceCount - 1;
-    }
+  useEffect(() => {
+    return () => cancelHoverIntent();
+  }, [cancelHoverIntent]);
 
-    if (nextIdx !== null) {
-      e.preventDefault();
-      setActiveServiceIndex(nextIdx);
-      tabRefs.current[nextIdx]?.focus();
-    }
+  const handleSelectPillar = (idx: number) => {
+    cancelHoverIntent();
+    setActiveServiceIndex(idx);
   };
 
   return (
@@ -128,19 +61,31 @@ export function ServicesSection({ onInquireService }: ServicesSectionProps) {
         ref={revealRef}
         className={`reveal mx-auto max-w-5xl px-5 sm:px-6 ${isVisible ? 'reveal-visible' : ''}`}
       >
-        <div className="border-b border-zinc-950/[0.08] pb-6 sm:pb-8">
+        <div>
           <h2 className="text-2xl font-medium tracking-[-0.025em] text-zinc-950 sm:text-3xl">
             Services
           </h2>
         </div>
 
-        {portfolio.services.length > 0 && (
-          <div className="divide-y divide-zinc-950/[0.08] border-b border-zinc-950/[0.08] lg:hidden">
+        {/* Mobile & Tablet: framed vertical expanding pillar stack */}
+        {serviceCount > 0 && (
+          <div className="mt-6 divide-y divide-zinc-950/[0.08] overflow-hidden rounded-lg bg-white ring-1 ring-zinc-950/[0.08] sm:mt-8 lg:hidden">
             {portfolio.services.map((service, idx) => {
               const isOpen = idx === safeMobileOpenIndex;
               const mobilePanelId = `mobile-service-panel-${idx}`;
               return (
-                <div key={`mob-${service.index}-${service.title}-${idx}`}>
+                <div
+                  key={`mob-${service.index}-${service.title}-${idx}`}
+                  className={`relative transition-colors duration-300 motion-reduce:transition-none ${
+                    isOpen ? 'bg-white' : 'bg-[#FCFCFB]'
+                  }`}
+                >
+                  <span
+                    aria-hidden="true"
+                    className={`pointer-events-none absolute top-3.5 bottom-3.5 left-0 w-[2px] origin-top bg-zinc-950 transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none ${
+                      isOpen ? 'scale-y-100 opacity-100' : 'scale-y-0 opacity-0'
+                    }`}
+                  />
                   <button
                     type="button"
                     aria-expanded={isOpen}
@@ -153,14 +98,18 @@ export function ServicesSection({ onInquireService }: ServicesSectionProps) {
                         setActiveServiceIndex(idx);
                       }
                     }}
-                    className="flex min-h-[56px] w-full items-center justify-between gap-4 py-4 text-left"
+                    className="flex min-h-[60px] w-full items-center justify-between gap-3 px-4 py-3.5 text-left"
                   >
-                    <div className="min-w-0">
-                      <span className="block font-mono text-[11px] tabular-nums text-zinc-500">
-                        {service.timeline}
+                    <div className="flex min-w-0 items-baseline gap-3">
+                      <span
+                        className={`shrink-0 font-mono text-xs tabular-nums transition-colors duration-200 motion-reduce:transition-none ${
+                          isOpen ? 'text-zinc-950' : 'text-zinc-400'
+                        }`}
+                      >
+                        {service.index}
                       </span>
                       <span
-                        className={`mt-0.5 block text-base font-medium tracking-[-0.015em] ${
+                        className={`text-[15px] font-medium leading-snug tracking-[-0.015em] transition-colors duration-200 motion-reduce:transition-none ${
                           isOpen ? 'text-zinc-950' : 'text-zinc-700'
                         }`}
                       >
@@ -169,8 +118,8 @@ export function ServicesSection({ onInquireService }: ServicesSectionProps) {
                     </div>
                     <Plus
                       aria-hidden="true"
-                      className={`h-4 w-4 shrink-0 text-zinc-500 transition-transform duration-200 motion-reduce:transition-none ${
-                        isOpen ? 'rotate-45 text-zinc-950' : 'rotate-0'
+                      className={`h-4 w-4 shrink-0 transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none ${
+                        isOpen ? 'rotate-45 text-zinc-950' : 'rotate-0 text-zinc-400'
                       }`}
                     />
                   </button>
@@ -179,28 +128,32 @@ export function ServicesSection({ onInquireService }: ServicesSectionProps) {
                     id={mobilePanelId}
                     aria-hidden={!isOpen}
                     inert={!isOpen}
-                    className={`grid transition-[grid-template-rows] duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
+                    className={`grid transition-[grid-template-rows] duration-[340ms] ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none ${
                       isOpen ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'
                     }`}
                   >
                     <div className="min-h-0 overflow-hidden">
                       <div
-                        className={`pb-5 transition-opacity duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
+                        className={`px-4 pb-5 pl-10 transition-opacity duration-[280ms] ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none ${
                           isOpen ? 'opacity-100' : 'opacity-0'
                         }`}
                       >
-                        <p className="text-sm leading-relaxed text-zinc-600">
+                        <p className="font-mono text-[11px] tabular-nums text-zinc-500">
+                          {service.timeline}
+                        </p>
+
+                        <p className="mt-2 text-sm leading-relaxed text-zinc-600">
                           {service.description}
                         </p>
 
-                        <ul className="mt-4 space-y-2">
+                        <ul className="mt-3.5 space-y-2">
                           {service.deliverables.map((item, dIdx) => (
                             <li
                               key={`mob-del-${dIdx}`}
                               className="flex items-start gap-2.5 text-sm leading-relaxed text-zinc-800"
                             >
-                              <Check
-                                className="mt-1 h-3.5 w-3.5 shrink-0 text-zinc-950"
+                              <span
+                                className="mt-2 h-1 w-1 shrink-0 rounded-[1px] bg-zinc-950"
                                 aria-hidden="true"
                               />
                               <span>{item}</span>
@@ -212,7 +165,7 @@ export function ServicesSection({ onInquireService }: ServicesSectionProps) {
                           type="button"
                           onClick={() => onInquireService(service.title)}
                           aria-label={`Inquire about ${service.title}`}
-                          className="mt-5 inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-md bg-zinc-950 px-4 py-2.5 text-xs font-medium text-white transition-colors hover:bg-zinc-800 active:scale-[0.98]"
+                          className="mt-4 inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-md bg-zinc-950 px-4 py-2.5 text-xs font-medium text-white transition-[color,background-color,transform] duration-150 hover:bg-zinc-800 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none"
                         >
                           <span>Inquire about this</span>
                           <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -226,141 +179,143 @@ export function ServicesSection({ onInquireService }: ServicesSectionProps) {
           </div>
         )}
 
-        {activeService && (
-          <div className="hidden lg:mt-8 lg:grid lg:grid-cols-12 lg:items-start lg:gap-10">
-            <div className="lg:col-span-5">
-              <div
-                ref={tabContainerRef}
-                className="relative border-y border-zinc-950/[0.08]"
-              >
-                <div
-                  aria-hidden="true"
-                  className={`pointer-events-none absolute inset-0 bg-zinc-950/[0.03] motion-reduce:transition-none ${
-                    indicator.animateMove
-                      ? 'transition-[clip-path,opacity] duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)]'
-                      : 'transition-opacity duration-150 ease-out'
-                  }`}
-                  style={{
-                    clipPath: `inset(${indicator.top}px 0px ${indicator.bottom}px 0px)`,
-                    opacity: indicator.ready ? 1 : 0,
+        {/* Desktop: atomic grid-template-columns pillars with hover-intent & fixed inner width */}
+        {serviceCount > 0 && (
+          <div
+            onPointerLeave={cancelHoverIntent}
+            style={{
+              gridTemplateColumns: portfolio.services
+                .map((_, i) => (i === safeServiceIndex ? '4.2fr' : '1fr'))
+                .join(' '),
+            }}
+            className="mt-8 hidden h-[368px] divide-x divide-zinc-950/[0.08] overflow-hidden rounded-lg bg-white ring-1 ring-zinc-950/[0.08] transition-[grid-template-columns] duration-[650ms] ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none lg:grid"
+          >
+            {portfolio.services.map((service, idx) => {
+              const isActive = idx === safeServiceIndex;
+              return (
+                <article
+                  key={`${service.index}-${service.title}-${idx}`}
+                  data-active={isActive ? 'true' : 'false'}
+                  onPointerEnter={(e) => {
+                    if (e.pointerType === 'mouse' && !isActive) {
+                      scheduleHoverIntent(idx);
+                    }
                   }}
-                />
-                <span
-                  aria-hidden="true"
-                  className={`pointer-events-none absolute top-0 bottom-0 left-0 w-[2px] bg-zinc-950 motion-reduce:transition-none ${
-                    indicator.animateMove
-                      ? 'transition-[clip-path,opacity] duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)]'
-                      : 'transition-opacity duration-150 ease-out'
+                  className={`relative h-full min-w-0 overflow-hidden transition-colors duration-[400ms] ease-out motion-reduce:transition-none ${
+                    isActive
+                      ? 'bg-white'
+                      : 'bg-[#FCFCFB] hover:bg-zinc-950/[0.025]'
                   }`}
-                  style={{
-                    clipPath: `inset(${indicator.top + 12}px 0px ${indicator.bottom + 12}px 0px)`,
-                    opacity: indicator.ready ? 1 : 0,
-                  }}
-                />
-
-                <div
-                  role="tablist"
-                  aria-orientation="vertical"
-                  aria-label="Service engagements"
-                  className="relative divide-y divide-zinc-950/[0.08]"
                 >
-                  {portfolio.services.map((service, idx) => {
-                    const isSelected = idx === safeServiceIndex;
-                    return (
-                      <button
-                        key={`${service.index}-${service.title}-${idx}`}
-                        ref={(el) => {
-                          tabRefs.current[idx] = el;
-                        }}
-                        id={`service-tab-${idx}`}
-                        type="button"
-                        role="tab"
-                        aria-selected={isSelected}
-                        aria-controls="service-panel"
-                        tabIndex={isSelected ? 0 : -1}
-                        onClick={() => setActiveServiceIndex(idx)}
-                        onKeyDown={(e) => handleTabKeyDown(e, idx)}
-                        className="group relative z-10 flex min-h-[56px] w-full items-start justify-between gap-4 py-4 pr-3 pl-4 text-left transition-colors motion-reduce:transition-none hover:bg-zinc-950/[0.015] sm:py-5"
-                      >
-                        <span
-                          className={`text-sm font-medium tracking-[-0.015em] transition-colors motion-reduce:transition-none sm:text-[15px] ${
-                            isSelected
-                              ? 'text-zinc-950'
-                              : 'text-zinc-600 group-hover:text-zinc-950'
-                          }`}
-                        >
-                          {service.title}
-                        </span>
-
-                        <span
-                          className={`mt-0.5 shrink-0 font-mono text-[11px] tabular-nums transition-colors motion-reduce:transition-none ${
-                            isSelected ? 'text-zinc-700' : 'text-zinc-600'
-                          }`}
-                        >
-                          {service.timeline}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            </div>
-
-            <div
-              id="service-panel"
-              role="tabpanel"
-              aria-labelledby={`service-tab-${safeServiceIndex}`}
-              className="rounded-lg bg-white p-5 ring-1 ring-zinc-950/[0.07] sm:p-7 lg:col-span-7"
-            >
-              <div
-                key={`${activeService.index}-${activeService.title}-${safeServiceIndex}`}
-                className="drawer-content-fade motion-reduce:animate-none"
-              >
-                <p className="font-mono text-xs tabular-nums text-zinc-500">
-                  {activeService.timeline}
-                </p>
-
-                <h3 className="mt-2.5 text-xl font-medium tracking-[-0.02em] text-zinc-950 sm:text-2xl">
-                  {activeService.title}
-                </h3>
-
-                <p className="mt-2.5 text-sm leading-relaxed text-zinc-600 sm:text-[15px]">
-                  {activeService.description}
-                </p>
-
-                <div className="mt-5 border-t border-zinc-950/[0.08] pt-5">
-                  <ul className="space-y-2.5">
-                    {activeService.deliverables.map((item, idx) => (
-                      <li
-                        key={`${item}-${idx}`}
-                        className="flex items-start gap-2.5 text-sm leading-relaxed text-zinc-800"
-                      >
-                        <Check
-                          className="mt-1 h-3.5 w-3.5 shrink-0 text-zinc-950"
-                          aria-hidden="true"
-                        />
-                        <span>{item}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-
-                <div className="mt-6 border-t border-zinc-950/[0.08] pt-5">
                   <button
                     type="button"
-                    onClick={() => onInquireService(activeService.title)}
-                    aria-label={`Inquire about ${activeService.title}`}
-                    className="group inline-flex min-h-[44px] items-center gap-2 rounded-md bg-zinc-950 px-4 py-2.5 text-xs font-medium text-white transition-[color,background-color,box-shadow,transform] duration-150 ease-out hover:bg-zinc-800 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none"
+                    aria-expanded={false}
+                    aria-label={`Expand ${service.title}`}
+                    tabIndex={isActive ? -1 : 0}
+                    aria-hidden={isActive || undefined}
+                    onClick={() => handleSelectPillar(idx)}
+                    className={`group absolute inset-0 overflow-hidden text-left transition-opacity motion-reduce:transition-none ${
+                      isActive
+                        ? 'pointer-events-none opacity-0 duration-[200ms] delay-0 ease-in'
+                        : 'opacity-100 duration-[320ms] delay-0 ease-out'
+                    }`}
                   >
-                    <span>Inquire about this</span>
-                    <ArrowRight
-                      className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5 motion-reduce:transition-none motion-reduce:group-hover:translate-x-0"
-                      aria-hidden="true"
-                    />
+                    <div className="flex h-full w-[152px] flex-col justify-between p-6 xl:p-7">
+                      <div className="flex w-full items-center justify-between gap-2">
+                        <span className="font-mono text-xs tabular-nums text-zinc-400 transition-colors group-hover:text-zinc-950">
+                          {service.index}
+                        </span>
+                        <Plus
+                          className="h-3.5 w-3.5 shrink-0 text-zinc-300 transition-colors group-hover:text-zinc-950"
+                          aria-hidden="true"
+                        />
+                      </div>
+
+                      <div>
+                        <h3 className="text-[15px] font-medium leading-snug tracking-[-0.02em] text-zinc-700 transition-colors group-hover:text-zinc-950">
+                          {service.title}
+                        </h3>
+                        <p className="mt-2 font-mono text-[11px] tabular-nums text-zinc-400">
+                          {service.timeline}
+                        </p>
+                      </div>
+                    </div>
                   </button>
-                </div>
-              </div>
-            </div>
+
+                  <div
+                    aria-hidden={!isActive}
+                    inert={!isActive}
+                    className={`absolute inset-0 overflow-hidden transition-opacity motion-reduce:transition-none ${
+                      isActive
+                        ? 'pointer-events-auto opacity-100 duration-[340ms] delay-0 ease-out'
+                        : 'pointer-events-none opacity-0 duration-[220ms] delay-0 ease-in'
+                    }`}
+                  >
+                    <div className="flex h-full w-[600px] flex-col justify-between p-6 xl:w-[640px] xl:p-7">
+                      <div className="flex items-center justify-between gap-4 border-b border-zinc-950/[0.08] pb-4">
+                        <div className="flex items-center gap-2 font-mono text-xs tabular-nums">
+                          <span className="font-medium text-zinc-950">
+                            {service.index}
+                          </span>
+                          <span aria-hidden="true" className="text-zinc-300">
+                            /
+                          </span>
+                          <span className="text-zinc-500">{service.timeline}</span>
+                        </div>
+                        <span
+                          aria-hidden="true"
+                          className="h-1.5 w-1.5 rounded-[1px] bg-zinc-950"
+                        />
+                      </div>
+
+                      <div className="pt-5">
+                        <h3 className="text-2xl font-medium tracking-[-0.025em] text-zinc-950">
+                          {service.title}
+                        </h3>
+                        <p className="mt-2.5 max-w-xl text-sm leading-relaxed text-zinc-600">
+                          {service.description}
+                        </p>
+
+                        <ul className="mt-5 space-y-2">
+                          {service.deliverables.map((item, dIdx) => (
+                            <li
+                              key={`${item}-${dIdx}`}
+                              className="flex items-start gap-2.5 text-sm leading-relaxed text-zinc-800"
+                            >
+                              <span
+                                className="mt-2 h-1 w-1 shrink-0 rounded-[1px] bg-zinc-950"
+                                aria-hidden="true"
+                              />
+                              <span>{item}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+
+                      <div className="mt-auto flex items-center justify-between border-t border-zinc-950/[0.08] pt-4">
+                        <button
+                          type="button"
+                          onClick={() => onInquireService(service.title)}
+                          aria-label={`Inquire about ${service.title}`}
+                          className="group inline-flex min-h-[40px] items-center gap-2 rounded-md bg-zinc-950 px-4 py-2 text-xs font-medium text-white transition-[color,background-color,transform] duration-150 hover:bg-zinc-800 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none"
+                        >
+                          <span>Inquire about this</span>
+                          <ArrowRight
+                            className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5 motion-reduce:transition-none motion-reduce:group-hover:translate-x-0"
+                            aria-hidden="true"
+                          />
+                        </button>
+
+                        <span className="font-mono text-[11px] tabular-nums text-zinc-400">
+                          {String(idx + 1).padStart(2, '0')} /{' '}
+                          {String(serviceCount).padStart(2, '0')}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                </article>
+              );
+            })}
           </div>
         )}
       </div>
