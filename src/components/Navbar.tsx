@@ -178,7 +178,7 @@ export function Navbar({
           : 'bg-[#FCFCFB]/80 backdrop-blur-sm'
       }`}
     >
-      <div className="mx-auto flex h-16 max-w-5xl items-center justify-between px-6">
+      <div className="mx-auto flex h-14 max-w-5xl items-center justify-between px-5 sm:h-16 sm:px-6">
         <a
           href="#top"
           className="inline-flex min-h-[44px] items-center gap-2.5 text-sm font-medium tracking-[-0.015em] text-zinc-950 transition-opacity hover:opacity-75 motion-reduce:transition-none"
@@ -256,10 +256,9 @@ export function Navbar({
             type="button"
             onClick={handleOpenCommandMenu}
             aria-label="Open command menu"
-            className="inline-flex min-h-[44px] items-center gap-2 rounded-md bg-white px-3 text-xs font-medium text-zinc-600 ring-1 ring-zinc-950/[0.1] transition-[color,background-color,box-shadow,transform] duration-150 ease-out hover:text-zinc-950 hover:ring-zinc-950/25 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none lg:min-h-[40px]"
+            className="inline-flex h-10 w-10 items-center justify-center gap-2 rounded-md bg-white p-0 text-xs font-medium text-zinc-600 ring-1 ring-zinc-950/[0.1] transition-[color,background-color,box-shadow,transform] duration-150 ease-out hover:text-zinc-950 hover:ring-zinc-950/25 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none sm:h-auto sm:min-h-[40px] sm:w-auto sm:px-3"
           >
-            <Search className="h-3.5 w-3.5 text-zinc-500" aria-hidden="true" />
-            <span className="sm:hidden">Search</span>
+            <Search className="h-4 w-4 text-zinc-600 sm:h-3.5 sm:w-3.5 sm:text-zinc-500" aria-hidden="true" />
             <kbd className="hidden font-mono text-[11px] font-normal text-zinc-600 sm:inline-flex">
               {shortcutLabel}
             </kbd>
@@ -272,7 +271,7 @@ export function Navbar({
               target={isExternalResume ? '_blank' : undefined}
               rel={isExternalResume ? 'noopener noreferrer' : undefined}
               aria-label="Download Resume PDF"
-              className="hidden min-h-[44px] items-center gap-1.5 rounded-md bg-white px-3.5 py-1.5 text-xs font-medium text-zinc-950 ring-1 ring-zinc-950/[0.1] transition-[color,background-color,box-shadow,transform] duration-150 ease-out hover:bg-zinc-50 hover:ring-zinc-950/25 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none sm:inline-flex lg:min-h-[40px]"
+              className="hidden min-h-[40px] items-center gap-1.5 rounded-md bg-white px-3.5 py-1.5 text-xs font-medium text-zinc-950 ring-1 ring-zinc-950/[0.1] transition-[color,background-color,box-shadow,transform] duration-150 ease-out hover:bg-zinc-50 hover:ring-zinc-950/25 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none sm:inline-flex"
             >
               <ArrowDownToLine className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Resume PDF</span>
@@ -288,7 +287,7 @@ export function Navbar({
             aria-label={
               mobileOpen ? 'Close navigation menu' : 'Open navigation menu'
             }
-            className="inline-flex h-11 w-11 items-center justify-center rounded-md bg-white text-zinc-950 ring-1 ring-zinc-950/[0.1] transition-[color,background-color,box-shadow,transform] duration-150 ease-out hover:ring-zinc-950/25 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none md:hidden"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-md bg-white text-zinc-950 ring-1 ring-zinc-950/[0.1] transition-[color,background-color,box-shadow,transform] duration-150 ease-out hover:ring-zinc-950/25 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none md:hidden"
           >
             <span className="relative h-4 w-4" aria-hidden="true">
               <Menu

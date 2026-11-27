@@ -6,7 +6,7 @@ import {
   useState,
   type KeyboardEvent as ReactKeyboardEvent,
 } from 'react';
-import { ArrowRight, Check } from 'lucide-react';
+import { ArrowRight, Check, Plus } from 'lucide-react';
 import { usePortfolio } from '../context/PortfolioContext';
 import { useReveal } from '../hooks/useReveal';
 
@@ -19,6 +19,7 @@ export function ServicesSection({ onInquireService }: ServicesSectionProps) {
   const { ref: revealRef, isVisible } = useReveal<HTMLDivElement>();
 
   const [activeServiceIndex, setActiveServiceIndex] = useState(0);
+  const [mobileOpenIndex, setMobileOpenIndex] = useState<number | null>(0);
   const [indicator, setIndicator] = useState<{
     top: number;
     bottom: number;
@@ -34,9 +35,11 @@ export function ServicesSection({ onInquireService }: ServicesSectionProps) {
   const serviceCount = portfolio.services.length;
   const safeServiceIndex =
     serviceCount > 0 ? Math.min(activeServiceIndex, serviceCount - 1) : 0;
+  const safeMobileOpenIndex =
+    mobileOpenIndex !== null && mobileOpenIndex < serviceCount
+      ? mobileOpenIndex
+      : null;
   const activeService = portfolio.services[safeServiceIndex];
-
-  const processCount = portfolio.process.length;
 
   const updateIndicator = useCallback(() => {
     const containerEl = tabContainerRef.current;
@@ -116,38 +119,116 @@ export function ServicesSection({ onInquireService }: ServicesSectionProps) {
     }
   };
 
-  const handleCycleNextService = () => {
-    if (serviceCount <= 1) return;
-    setActiveServiceIndex((safeServiceIndex + 1) % serviceCount);
-  };
-
   return (
     <section
       id="services"
-      className="border-b border-zinc-950/[0.08] bg-[#FCFCFB] py-16 sm:py-20"
+      className="border-b border-zinc-950/[0.08] bg-[#FCFCFB] py-12 sm:py-20"
     >
       <div
         ref={revealRef}
-        className={`reveal mx-auto max-w-5xl px-6 ${isVisible ? 'reveal-visible' : ''}`}
+        className={`reveal mx-auto max-w-5xl px-5 sm:px-6 ${isVisible ? 'reveal-visible' : ''}`}
       >
-        <div className="flex flex-col justify-between gap-4 border-b border-zinc-950/[0.08] pb-8 md:flex-row md:items-end">
-          <div>
-            <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-zinc-500">
-              Services &amp; Process
-            </p>
-            <h2 className="mt-2.5 text-2xl font-medium tracking-[-0.025em] text-zinc-950 sm:text-3xl">
-              How I help teams &amp; freelance clients ship
-            </h2>
-          </div>
-          <p className="max-w-sm text-sm leading-relaxed text-zinc-600">
-            Scoped engagements with weekly previews, maintainable architecture,
-            and clean handoff.
-          </p>
+        <div className="border-b border-zinc-950/[0.08] pb-6 sm:pb-8">
+          <h2 className="text-2xl font-medium tracking-[-0.025em] text-zinc-950 sm:text-3xl">
+            Services
+          </h2>
         </div>
 
+        {portfolio.services.length > 0 && (
+          <div className="divide-y divide-zinc-950/[0.08] border-b border-zinc-950/[0.08] lg:hidden">
+            {portfolio.services.map((service, idx) => {
+              const isOpen = idx === safeMobileOpenIndex;
+              const mobilePanelId = `mobile-service-panel-${idx}`;
+              return (
+                <div key={`mob-${service.index}-${service.title}-${idx}`}>
+                  <button
+                    type="button"
+                    aria-expanded={isOpen}
+                    aria-controls={mobilePanelId}
+                    onClick={() => {
+                      if (isOpen) {
+                        setMobileOpenIndex(null);
+                      } else {
+                        setMobileOpenIndex(idx);
+                        setActiveServiceIndex(idx);
+                      }
+                    }}
+                    className="flex min-h-[56px] w-full items-center justify-between gap-4 py-4 text-left"
+                  >
+                    <div className="min-w-0">
+                      <span className="block font-mono text-[11px] tabular-nums text-zinc-500">
+                        {service.timeline}
+                      </span>
+                      <span
+                        className={`mt-0.5 block text-base font-medium tracking-[-0.015em] ${
+                          isOpen ? 'text-zinc-950' : 'text-zinc-700'
+                        }`}
+                      >
+                        {service.title}
+                      </span>
+                    </div>
+                    <Plus
+                      aria-hidden="true"
+                      className={`h-4 w-4 shrink-0 text-zinc-500 transition-transform duration-200 motion-reduce:transition-none ${
+                        isOpen ? 'rotate-45 text-zinc-950' : 'rotate-0'
+                      }`}
+                    />
+                  </button>
+
+                  <div
+                    id={mobilePanelId}
+                    aria-hidden={!isOpen}
+                    inert={!isOpen}
+                    className={`grid transition-[grid-template-rows] duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
+                      isOpen ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'
+                    }`}
+                  >
+                    <div className="min-h-0 overflow-hidden">
+                      <div
+                        className={`pb-5 transition-opacity duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
+                          isOpen ? 'opacity-100' : 'opacity-0'
+                        }`}
+                      >
+                        <p className="text-sm leading-relaxed text-zinc-600">
+                          {service.description}
+                        </p>
+
+                        <ul className="mt-4 space-y-2">
+                          {service.deliverables.map((item, dIdx) => (
+                            <li
+                              key={`mob-del-${dIdx}`}
+                              className="flex items-start gap-2.5 text-sm leading-relaxed text-zinc-800"
+                            >
+                              <Check
+                                className="mt-1 h-3.5 w-3.5 shrink-0 text-zinc-950"
+                                aria-hidden="true"
+                              />
+                              <span>{item}</span>
+                            </li>
+                          ))}
+                        </ul>
+
+                        <button
+                          type="button"
+                          onClick={() => onInquireService(service.title)}
+                          aria-label={`Inquire about ${service.title}`}
+                          className="mt-5 inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-md bg-zinc-950 px-4 py-2.5 text-xs font-medium text-white transition-colors hover:bg-zinc-800 active:scale-[0.98]"
+                        >
+                          <span>Inquire about this</span>
+                          <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+
         {activeService && (
-          <div className="mt-10 grid grid-cols-1 items-start gap-8 lg:grid-cols-12 lg:gap-10">
-            <div className="flex flex-col gap-5 lg:col-span-5">
+          <div className="hidden lg:mt-8 lg:grid lg:grid-cols-12 lg:items-start lg:gap-10">
+            <div className="lg:col-span-5">
               <div
                 ref={tabContainerRef}
                 className="relative border-y border-zinc-950/[0.08]"
@@ -223,34 +304,13 @@ export function ServicesSection({ onInquireService }: ServicesSectionProps) {
                   })}
                 </div>
               </div>
-
-              <div className="rounded-lg bg-white p-4 ring-1 ring-zinc-950/[0.07] sm:p-5">
-                <div className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.08em] text-zinc-500">
-                  <span
-                    aria-hidden="true"
-                    className="h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-600"
-                  />
-                  <span>Availability &amp; Overlap</span>
-                </div>
-                <p className="mt-2 text-xs font-medium leading-relaxed text-zinc-950">
-                  {portfolio.profile.availabilityLabel}
-                </p>
-                <p className="mt-1.5 text-xs leading-relaxed text-zinc-600">
-                  Core APAC/EU overlap (9am–7pm UTC+8), plus evening flexibility
-                  for US East mornings (8am–11am EST / 9pm–12am PHT). Async-first
-                  · EOR/contractor ready.
-                </p>
-                <p className="mt-2.5 border-t border-zinc-950/[0.06] pt-2.5 font-mono text-[11px] tabular-nums text-zinc-600">
-                  Open to OJT / Internship · Scope-based freelance &amp; remote work
-                </p>
-              </div>
             </div>
 
             <div
               id="service-panel"
               role="tabpanel"
               aria-labelledby={`service-tab-${safeServiceIndex}`}
-              className="rounded-lg bg-white p-6 ring-1 ring-zinc-950/[0.07] sm:p-8 lg:col-span-7 lg:min-h-[464px]"
+              className="rounded-lg bg-white p-5 ring-1 ring-zinc-950/[0.07] sm:p-7 lg:col-span-7"
             >
               <div
                 key={`${activeService.index}-${activeService.title}-${safeServiceIndex}`}
@@ -260,19 +320,16 @@ export function ServicesSection({ onInquireService }: ServicesSectionProps) {
                   {activeService.timeline}
                 </p>
 
-                <h3 className="mt-3 text-xl font-medium tracking-[-0.02em] text-zinc-950 sm:text-2xl">
+                <h3 className="mt-2.5 text-xl font-medium tracking-[-0.02em] text-zinc-950 sm:text-2xl">
                   {activeService.title}
                 </h3>
 
-                <p className="mt-3 text-sm leading-relaxed text-zinc-600 sm:text-[15px]">
+                <p className="mt-2.5 text-sm leading-relaxed text-zinc-600 sm:text-[15px]">
                   {activeService.description}
                 </p>
 
-                <div className="mt-6 border-t border-zinc-950/[0.08] pt-5">
-                  <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-zinc-500">
-                    Included Deliverables
-                  </p>
-                  <ul className="mt-3 space-y-2.5">
+                <div className="mt-5 border-t border-zinc-950/[0.08] pt-5">
+                  <ul className="space-y-2.5">
                     {activeService.deliverables.map((item, idx) => (
                       <li
                         key={`${item}-${idx}`}
@@ -288,7 +345,7 @@ export function ServicesSection({ onInquireService }: ServicesSectionProps) {
                   </ul>
                 </div>
 
-                <div className="mt-7 flex flex-wrap items-center justify-between gap-3 border-t border-zinc-950/[0.08] pt-5">
+                <div className="mt-6 border-t border-zinc-950/[0.08] pt-5">
                   <button
                     type="button"
                     onClick={() => onInquireService(activeService.title)}
@@ -301,52 +358,8 @@ export function ServicesSection({ onInquireService }: ServicesSectionProps) {
                       aria-hidden="true"
                     />
                   </button>
-
-                  {serviceCount > 1 && (
-                    <button
-                      type="button"
-                      onClick={handleCycleNextService}
-                      className="inline-flex min-h-[44px] items-center gap-1.5 rounded-md px-3 py-2 text-xs font-medium text-zinc-600 transition-colors hover:bg-zinc-100/80 hover:text-zinc-950 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none"
-                    >
-                      <span>Next engagement</span>
-                      <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                    </button>
-                  )}
                 </div>
               </div>
-            </div>
-          </div>
-        )}
-
-        {processCount > 0 && (
-          <div className="mt-12 border-t border-zinc-950/[0.08] pt-8">
-            <h3 className="font-mono text-[11px] uppercase tracking-[0.08em] text-zinc-500">
-              Working Process
-            </h3>
-
-            <div
-              className={`reveal-stagger mt-4 grid grid-cols-1 divide-y divide-zinc-950/[0.08] border-y border-zinc-950/[0.08] md:grid-cols-3 md:divide-x md:divide-y-0 ${
-                isVisible ? 'reveal-visible' : ''
-              }`}
-            >
-              {portfolio.process.map((step, idx) => (
-                <article
-                  key={`${step.step}-${idx}`}
-                  className="flex flex-col p-5 transition-colors duration-150 motion-reduce:transition-none hover:bg-zinc-950/[0.015] sm:p-6"
-                >
-                  <span className="font-mono text-[11px] tabular-nums text-zinc-600">
-                    {String(idx + 1).padStart(2, '0')}
-                  </span>
-
-                  <h4 className="mt-2 text-sm font-medium tracking-[-0.015em] text-zinc-950">
-                    {step.title}
-                  </h4>
-
-                  <p className="mt-2 text-xs leading-relaxed text-zinc-600">
-                    {step.description}
-                  </p>
-                </article>
-              ))}
             </div>
           </div>
         )}

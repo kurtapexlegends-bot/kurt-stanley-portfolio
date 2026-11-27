@@ -46,7 +46,7 @@ export function MobileNavMenu({
       <nav
         id="mobile-nav"
         aria-label="Mobile"
-        className="bg-[#FCFCFB] px-6 py-4"
+        className="bg-[#FCFCFB] px-5 py-3"
       >
         <ul className="flex flex-col gap-1">
           {links.map((link) => {

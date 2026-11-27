@@ -19,20 +19,20 @@ export function Footer({ onOpenCommandMenu, inert = false }: FooterProps) {
   return (
     <footer
       inert={inert}
-      className="border-t border-zinc-950/[0.08] bg-[#FCFCFB] pt-10 pb-24"
+      className="border-t border-zinc-950/[0.08] bg-[#FCFCFB] pt-8 pb-20 sm:pt-10 sm:pb-16"
     >
-      <div className="mx-auto flex max-w-5xl flex-col items-start justify-between gap-4 px-6 sm:flex-row sm:items-center">
+      <div className="mx-auto flex max-w-5xl flex-col items-start justify-between gap-4 px-5 sm:flex-row sm:items-center sm:px-6">
         <p className="font-mono text-xs tabular-nums text-zinc-600">
           &copy; {year} {portfolio.profile.name}. {portfolio.profile.location} (
           {portfolio.profile.timezone}).
         </p>
 
-        <div className="flex flex-wrap items-center gap-3 sm:gap-5">
+        <div className="-ml-2 flex flex-wrap items-center gap-3 sm:ml-0 sm:gap-5">
           <button
             type="button"
             onClick={onOpenCommandMenu}
             aria-label="Open command menu"
-            className="-ml-1.5 inline-flex min-h-[44px] items-center gap-2 rounded-md px-1.5 text-xs text-zinc-600 transition-[color,transform] duration-150 ease-out hover:text-zinc-950 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none sm:ml-0 sm:px-2"
+            className="hidden min-h-[44px] items-center gap-2 rounded-md px-2 text-xs text-zinc-600 transition-[color,transform] duration-150 ease-out hover:text-zinc-950 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none sm:inline-flex"
           >
             <span>Command menu</span>
             <kbd className="rounded border border-zinc-950/[0.08] bg-white px-1.5 py-0.5 font-mono text-[11px] text-zinc-600">
