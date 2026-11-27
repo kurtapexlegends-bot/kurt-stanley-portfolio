@@ -253,7 +253,7 @@ export function ProjectDrawer({
 
           <div
             key={renderedProject.id}
-            className="drawer-content-fade flex-1 space-y-7 px-6 py-7"
+            className="drawer-content-fade flex-1 space-y-6 px-4 py-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:space-y-7 sm:px-6 sm:py-7"
           >
             <div>
               <h2

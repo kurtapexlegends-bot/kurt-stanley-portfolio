@@ -9,6 +9,7 @@ import {
 import { usePortfolio } from '../context/PortfolioContext';
 import type { ProjectCategory, ProjectItem } from '../data/portfolio';
 import { useReveal } from '../hooks/useReveal';
+import { MobileProjectsCarousel } from './projects/MobileProjectsCarousel';
 import { ProjectHoverPreview } from './projects/ProjectHoverPreview';
 import { ProjectRow } from './projects/ProjectRow';
 import { useFloatingPreview } from './projects/useFloatingPreview';
@@ -218,61 +219,54 @@ export function ProjectsSection({ onSelectProject }: ProjectsSectionProps) {
   return (
     <section
       id="work"
-      className="border-b border-zinc-950/[0.08] bg-[#FCFCFB] py-16 sm:py-20"
+      className="border-b border-zinc-950/[0.08] bg-[#FCFCFB] py-12 sm:py-20"
     >
       <div
         ref={revealRef}
-        className={`reveal mx-auto max-w-5xl px-6 ${isVisible ? 'reveal-visible' : ''}`}
+        className={`reveal mx-auto max-w-5xl px-5 sm:px-6 ${isVisible ? 'reveal-visible' : ''}`}
       >
-        <div className="flex flex-col justify-between gap-6 pb-8 lg:flex-row lg:items-end">
-          <div className="max-w-xl">
-            <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-zinc-500">
-              Selected Work
-            </p>
-            <h2 className="mt-2.5 text-2xl font-medium tracking-[-0.025em] text-zinc-950 sm:text-3xl">
-              Selected work &amp; engineering case studies
-            </h2>
-            <p className="mt-3 text-sm leading-relaxed text-zinc-600">
-              Client applications, frontend systems, and developer tooling built
-              for reliability and speed.
-            </p>
-          </div>
+        <div className="flex flex-col justify-between gap-4 pb-6 sm:gap-6 sm:pb-8 lg:flex-row lg:items-end">
+          <h2 className="text-2xl font-medium tracking-[-0.025em] text-zinc-950 sm:text-3xl">
+            Selected Work
+          </h2>
 
-          <div
-            ref={filterBarRef}
-            role="group"
-            aria-label="Filter projects by category"
-            className="relative inline-flex w-fit max-w-full flex-wrap gap-1 rounded-lg bg-white p-1 ring-1 ring-zinc-950/[0.08]"
-          >
-            <span
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-0 bg-zinc-950 transition-[clip-path,opacity] duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
-              style={{
-                clipPath: `inset(${pill.top}px ${pill.right}px ${pill.bottom}px ${pill.left}px round 6px)`,
-                opacity: pill.ready ? 1 : 0,
-              }}
-            />
-            {CATEGORIES.map((category) => {
-              const isSelected = activeCategory === category;
-              return (
-                <button
-                  key={category}
-                  ref={(el) => {
-                    filterRefs.current[category] = el;
-                  }}
-                  type="button"
-                  aria-pressed={isSelected}
-                  onClick={() => handleCategorySelect(category)}
-                  className={`relative z-10 min-h-[44px] min-w-[44px] rounded-md px-3 py-1.5 text-xs font-medium transition-[color,transform] duration-150 ease-out active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none ${
-                    isSelected
-                      ? 'text-white'
-                      : 'text-zinc-600 hover:text-zinc-950'
-                  }`}
-                >
-                  {category}
-                </button>
-              );
-            })}
+          <div className="-mx-5 overflow-x-auto px-5 no-scrollbar sm:mx-0 sm:overflow-visible sm:px-0">
+            <div
+              ref={filterBarRef}
+              role="group"
+              aria-label="Filter projects by category"
+              className="relative inline-flex w-fit flex-nowrap gap-1 rounded-lg bg-white p-1 ring-1 ring-zinc-950/[0.08]"
+            >
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 bg-zinc-950 transition-[clip-path,opacity] duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
+                style={{
+                  clipPath: `inset(${pill.top}px ${pill.right}px ${pill.bottom}px ${pill.left}px round 6px)`,
+                  opacity: pill.ready ? 1 : 0,
+                }}
+              />
+              {CATEGORIES.map((category) => {
+                const isSelected = activeCategory === category;
+                return (
+                  <button
+                    key={category}
+                    ref={(el) => {
+                      filterRefs.current[category] = el;
+                    }}
+                    type="button"
+                    aria-pressed={isSelected}
+                    onClick={() => handleCategorySelect(category)}
+                    className={`relative z-10 min-h-[38px] min-w-[44px] shrink-0 whitespace-nowrap rounded-md px-3 py-1.5 text-xs font-medium transition-[color,transform] duration-150 ease-out active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none sm:min-h-[40px] ${
+                      isSelected
+                        ? 'text-white'
+                        : 'text-zinc-600 hover:text-zinc-950'
+                    }`}
+                  >
+                    {category}
+                  </button>
+                );
+              })}
+            </div>
           </div>
         </div>
 
@@ -296,43 +290,53 @@ export function ProjectsSection({ onSelectProject }: ProjectsSectionProps) {
             </button>
           </div>
         ) : (
-          <div
-            ref={listRef}
-            onMouseLeave={handleRowHoverClear}
-            className="relative border-y border-zinc-950/[0.08]"
-          >
-            <div
-              aria-hidden="true"
-              className={`pointer-events-none absolute inset-0 bg-zinc-950/[0.035] motion-reduce:transition-none ${
-                rowHighlight.animateMove
-                  ? 'transition-[clip-path,opacity] duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)]'
-                  : 'transition-opacity duration-150 ease-out'
-              }`}
-              style={{
-                clipPath: `inset(${rowHighlight.top}px 0px ${rowHighlight.bottom}px 0px)`,
-                opacity: rowHighlight.visible ? 1 : 0,
-              }}
-            />
-            <div
-              className={`reveal-stagger relative divide-y divide-zinc-950/[0.08] ${
-                isVisible ? 'reveal-visible' : ''
-              }`}
-            >
-              {visibleProjects.map((project) => (
-                <ProjectRow
-                  key={project.id}
-                  project={project}
-                  registerRowRef={registerRowRef}
-                  onRowMouseEnter={handleRowMouseEnter}
-                  onRowMouseMove={handleRowMouseMove}
-                  onRowHoverClear={handleRowHoverClear}
-                  onRowFocus={handleRowFocus}
-                  onRowBlur={handleRowBlur}
-                  onSelectProject={handleSelectProject}
-                />
-              ))}
+          <>
+            <div className="lg:hidden">
+              <MobileProjectsCarousel
+                projects={visibleProjects}
+                onSelectProject={handleSelectProject}
+                resetKey={activeCategory}
+              />
             </div>
-          </div>
+
+            <div
+              ref={listRef}
+              onMouseLeave={handleRowHoverClear}
+              className="relative hidden border-y border-zinc-950/[0.08] lg:block"
+            >
+              <div
+                aria-hidden="true"
+                className={`pointer-events-none absolute inset-0 bg-zinc-950/[0.035] motion-reduce:transition-none ${
+                  rowHighlight.animateMove
+                    ? 'transition-[clip-path,opacity] duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)]'
+                    : 'transition-opacity duration-150 ease-out'
+                }`}
+                style={{
+                  clipPath: `inset(${rowHighlight.top}px 0px ${rowHighlight.bottom}px 0px)`,
+                  opacity: rowHighlight.visible ? 1 : 0,
+                }}
+              />
+              <div
+                className={`reveal-stagger relative divide-y divide-zinc-950/[0.08] ${
+                  isVisible ? 'reveal-visible' : ''
+                }`}
+              >
+                {visibleProjects.map((project) => (
+                  <ProjectRow
+                    key={project.id}
+                    project={project}
+                    registerRowRef={registerRowRef}
+                    onRowMouseEnter={handleRowMouseEnter}
+                    onRowMouseMove={handleRowMouseMove}
+                    onRowHoverClear={handleRowHoverClear}
+                    onRowFocus={handleRowFocus}
+                    onRowBlur={handleRowBlur}
+                    onSelectProject={handleSelectProject}
+                  />
+                ))}
+              </div>
+            </div>
+          </>
         )}
       </div>
 
