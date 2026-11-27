@@ -242,6 +242,13 @@ export function CommandPalette({
 
   const activeItem =
     safeActiveIndex >= 0 ? filteredItems[safeActiveIndex] : undefined;
+  const countLabel = `${filteredItems.length} ${
+    query.trim()
+      ? filteredItems.length === 1
+        ? 'result'
+        : 'results'
+      : 'commands'
+  }`;
 
   const liveAnnouncement = useMemo(() => {
     if (!open) return '';
@@ -271,9 +278,9 @@ export function CommandPalette({
       {...({ closedby: 'any' } as Record<string, string>)}
     >
       <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-white text-zinc-950">
-        <div className="flex shrink-0 items-center gap-3 border-b border-zinc-950/[0.08] px-4 py-2.5 transition-colors focus-within:border-zinc-950/30">
+        <div className="flex shrink-0 items-center gap-3 border-b border-zinc-950/[0.08] px-4 py-3 transition-colors focus-within:border-zinc-950/30">
           <Search
-            className="h-4 w-4 shrink-0 text-zinc-500"
+            className="h-4 w-4 shrink-0 text-zinc-400"
             aria-hidden="true"
           />
           <input
@@ -296,16 +303,35 @@ export function CommandPalette({
               setActiveIndex(0);
             }}
             placeholder="Search work, skills, or actions..."
-            className="w-full bg-transparent text-base text-zinc-950 placeholder:text-zinc-500 focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-transparent sm:text-sm"
+            className="w-full bg-transparent text-base text-zinc-950 placeholder:text-zinc-400 focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-transparent sm:text-sm"
           />
-          <kbd className="hidden shrink-0 rounded border border-zinc-950/[0.08] bg-zinc-50 px-1.5 py-0.5 font-mono text-[11px] font-medium text-zinc-600 sm:inline-block">
-            ESC
-          </kbd>
+          {query.length > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                setQuery('');
+                setActiveIndex(0);
+                inputRef.current?.focus();
+              }}
+              aria-label="Clear search"
+              className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-zinc-400 transition-colors hover:bg-zinc-100 hover:text-zinc-950 motion-reduce:transition-none"
+            >
+              <X className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+          )}
           <button
             type="button"
             onClick={() => closeDialog(false)}
             aria-label="Close command menu"
-            className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-md text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-zinc-950 motion-reduce:transition-none sm:hidden"
+            className="hidden shrink-0 rounded-md border border-zinc-950/[0.1] bg-[#FCFCFB] px-1.5 py-0.5 font-mono text-[10px] font-medium text-zinc-500 transition-colors hover:border-zinc-950/25 hover:text-zinc-950 sm:inline-block"
+          >
+            ESC
+          </button>
+          <button
+            type="button"
+            onClick={() => closeDialog(false)}
+            aria-label="Close command menu"
+            className="inline-flex min-h-[40px] min-w-[40px] shrink-0 items-center justify-center rounded-md text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-zinc-950 motion-reduce:transition-none sm:hidden"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -321,27 +347,30 @@ export function CommandPalette({
           onItemPointerMove={handleItemPointerMove}
         />
 
-        <div className="hidden shrink-0 flex-wrap items-center justify-between gap-3 border-t border-zinc-950/[0.08] bg-zinc-50/70 px-4 py-2.5 text-[11px] text-zinc-600 sm:flex">
-          <div className="flex items-center gap-3">
+        <div className="hidden shrink-0 flex-wrap items-center justify-between gap-3 border-t border-zinc-950/[0.08] bg-[#FCFCFB] px-4 py-2.5 text-[11px] text-zinc-500 sm:flex">
+          <div className="flex items-center gap-3.5">
             <span className="inline-flex items-center gap-1.5">
-              <kbd className="rounded border border-zinc-950/[0.08] bg-white px-1.5 py-0.5 font-mono text-[11px] font-medium text-zinc-600">
+              <kbd className="rounded border border-zinc-950/[0.08] bg-white px-1.5 py-0.5 font-mono text-[10px] font-medium text-zinc-600">
                 ↑↓
               </kbd>
               <span>Navigate</span>
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <kbd className="rounded border border-zinc-950/[0.08] bg-white px-1.5 py-0.5 font-mono text-[11px] font-medium text-zinc-600">
+              <kbd className="rounded border border-zinc-950/[0.08] bg-white px-1.5 py-0.5 font-mono text-[10px] font-medium text-zinc-600">
                 ↵
               </kbd>
               <span>Open</span>
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <kbd className="rounded border border-zinc-950/[0.08] bg-white px-1.5 py-0.5 font-mono text-[11px] font-medium text-zinc-600">
+              <kbd className="rounded border border-zinc-950/[0.08] bg-white px-1.5 py-0.5 font-mono text-[10px] font-medium text-zinc-600">
                 ESC
               </kbd>
               <span>Close</span>
             </span>
           </div>
+          <span className="font-mono text-[11px] tabular-nums text-zinc-400">
+            {countLabel}
+          </span>
         </div>
         <span aria-live="polite" aria-atomic="true" className="sr-only">
           {liveAnnouncement}

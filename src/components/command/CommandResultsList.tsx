@@ -1,5 +1,10 @@
 import type { PointerEvent as ReactPointerEvent, RefObject } from 'react';
-import { ArrowUpRight, Check, Copy } from 'lucide-react';
+import { ArrowUpRight, Check, Copy, CornerDownLeft } from 'lucide-react';
+import { safeHref } from '../../utils/url';
+import {
+  markProjectImageFailed,
+  useSharedFailedImages,
+} from '../projects/sharedFailedImages';
 import type { CommandGroup, CommandItem, CopyState } from './useCommandItems';
 
 export interface GroupedCommands {
@@ -29,25 +34,34 @@ export function CommandResultsList({
   query,
   onItemPointerMove,
 }: CommandResultsListProps) {
+  const failedImages = useSharedFailedImages();
+
   return (
     <div
       ref={listRef}
       id="command-palette-list"
       role="listbox"
       aria-label="Available commands"
-      className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-1.5"
+      className="command-palette-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain p-1.5"
     >
       {groupedItems.length === 0 ? (
-        <div className="px-3 py-8 text-center text-sm text-zinc-500">
+        <div className="px-3 py-10 text-center text-sm text-zinc-500">
           No matching commands for &ldquo;{query.trim()}&rdquo;.
         </div>
       ) : (
-        <div className="space-y-1.5">
-          {groupedItems.map((group) => (
-            <div key={group.name} role="group" aria-label={group.name}>
+        <div>
+          {groupedItems.map((group, groupIdx) => (
+            <div
+              key={group.name}
+              role="group"
+              aria-label={group.name}
+              className={
+                groupIdx > 0 ? 'mt-1.5 border-t border-zinc-950/[0.06] pt-1.5' : ''
+              }
+            >
               <p
                 aria-hidden="true"
-                className="px-2.5 pt-1 pb-1 font-mono text-[11px] uppercase tracking-wider text-zinc-500"
+                className="px-2.5 pt-0.5 pb-1 font-mono text-[10px] uppercase tracking-[0.08em] text-zinc-400"
               >
                 {group.name}
               </p>
@@ -61,9 +75,11 @@ export function CommandResultsList({
                   const showCopyError = Boolean(
                     item.isCopyEmail && copyState === 'error'
                   );
-                  const isExternal =
-                    item.id === 'action-open-github' ||
-                    item.id === 'action-open-linkedin';
+                  const thumbSrc = item.projectIndex
+                    ? safeHref(item.imageUrl, { httpsOrRootOnly: true })
+                    : '';
+                  const projectId = item.id.replace(/^project-/, '');
+                  const showThumb = Boolean(thumbSrc && !failedImages[projectId]);
 
                   return (
                     <button
@@ -79,17 +95,45 @@ export function CommandResultsList({
                       onMouseDown={(e) => e.preventDefault()}
                       onPointerMove={(e) => onItemPointerMove(e, flatIndex)}
                       onClick={item.run}
-                      className={`flex min-h-[44px] w-full items-center justify-between gap-3 rounded-md px-2.5 py-2 text-left transition-colors motion-reduce:transition-none sm:min-h-[38px] sm:py-1.5 ${
+                      className={`flex min-h-[42px] w-full items-center justify-between gap-3 rounded-md px-2.5 py-1.5 text-left transition-colors duration-100 motion-reduce:transition-none sm:min-h-[34px] sm:py-1 ${
                         isActive
-                          ? 'bg-zinc-100 text-zinc-950'
-                          : 'text-zinc-700 hover:bg-zinc-50 hover:text-zinc-950'
+                          ? 'bg-zinc-950 text-white'
+                          : 'text-zinc-700 hover:bg-zinc-950/[0.03] hover:text-zinc-950'
                       }`}
                     >
                       <div className="flex min-w-0 items-center gap-2.5">
-                        {item.isCopyEmail ? (
+                        {item.projectIndex ? (
+                          <span
+                            className={`flex h-5 w-8 shrink-0 items-center justify-center overflow-hidden rounded-[3px] ring-1 ${
+                              isActive
+                                ? 'bg-zinc-800 ring-white/20'
+                                : 'bg-zinc-100 ring-zinc-950/[0.08]'
+                            }`}
+                            aria-hidden="true"
+                          >
+                            {showThumb ? (
+                              <img
+                                src={thumbSrc}
+                                alt=""
+                                loading="lazy"
+                                decoding="async"
+                                onError={() => markProjectImageFailed(projectId)}
+                                className="h-full w-full object-cover object-top"
+                              />
+                            ) : (
+                              <span
+                                className={`font-mono text-[10px] tabular-nums ${
+                                  isActive ? 'text-zinc-300' : 'text-zinc-500'
+                                }`}
+                              >
+                                {item.projectIndex}
+                              </span>
+                            )}
+                          </span>
+                        ) : item.isCopyEmail ? (
                           <span
                             className={`relative h-4 w-4 shrink-0 ${
-                              isActive ? 'text-zinc-950' : 'text-zinc-500'
+                              isActive ? 'text-zinc-200' : 'text-zinc-500'
                             }`}
                             aria-hidden="true"
                           >
@@ -111,14 +155,20 @@ export function CommandResultsList({
                         ) : (
                           <Icon
                             className={`h-4 w-4 shrink-0 ${
-                              isActive ? 'text-zinc-950' : 'text-zinc-500'
+                              isActive ? 'text-zinc-200' : 'text-zinc-500'
                             }`}
                             aria-hidden="true"
                           />
                         )}
                         <span
                           className={`truncate text-sm font-medium ${
-                            showCopyError ? 'text-red-700' : 'text-zinc-950'
+                            showCopyError
+                              ? isActive
+                                ? 'text-red-400'
+                                : 'text-red-700'
+                              : isActive
+                                ? 'text-white'
+                                : 'text-zinc-950'
                           }`}
                         >
                           {showCopied
@@ -129,15 +179,15 @@ export function CommandResultsList({
                         </span>
                       </div>
 
-                      <div className="flex shrink-0 items-center gap-1.5">
+                      <div className="flex shrink-0 items-center gap-2">
                         {item.subtitle && (
                           <span
                             className={`hidden max-w-[14rem] truncate font-mono text-[11px] tabular-nums sm:inline ${
                               showCopyError
-                                ? 'text-red-700'
-                                : isActive
-                                  ? 'text-zinc-600'
-                                  : 'text-zinc-500'
+                                ? isActive
+                                  ? 'text-red-400'
+                                  : 'text-red-700'
+                                : 'text-zinc-400'
                             }`}
                           >
                             {showCopied
@@ -147,11 +197,22 @@ export function CommandResultsList({
                                 : item.subtitle}
                           </span>
                         )}
-                        {isExternal && (
+                        {item.isExternal ? (
                           <ArrowUpRight
-                            className="h-3.5 w-3.5 text-zinc-500"
+                            className={`h-3.5 w-3.5 ${
+                              isActive ? 'text-zinc-300' : 'text-zinc-400'
+                            }`}
                             aria-hidden="true"
                           />
+                        ) : (
+                          isActive &&
+                          !showCopied &&
+                          !showCopyError && (
+                            <CornerDownLeft
+                              className="h-3.5 w-3.5 text-zinc-400"
+                              aria-hidden="true"
+                            />
+                          )
                         )}
                       </div>
                     </button>

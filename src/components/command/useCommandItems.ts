@@ -22,6 +22,9 @@ export interface CommandItem {
   subtitle?: string;
   keywords: string;
   icon: ComponentType<{ className?: string }>;
+  imageUrl?: string;
+  projectIndex?: string;
+  isExternal?: boolean;
   isCopyEmail?: boolean;
   run: () => void;
 }
@@ -41,25 +44,25 @@ const SECTION_COMMANDS: Array<{
   {
     id: 'work',
     label: 'Work',
-    subtitle: 'Selected case studies',
-    keywords: 'work projects portfolio case studies',
+    subtitle: '#work',
+    keywords: 'work projects portfolio case studies selected',
   },
   {
     id: 'services',
     label: 'Services',
-    subtitle: 'Capabilities & process',
-    keywords: 'services capabilities process freelance',
+    subtitle: '#services',
+    keywords: 'services capabilities freelance ojt',
   },
   {
     id: 'experience',
     label: 'Experience',
-    subtitle: 'Career & technical stack',
-    keywords: 'experience resume career skills stack',
+    subtitle: '#experience',
+    keywords: 'experience resume career education skills stack',
   },
   {
     id: 'contact',
     label: 'Contact',
-    subtitle: 'Start a conversation',
+    subtitle: '#contact',
     keywords: 'contact email hire message inquiry',
   },
 ];
@@ -89,6 +92,9 @@ export function useCommandItems({
 }: UseCommandItemsOptions): CommandItem[] {
   return useMemo<CommandItem[]>(() => {
     const items: CommandItem[] = [];
+    const allSkillsKeywords = portfolio.skills
+      .flatMap((group) => [group.category, ...group.items])
+      .join(' ');
 
     for (const section of SECTION_COMMANDS) {
       items.push({
@@ -96,7 +102,10 @@ export function useCommandItems({
         group: 'Sections',
         label: section.label,
         subtitle: section.subtitle,
-        keywords: section.keywords,
+        keywords:
+          section.id === 'experience'
+            ? `${section.keywords} ${allSkillsKeywords}`
+            : section.keywords,
         icon: Hash,
         run: () => {
           closeDialog(true);
@@ -120,13 +129,18 @@ export function useCommandItems({
     }
 
     for (const project of portfolio.projects) {
+      const shortTitle =
+        project.title.split(/\s+[—–]\s+/)[0]?.trim() || project.title;
+
       items.push({
         id: `project-${project.id}`,
         group: 'Case Studies',
-        label: project.title,
+        label: shortTitle,
         subtitle: `${project.category} · ${project.year}`,
         keywords: `${project.title} ${project.category} ${project.year} ${project.summary} ${project.stack.join(' ')}`,
         icon: FolderKanban,
+        imageUrl: project.imageUrl,
+        projectIndex: project.index,
         run: () => {
           closeDialog(true);
           restoreTriggerFocus();
@@ -140,7 +154,7 @@ export function useCommandItems({
         id: 'action-open-chat',
         group: 'Quick Actions',
         label: 'Ask Portfolio Assistant',
-        subtitle: 'Projects, stack & availability',
+        subtitle: 'AI assistant',
         keywords: 'chat assistant ask bot question help',
         icon: MessageSquare,
         run: () => {
@@ -195,6 +209,7 @@ export function useCommandItems({
         subtitle: portfolio.profile.resumeFileName || 'resume.pdf',
         keywords: 'download resume cv pdf profile',
         icon: ArrowDownToLine,
+        isExternal: isExternalResume,
         run: () => {
           const anchor = document.createElement('a');
           anchor.href = resumeHref;
@@ -215,13 +230,17 @@ export function useCommandItems({
 
     const githubHref = safeHref(portfolio.contact.githubUrl);
     if (githubHref) {
+      const cleanGithub = githubHref
+        .replace(/^https?:\/\/(www\.)?/i, '')
+        .replace(/\/+$/, '');
       items.push({
         id: 'action-open-github',
         group: 'Quick Actions',
         label: 'Open GitHub',
-        subtitle: githubHref.replace(/^https?:\/\//, ''),
+        subtitle: cleanGithub,
         keywords: 'github code repository open source profile',
         icon: Github,
+        isExternal: true,
         run: () => {
           window.open(githubHref, '_blank', 'noopener,noreferrer');
           closeDialog(false);
@@ -235,9 +254,10 @@ export function useCommandItems({
         id: 'action-open-linkedin',
         group: 'Quick Actions',
         label: 'Open LinkedIn',
-        subtitle: linkedinHref.replace(/^https?:\/\//, ''),
+        subtitle: 'linkedin.com',
         keywords: 'linkedin social profile network',
         icon: Linkedin,
+        isExternal: true,
         run: () => {
           window.open(linkedinHref, '_blank', 'noopener,noreferrer');
           closeDialog(false);
