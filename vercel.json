@@ -1,0 +1,8 @@
+{
+  "rewrites": [
+    {
+      "source": "/((?!assets/|og-image\\.png|robots\\.txt).*)",
+      "destination": "/index.html"
+    }
+  ]
+}

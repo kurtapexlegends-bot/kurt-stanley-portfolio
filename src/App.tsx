@@ -1,0 +1,458 @@
+import {
+  Suspense, lazy, memo, useCallback, useEffect,
+  useLayoutEffect, useMemo, useRef, useState,
+} from 'react';
+import { usePortfolio } from './context/PortfolioContext';
+import type { ProjectItem } from './data/portfolio';
+import { Navbar } from './components/Navbar';
+import { Hero } from './components/Hero';
+import { ProjectsSection } from './components/ProjectsSection';
+import { ServicesSection } from './components/ServicesSection';
+import { ExperienceSection } from './components/ExperienceSection';
+import { ContactSection, type PrefillInquiry } from './components/ContactSection';
+import { Footer } from './components/Footer';
+import { ChatLauncherButton } from './components/chat/ChatLauncherButton';
+import { scrollToContactMessage } from './utils/scrollToSection';
+
+const loadProjectDrawer = () =>
+  import('./components/ProjectDrawer').then((m) => ({ default: m.ProjectDrawer }));
+const loadCommandPalette = () =>
+  import('./components/CommandPalette').then((m) => ({ default: m.CommandPalette }));
+const loadPortfolioChatbot = () =>
+  import('./components/PortfolioChatbot').then((m) => ({ default: m.PortfolioChatbot }));
+
+const LazyProjectDrawer = lazy(loadProjectDrawer);
+const LazyCommandPalette = lazy(loadCommandPalette);
+const LazyPortfolioChatbot = lazy(loadPortfolioChatbot);
+
+const MemoNavbar = memo(Navbar);
+const MemoHero = memo(Hero);
+const MemoProjectsSection = memo(ProjectsSection);
+const MemoServicesSection = memo(ServicesSection);
+const MemoExperienceSection = memo(ExperienceSection);
+const MemoContactSection = memo(ContactSection);
+const MemoFooter = memo(Footer);
+
+const AdminGate = import.meta.env.DEV
+  ? lazy(() => import('./components/admin/AdminGate').then((m) => ({ default: m.AdminGate })))
+  : null;
+const AdminEditor = import.meta.env.DEV
+  ? lazy(() => import('./components/admin/AdminEditor').then((m) => ({ default: m.AdminEditor })))
+  : null;
+const DevUnlockBar = import.meta.env.DEV
+  ? lazy(() => import('./components/DevUnlockBar').then((m) => ({ default: m.DevUnlockBar })))
+  : null;
+
+function isKurtAccessPath(pathname: string): boolean {
+  const normalized = pathname.replace(/\/+$/, '') || '/';
+  return normalized.toLowerCase() === '/kurtaccess';
+}
+
+function clearProjectQueryParam() {
+  const url = new URL(window.location.href);
+  if (!url.searchParams.has('project')) return;
+  url.searchParams.delete('project');
+  window.history.replaceState({}, '', `${url.pathname}${url.search}${url.hash}`);
+}
+
+function getInitialProjectId(): string | null {
+  try {
+    return new URLSearchParams(window.location.search).get('project');
+  } catch {
+    return null;
+  }
+}
+
+function mapServiceToInquiryType(serviceTitle: string): string {
+  const lower = serviceTitle.toLowerCase();
+  if (lower.includes('ojt') || lower.includes('intern')) {
+    return 'OJT / Internship Opportunity';
+  }
+  if (lower.includes('role or project')) return 'Role or Project Inquiry';
+  if (
+    lower.includes('audit') ||
+    lower.includes('debug') ||
+    lower.includes('feature') ||
+    lower.includes('rescue') ||
+    lower.includes('performance')
+  ) {
+    return 'Codebase Audit / Feature Work';
+  }
+  if (
+    lower.includes('marketing') ||
+    lower.includes('frontend') ||
+    lower.includes('site') ||
+    lower.includes('redesign') ||
+    lower.includes('landing')
+  ) {
+    return 'Website Redesign / Landing Page';
+  }
+  return 'Freelance Web Application';
+}
+
+export default function App() {
+  const { data } = usePortfolio();
+  const [pathname, setPathname] = useState(() => window.location.pathname);
+  const [unlocked, setUnlocked] = useState(false);
+  const [selectedProjectId, setSelectedProjectId] = useState<string | null>(getInitialProjectId);
+  const [activeProjectList, setActiveProjectList] = useState<ProjectItem[] | null>(null);
+  const selectedProjectIdRef = useRef<string | null>(selectedProjectId);
+  const pushedDrawerRef = useRef(false);
+  const pendingContactScrollRef = useRef(false);
+  const skipDrawerFocusRestoreRef = useRef(false);
+  const [prefillInquiry, setPrefillInquiry] = useState<PrefillInquiry | null>(null);
+  const [commandOpen, setCommandOpen] = useState(false);
+  const commandOpenRef = useRef(commandOpen);
+  useLayoutEffect(() => {
+    commandOpenRef.current = commandOpen;
+  }, [commandOpen]);
+  const [hasOpenedCommand, setHasOpenedCommand] = useState(false);
+  const [hasOpenedDrawer, setHasOpenedDrawer] = useState(() => Boolean(selectedProjectId));
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [chatMounted, setChatMounted] = useState(false);
+  const [chatOpen, setChatOpen] = useState(false);
+  const chatTriggerRef = useRef<HTMLButtonElement>(null);
+  const [chatPrompt, setChatPrompt] = useState<{ text: string; nonce: number } | null>(null);
+
+  const firstName = useMemo(
+    () => data.profile.name.trim().split(/\s+/)[0] || data.profile.name,
+    [data.profile.name]
+  );
+
+  const selectedProject = useMemo<ProjectItem | null>(() => {
+    if (!selectedProjectId) return null;
+    return data.projects.find((p) => p.id === selectedProjectId) ?? null;
+  }, [data.projects, selectedProjectId]);
+
+  const activeProjects = useMemo(
+    () => activeProjectList ?? data.projects,
+    [activeProjectList, data.projects]
+  );
+
+  useEffect(() => {
+    if (selectedProject) {
+      setHasOpenedDrawer(true);
+    }
+  }, [selectedProject]);
+
+  useEffect(() => {
+    if (import.meta.env.DEV && isKurtAccessPath(pathname)) return;
+    if (typeof window === 'undefined') return;
+    const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
+    if (connection?.saveData) return;
+
+    const prefetchOverlays = () => {
+      void loadProjectDrawer();
+      void loadCommandPalette();
+    };
+
+    if (typeof window.requestIdleCallback === 'function') {
+      const idleId = window.requestIdleCallback(prefetchOverlays, { timeout: 1800 });
+      return () => window.cancelIdleCallback(idleId);
+    }
+
+    const timer = globalThis.setTimeout(prefetchOverlays, 1200);
+    return () => globalThis.clearTimeout(timer);
+  }, [pathname]);
+
+  const syncUnlockState = useCallback(() => {
+    if (!import.meta.env.DEV) return;
+    void import('./utils/auth').then(({ isSessionUnlocked }) => setUnlocked(isSessionUnlocked()));
+  }, []);
+
+  useEffect(() => {
+    syncUnlockState();
+    const onPopState = () => {
+      setPathname(window.location.pathname);
+      const state = window.history.state as { projectDrawer?: boolean } | null;
+      pushedDrawerRef.current = Boolean(state?.projectDrawer);
+      const nextProjectId = getInitialProjectId();
+      selectedProjectIdRef.current = nextProjectId;
+      setSelectedProjectId(nextProjectId);
+      if (nextProjectId === null) setActiveProjectList(null);
+      if (pendingContactScrollRef.current) {
+        pendingContactScrollRef.current = false;
+        window.requestAnimationFrame(() => scrollToContactMessage());
+      }
+      syncUnlockState();
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, [syncUnlockState]);
+
+  const navigate = useCallback((to: string) => {
+    if (window.location.pathname !== to) {
+      window.history.pushState({}, '', to);
+      setPathname(to);
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    }
+  }, []);
+
+  const handleSelectProject = useCallback(
+    (project: ProjectItem, visibleList?: ProjectItem[]) => {
+      const wasClosed = !data.projects.some(
+        (p) => p.id === selectedProjectIdRef.current
+      );
+      if (visibleList !== undefined) {
+        setActiveProjectList(visibleList);
+      } else if (wasClosed) {
+        setActiveProjectList(null);
+      }
+      setHasOpenedDrawer(true);
+      selectedProjectIdRef.current = project.id;
+      setSelectedProjectId(project.id);
+      const url = new URL(window.location.href);
+      url.searchParams.set('project', project.id);
+      const nextUrl = `${url.pathname}${url.search}${url.hash}`;
+      if (wasClosed) {
+        window.history.pushState({ projectDrawer: true }, '', nextUrl);
+        pushedDrawerRef.current = true;
+      } else {
+        window.history.replaceState(window.history.state, '', nextUrl);
+      }
+    },
+    [data.projects]
+  );
+
+  const handleCloseProject = useCallback(() => {
+    if (selectedProjectIdRef.current === null) return;
+    selectedProjectIdRef.current = null;
+    setSelectedProjectId(null);
+    setActiveProjectList(null);
+    if (pushedDrawerRef.current) {
+      pushedDrawerRef.current = false;
+      window.history.back();
+      return;
+    }
+    clearProjectQueryParam();
+  }, []);
+
+  const handleOpenCommandMenu = useCallback(() => {
+    setMobileMenuOpen(false);
+    setHasOpenedCommand(true);
+    commandOpenRef.current = true;
+    setCommandOpen(true);
+  }, []);
+
+  const handleCloseCommandMenu = useCallback(() => {
+    commandOpenRef.current = false;
+    setCommandOpen(false);
+  }, []);
+
+  const handleSelectProjectFromPalette = useCallback(
+    (project: ProjectItem) => {
+      commandOpenRef.current = false;
+      setCommandOpen(false);
+      handleSelectProject(project);
+    },
+    [handleSelectProject]
+  );
+
+  const prefetchChatbot = useCallback(() => {
+    void loadPortfolioChatbot();
+  }, []);
+
+  const handleToggleChat = useCallback(() => {
+    setChatMounted(true);
+    setChatOpen((prev) => !prev);
+  }, []);
+
+  const handleOpenChat = useCallback(() => {
+    setChatMounted(true);
+    setChatOpen(true);
+  }, []);
+
+  const handleAskSkill = useCallback(
+    (skill: string) => {
+      setChatMounted(true);
+      setChatOpen(true);
+      setChatPrompt({
+        text: `Tell me about ${firstName}'s experience with ${skill}`,
+        nonce: Date.now(),
+      });
+    },
+    [firstName]
+  );
+
+  useEffect(() => {
+    if (import.meta.env.DEV && isKurtAccessPath(pathname)) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (!(e.metaKey || e.ctrlKey) || e.altKey || e.shiftKey || e.key.toLowerCase() !== 'k') {
+        return;
+      }
+      if (!commandOpenRef.current) {
+        const target = e.target as HTMLElement | null;
+        if (
+          target &&
+          (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' ||
+            target.tagName === 'SELECT' || target.isContentEditable)
+        ) {
+          return;
+        }
+      }
+      e.preventDefault();
+      const nextOpen = !commandOpenRef.current;
+      if (nextOpen) {
+        setMobileMenuOpen(false);
+        setHasOpenedCommand(true);
+        if (selectedProjectIdRef.current !== null) handleCloseProject();
+      }
+      commandOpenRef.current = nextOpen;
+      setCommandOpen(nextOpen);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [pathname, handleCloseProject]);
+
+  const handleInquireProject = useCallback((project: ProjectItem) => {
+    skipDrawerFocusRestoreRef.current = true;
+    selectedProjectIdRef.current = null;
+    setSelectedProjectId(null);
+    setActiveProjectList(null);
+    setPrefillInquiry({
+      type: 'Role or Project Inquiry',
+      serviceTitle: `Project or role similar to ${project.title}`,
+      nonce: Date.now(),
+    });
+    if (pushedDrawerRef.current) {
+      pushedDrawerRef.current = false;
+      pendingContactScrollRef.current = true;
+      window.history.back();
+      return;
+    }
+    clearProjectQueryParam();
+    scrollToContactMessage();
+  }, []);
+
+  const handleInquireService = useCallback((serviceTitle: string) => {
+    setPrefillInquiry({
+      type: mapServiceToInquiryType(serviceTitle),
+      serviceTitle,
+      nonce: Date.now(),
+    });
+    scrollToContactMessage();
+  }, []);
+
+  const handleLock = useCallback(() => {
+    if (!import.meta.env.DEV) return;
+    void import('./utils/auth').then(({ clearUnlockedHash }) => {
+      clearUnlockedHash();
+      setUnlocked(false);
+    });
+  }, []);
+
+  if (import.meta.env.DEV && isKurtAccessPath(pathname) && AdminGate && AdminEditor) {
+    return (
+      <Suspense
+        fallback={
+          <div className="flex min-h-screen items-center justify-center bg-[#FCFCFB] font-mono text-xs text-zinc-600">
+            Loading editor...
+          </div>
+        }
+      >
+        {!unlocked ? (
+          <AdminGate
+            onUnlock={() => setUnlocked(true)}
+            onBackHome={() => navigate('/')}
+          />
+        ) : (
+          <AdminEditor
+            onLock={() => setUnlocked(false)}
+            onViewSite={() => navigate('/')}
+          />
+        )}
+      </Suspense>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-[#FCFCFB] text-zinc-950 antialiased selection:bg-zinc-950 selection:text-white">
+      <a
+        href="#main-content"
+        tabIndex={mobileMenuOpen ? -1 : undefined}
+        aria-hidden={mobileMenuOpen || undefined}
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-md focus:border focus:border-zinc-950 focus:bg-white focus:px-4 focus:py-2 focus:text-xs focus:font-medium focus:text-zinc-950"
+      >
+        Skip to main content
+      </a>
+
+      <MemoNavbar
+        onOpenCommandMenu={handleOpenCommandMenu}
+        mobileOpen={mobileMenuOpen}
+        onMobileOpenChange={setMobileMenuOpen}
+      />
+
+      <main id="main-content" inert={mobileMenuOpen}>
+        <MemoHero />
+        <MemoProjectsSection onSelectProject={handleSelectProject} />
+        <MemoServicesSection onInquireService={handleInquireService} />
+        <MemoExperienceSection onAskSkill={handleAskSkill} />
+        <MemoContactSection prefillInquiry={prefillInquiry} />
+      </main>
+
+      <MemoFooter
+        onOpenCommandMenu={handleOpenCommandMenu}
+        inert={mobileMenuOpen}
+      />
+
+      {(selectedProject !== null || hasOpenedDrawer) && (
+        <Suspense fallback={null}>
+          <LazyProjectDrawer
+            project={selectedProject}
+            projects={activeProjects}
+            onClose={handleCloseProject}
+            onSelectProject={handleSelectProject}
+            onInquireProject={handleInquireProject}
+            skipFocusRestoreRef={skipDrawerFocusRestoreRef}
+          />
+        </Suspense>
+      )}
+
+      {(commandOpen || hasOpenedCommand) && (
+        <Suspense fallback={null}>
+          <LazyCommandPalette
+            open={commandOpen}
+            onClose={handleCloseCommandMenu}
+            onSelectProject={handleSelectProjectFromPalette}
+            onOpenChat={handleOpenChat}
+          />
+        </Suspense>
+      )}
+
+      <ChatLauncherButton
+        open={chatOpen}
+        firstName={firstName}
+        onToggle={handleToggleChat}
+        onPrefetch={prefetchChatbot}
+        offsetBottom={Boolean(import.meta.env.DEV && unlocked)}
+        buttonRef={chatTriggerRef}
+        inert={mobileMenuOpen}
+      />
+
+      {chatMounted && (
+        <div inert={mobileMenuOpen}>
+          <Suspense fallback={null}>
+            <LazyPortfolioChatbot
+              open={chatOpen}
+              onOpenChange={setChatOpen}
+              externalPrompt={chatPrompt}
+              onSelectProject={handleSelectProject}
+              onInquireService={handleInquireService}
+              offsetBottom={Boolean(import.meta.env.DEV && unlocked)}
+              triggerRef={chatTriggerRef}
+            />
+          </Suspense>
+        </div>
+      )}
+
+      {import.meta.env.DEV && unlocked && DevUnlockBar && (
+        <Suspense fallback={null}>
+          <DevUnlockBar
+            onEdit={() => navigate('/kurtaccess')}
+            onLock={handleLock}
+          />
+        </Suspense>
+      )}
+    </div>
+  );
+}

@@ -1,0 +1,10 @@
+node_modules
+dist
+.env
+.env.local
+.env.*.local
+*.local
+.vercel
+*.tsbuildinfo
+GEMINI.md
+SESSION_HANDOFF.md

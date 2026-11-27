@@ -1,0 +1,372 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { ArrowDownToLine, ArrowRight, Github, Linkedin } from 'lucide-react';
+import { usePortfolio } from '../context/PortfolioContext';
+import { isExternalHttpUrl, safeHref } from '../utils/url';
+
+const UTC_OFFSET_REGEX = /^(?:UTC|GMT)\s*([+-])\s*(\d{1,2})(?::?(\d{2}))?$/i;
+
+function formatTimeForTimezone(timezone: string): string {
+  const trimmed = timezone.trim();
+  if (!trimmed) return '';
+
+  const offsetMatch = UTC_OFFSET_REGEX.exec(trimmed);
+  if (offsetMatch) {
+    const sign = offsetMatch[1] === '-' ? -1 : 1;
+    const hours = Number(offsetMatch[2]);
+    const minutes = offsetMatch[3] ? Number(offsetMatch[3]) : 0;
+    if (hours <= 14 && minutes < 60) {
+      const shifted = new Date(Date.now() + sign * (hours * 60 + minutes) * 60_000);
+      return new Intl.DateTimeFormat('en-US', {
+        timeZone: 'UTC',
+        hour: 'numeric',
+        minute: '2-digit',
+      }).format(shifted);
+    }
+    return '';
+  }
+
+  try {
+    return new Intl.DateTimeFormat('en-US', {
+      timeZone: trimmed,
+      hour: 'numeric',
+      minute: '2-digit',
+    }).format(new Date());
+  } catch {
+    return '';
+  }
+}
+
+export function Hero() {
+  const {
+    data: { profile, contact },
+  } = usePortfolio();
+
+  const [localTime, setLocalTime] = useState<string>(() =>
+    formatTimeForTimezone(profile.timezone)
+  );
+  const ctaRef = useRef<HTMLAnchorElement>(null);
+  const ctaRectRef = useRef<{
+    left: number;
+    top: number;
+    width: number;
+    height: number;
+  } | null>(null);
+  const ctaRafRef = useRef<number>(0);
+  const pointerCapableRef = useRef(false);
+  const isHoveringCtaRef = useRef(false);
+
+  const syncClock = useCallback(() => {
+    setLocalTime(formatTimeForTimezone(profile.timezone));
+  }, [profile.timezone]);
+
+  const measureCtaRect = useCallback(() => {
+    const el = ctaRef.current;
+    if (!el) {
+      ctaRectRef.current = null;
+      return;
+    }
+    const prevTransform = el.style.transform;
+    if (prevTransform) {
+      el.style.transform = '';
+    }
+    const rect = el.getBoundingClientRect();
+    ctaRectRef.current = {
+      left: rect.left,
+      top: rect.top,
+      width: rect.width,
+      height: rect.height,
+    };
+    if (prevTransform && isHoveringCtaRef.current) {
+      el.style.transform = prevTransform;
+    }
+  }, []);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return;
+    const finePointerMq = window.matchMedia('(hover: hover) and (pointer: fine)');
+    const reducedMotionMq = window.matchMedia(
+      '(prefers-reduced-motion: reduce)'
+    );
+
+    const syncCapabilities = () => {
+      const enabled = finePointerMq.matches && !reducedMotionMq.matches;
+      pointerCapableRef.current = enabled;
+      if (!enabled && ctaRef.current) {
+        ctaRef.current.style.transitionProperty = '';
+        ctaRef.current.style.transform = '';
+        ctaRectRef.current = null;
+      }
+    };
+
+    const onViewportChange = () => {
+      if (isHoveringCtaRef.current && pointerCapableRef.current) {
+        measureCtaRect();
+      } else {
+        ctaRectRef.current = null;
+      }
+    };
+
+    syncCapabilities();
+    finePointerMq.addEventListener('change', syncCapabilities);
+    reducedMotionMq.addEventListener('change', syncCapabilities);
+    window.addEventListener('resize', onViewportChange, { passive: true });
+
+    return () => {
+      finePointerMq.removeEventListener('change', syncCapabilities);
+      reducedMotionMq.removeEventListener('change', syncCapabilities);
+      window.removeEventListener('resize', onViewportChange);
+      if (ctaRafRef.current !== 0) {
+        window.cancelAnimationFrame(ctaRafRef.current);
+      }
+    };
+  }, [measureCtaRect]);
+
+  const handleCtaPointerEnter = (e: React.PointerEvent<HTMLAnchorElement>) => {
+    const el = ctaRef.current;
+    if (!el || e.pointerType === 'touch' || !pointerCapableRef.current) return;
+    isHoveringCtaRef.current = true;
+    el.style.transitionProperty = 'color, background-color, box-shadow';
+    if (el.style.transform) {
+      el.style.transform = '';
+    }
+    measureCtaRect();
+  };
+
+  const handleCtaPointerMove = (e: React.PointerEvent<HTMLAnchorElement>) => {
+    const el = ctaRef.current;
+    if (!el || e.pointerType === 'touch' || !pointerCapableRef.current) return;
+    if (!isHoveringCtaRef.current) {
+      isHoveringCtaRef.current = true;
+      el.style.transitionProperty = 'color, background-color, box-shadow';
+    }
+    if (!ctaRectRef.current) {
+      measureCtaRect();
+    }
+
+    const { clientX, clientY } = e;
+    if (ctaRafRef.current !== 0) {
+      window.cancelAnimationFrame(ctaRafRef.current);
+    }
+    ctaRafRef.current = window.requestAnimationFrame(() => {
+      ctaRafRef.current = 0;
+      const rect = ctaRectRef.current;
+      if (!rect || rect.width === 0 || rect.height === 0) return;
+      const relX =
+        (clientX - (rect.left + rect.width / 2)) / (rect.width / 2);
+      const relY =
+        (clientY - (rect.top + rect.height / 2)) / (rect.height / 2);
+      const maxPull = 4;
+      const x = Math.max(-maxPull, Math.min(maxPull, relX * maxPull));
+      const y = Math.max(-maxPull, Math.min(maxPull, relY * maxPull));
+      el.style.transform = `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0)`;
+    });
+  };
+
+  const handleCtaPointerDown = () => {
+    if (ctaRafRef.current !== 0) {
+      window.cancelAnimationFrame(ctaRafRef.current);
+      ctaRafRef.current = 0;
+    }
+    const el = ctaRef.current;
+    if (el) {
+      el.style.transitionProperty = '';
+      if (el.style.transform) {
+        el.style.transform = '';
+      }
+    }
+  };
+
+  const handleCtaPointerLeave = () => {
+    isHoveringCtaRef.current = false;
+    ctaRectRef.current = null;
+    if (ctaRafRef.current !== 0) {
+      window.cancelAnimationFrame(ctaRafRef.current);
+      ctaRafRef.current = 0;
+    }
+    const el = ctaRef.current;
+    if (el) {
+      el.style.transitionProperty = '';
+      if (el.style.transform) {
+        el.style.transform = 'translate3d(0px, 0px, 0)';
+      }
+    }
+  };
+
+  const handleCtaTransitionEnd = (
+    e: React.TransitionEvent<HTMLAnchorElement>
+  ) => {
+    if (
+      e.propertyName === 'transform' &&
+      !isHoveringCtaRef.current &&
+      ctaRef.current &&
+      ctaRef.current.style.transform
+    ) {
+      ctaRef.current.style.transform = '';
+    }
+  };
+
+  useEffect(() => {
+    let timer: number | undefined;
+
+    const start = () => {
+      if (timer !== undefined) window.clearInterval(timer);
+      timer = window.setInterval(syncClock, 30_000);
+    };
+
+    const stop = () => {
+      if (timer !== undefined) {
+        window.clearInterval(timer);
+        timer = undefined;
+      }
+    };
+
+    const onVisibilityChange = () => {
+      if (document.hidden) {
+        stop();
+      } else {
+        syncClock();
+        start();
+      }
+    };
+
+    if (!document.hidden) {
+      start();
+    }
+
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    return () => {
+      stop();
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+    };
+  }, [syncClock]);
+
+  useEffect(() => {
+    setLocalTime(formatTimeForTimezone(profile.timezone));
+  }, [profile.timezone]);
+
+  const githubHref = safeHref(contact.githubUrl);
+  const linkedinHref = safeHref(contact.linkedinUrl);
+  const resumeHref = safeHref(profile.resumeUrl, { httpsOrRootOnly: true });
+  const isExternalResume = isExternalHttpUrl(resumeHref);
+
+  return (
+    <section
+      id="top"
+      className="border-b border-zinc-950/[0.08] bg-[#FCFCFB] pt-6 pb-8 sm:pt-10 sm:pb-12 lg:pt-12 lg:pb-14"
+    >
+      <div className="mx-auto max-w-5xl px-6">
+        <div className="hero-stagger-1 inline-flex items-center gap-2 border-b border-zinc-950/[0.08] pb-2">
+          <span
+            className="mt-[5px] h-1.5 w-1.5 shrink-0 self-start rounded-full bg-emerald-600"
+            aria-hidden="true"
+          />
+          <span className="font-mono text-xs text-zinc-600">
+            {profile.availabilityLabel}
+          </span>
+        </div>
+
+        <h1 className="hero-stagger-2 mt-3.5 max-w-[24ch] text-balance text-[2rem] leading-[1.12] font-medium tracking-[-0.035em] text-zinc-950 sm:mt-5 sm:text-5xl sm:leading-[1.08] lg:text-[3.25rem] lg:leading-[1.06]">
+          {profile.headline}
+        </h1>
+
+        <p className="hero-stagger-3 mt-3 max-w-2xl text-base leading-relaxed text-zinc-600 sm:mt-5 sm:text-lg sm:leading-relaxed">
+          {profile.intro}
+        </p>
+
+        <div className="hero-stagger-3 mt-4 flex flex-wrap items-center gap-2 sm:mt-8 sm:gap-3">
+          <a
+            ref={ctaRef}
+            href="#work"
+            onPointerEnter={handleCtaPointerEnter}
+            onPointerMove={handleCtaPointerMove}
+            onPointerDown={handleCtaPointerDown}
+            onPointerLeave={handleCtaPointerLeave}
+            onTransitionEnd={handleCtaTransitionEnd}
+            className="group inline-flex min-h-[44px] items-center gap-2 rounded-md bg-zinc-950 px-4 py-2.5 text-sm font-medium text-white transition-[color,background-color,box-shadow,transform] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-zinc-800 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none sm:px-5"
+          >
+            <span>View Selected Work</span>
+            <ArrowRight
+              className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5 motion-reduce:transition-none motion-reduce:group-hover:translate-x-0"
+              aria-hidden="true"
+            />
+          </a>
+
+          <a
+            href="#contact"
+            className="inline-flex min-h-[44px] items-center gap-2 rounded-md bg-white px-4 py-2.5 text-sm font-medium text-zinc-950 ring-1 ring-zinc-950/[0.12] transition-[color,background-color,box-shadow,transform] duration-150 ease-out hover:bg-zinc-50 hover:ring-zinc-950/25 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none sm:px-5"
+          >
+            <span>Get in Touch</span>
+          </a>
+
+          {resumeHref && (
+            <a
+              href={resumeHref}
+              download={!isExternalResume ? profile.resumeFileName : undefined}
+              target={isExternalResume ? '_blank' : undefined}
+              rel={isExternalResume ? 'noopener noreferrer' : undefined}
+              aria-label="Download Resume PDF"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-md bg-white px-3.5 py-2.5 text-sm font-medium text-zinc-950 ring-1 ring-zinc-950/[0.12] transition-[color,background-color,box-shadow,transform] duration-150 ease-out hover:bg-zinc-50 hover:ring-zinc-950/25 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none sm:px-4"
+            >
+              <ArrowDownToLine className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>Resume PDF</span>
+            </a>
+          )}
+
+          <div className="flex items-center gap-2 sm:ml-auto">
+            {githubHref && (
+              <a
+                href={githubHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="GitHub profile"
+                className="inline-flex h-11 w-11 items-center justify-center rounded-md bg-white text-zinc-700 ring-1 ring-zinc-950/[0.1] transition-[color,background-color,box-shadow,transform] duration-150 ease-out hover:text-zinc-950 hover:ring-zinc-950/25 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none"
+              >
+                <Github className="h-4 w-4" aria-hidden="true" />
+              </a>
+            )}
+            {linkedinHref && (
+              <a
+                href={linkedinHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="LinkedIn profile"
+                className="inline-flex h-11 w-11 items-center justify-center rounded-md bg-white text-zinc-700 ring-1 ring-zinc-950/[0.1] transition-[color,background-color,box-shadow,transform] duration-150 ease-out hover:text-zinc-950 hover:ring-zinc-950/25 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none"
+              >
+                <Linkedin className="h-4 w-4" aria-hidden="true" />
+              </a>
+            )}
+          </div>
+        </div>
+
+        <dl className="hero-stagger-4 mt-5 grid grid-cols-1 divide-y divide-zinc-950/[0.08] border-y border-zinc-950/[0.08] sm:mt-8 sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+          <div className="py-2.5 sm:py-4 sm:pr-6">
+            <dt className="font-mono text-[11px] uppercase tracking-[0.08em] text-zinc-500">
+              Role
+            </dt>
+            <dd className="mt-1 text-sm font-medium text-zinc-950 sm:mt-1.5">
+              {profile.role}
+            </dd>
+          </div>
+          <div className="py-2.5 sm:px-6 sm:py-4">
+            <dt className="font-mono text-[11px] uppercase tracking-[0.08em] text-zinc-500">
+              Core Focus
+            </dt>
+            <dd className="mt-1 text-sm font-medium text-zinc-950 sm:mt-1.5">
+              {profile.focusSummary}
+            </dd>
+          </div>
+          <div className="py-2.5 sm:py-4 sm:pl-6">
+            <dt className="font-mono text-[11px] uppercase tracking-[0.08em] text-zinc-500">
+              Local Time
+            </dt>
+            <dd className="mt-1 text-sm font-medium tabular-nums text-zinc-950 sm:mt-1.5">
+              {localTime
+                ? `${profile.location} · ${localTime} (${profile.timezone})`
+                : `${profile.location} (${profile.timezone})`}
+            </dd>
+          </div>
+        </dl>
+      </div>
+    </section>
+  );
+}

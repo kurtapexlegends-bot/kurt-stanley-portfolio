@@ -1,0 +1,330 @@
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { ArrowDownToLine, Menu, Search, X } from 'lucide-react';
+import { usePortfolio } from '../context/PortfolioContext';
+import { getShortcutLabel } from '../utils/platform';
+import { safeHref, isExternalHttpUrl } from '../utils/url';
+import { MobileNavMenu, type NavLinkItem } from './MobileNavMenu';
+import { useNavbarScrollSpy } from './useNavbarScrollSpy';
+
+export interface NavbarProps {
+  onOpenCommandMenu: () => void;
+  mobileOpen: boolean;
+  onMobileOpenChange: (open: boolean) => void;
+}
+
+const NAV_LINKS: NavLinkItem[] = [
+  { label: 'Work', href: '#work' },
+  { label: 'Services', href: '#services' },
+  { label: 'Experience', href: '#experience' },
+  { label: 'Contact', href: '#contact' },
+];
+
+const SECTION_IDS = NAV_LINKS.map((link) => link.href.slice(1));
+
+interface PillInsetGeometry {
+  left: number;
+  right: number;
+  visible: boolean;
+  animateMove: boolean;
+}
+
+const EMPTY_PILL: PillInsetGeometry = {
+  left: 0,
+  right: 0,
+  visible: false,
+  animateMove: false,
+};
+
+function formatClipInset(pill: PillInsetGeometry): string {
+  return `inset(2px ${pill.right}px 2px ${pill.left}px round 6px)`;
+}
+
+export function Navbar({
+  onOpenCommandMenu,
+  mobileOpen,
+  onMobileOpenChange,
+}: NavbarProps) {
+  const { data: portfolio } = usePortfolio();
+  const { isScrolled, activeSection, progressBarRef, lockActiveSection } =
+    useNavbarScrollSpy(SECTION_IDS);
+  const [hoveredHref, setHoveredHref] = useState('');
+  const [shortcutLabel] = useState<string>(() => getShortcutLabel());
+  const [pillStyle, setPillStyle] = useState<PillInsetGeometry>(EMPTY_PILL);
+  const [hoverPill, setHoverPill] = useState<PillInsetGeometry>(EMPTY_PILL);
+
+  const headerRef = useRef<HTMLElement>(null);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const navRef = useRef<HTMLElement>(null);
+  const navLinkRefs = useRef<Record<string, HTMLAnchorElement | null>>({});
+  const wasActiveVisibleRef = useRef(false);
+  const wasHoverVisibleRef = useRef(false);
+  const resumeHref = safeHref(portfolio.profile.resumeUrl, {
+    httpsOrRootOnly: true,
+  });
+  const isExternalResume = isExternalHttpUrl(resumeHref);
+
+  const measurePill = useCallback(
+    (
+      href: string,
+      wasVisibleRef: { current: boolean },
+      setter: React.Dispatch<React.SetStateAction<PillInsetGeometry>>
+    ) => {
+      const navEl = navRef.current;
+      const targetEl = href ? navLinkRefs.current[href] : null;
+      if (!navEl || !targetEl || targetEl.offsetWidth === 0) {
+        wasVisibleRef.current = false;
+        setter((prev) =>
+          prev.visible ? { ...prev, visible: false, animateMove: false } : prev
+        );
+        return;
+      }
+
+      const left = targetEl.offsetLeft;
+      const right = Math.max(
+        0,
+        navEl.clientWidth - targetEl.offsetLeft - targetEl.offsetWidth
+      );
+      const animateMove = wasVisibleRef.current;
+      wasVisibleRef.current = true;
+      setter({ left, right, visible: true, animateMove });
+    },
+    []
+  );
+
+  const updatePills = useCallback(() => {
+    measurePill(activeSection, wasActiveVisibleRef, setPillStyle);
+    measurePill(hoveredHref, wasHoverVisibleRef, setHoverPill);
+  }, [activeSection, hoveredHref, measurePill]);
+
+  const updatePillsRef = useRef(updatePills);
+  useLayoutEffect(() => {
+    updatePillsRef.current = updatePills;
+    updatePills();
+  }, [updatePills]);
+
+  useEffect(() => {
+    let pillRaf = 0;
+    const schedulePillUpdate = () => {
+      if (pillRaf !== 0) return;
+      pillRaf = window.requestAnimationFrame(() => {
+        pillRaf = 0;
+        updatePillsRef.current();
+      });
+    };
+
+    window.addEventListener('resize', schedulePillUpdate, { passive: true });
+
+    let observer: ResizeObserver | undefined;
+    if (typeof ResizeObserver !== 'undefined' && navRef.current) {
+      observer = new ResizeObserver(schedulePillUpdate);
+      observer.observe(navRef.current);
+    }
+
+    let cancelled = false;
+    if (document.fonts?.ready) {
+      document.fonts.ready.then(() => {
+        if (!cancelled) schedulePillUpdate();
+      });
+    }
+
+    return () => {
+      cancelled = true;
+      if (pillRaf !== 0) window.cancelAnimationFrame(pillRaf);
+      window.removeEventListener('resize', schedulePillUpdate);
+      observer?.disconnect();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!mobileOpen) return;
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        onMobileOpenChange(false);
+        menuButtonRef.current?.focus();
+      }
+    };
+    const onResize = () => {
+      if (window.innerWidth >= 768) onMobileOpenChange(false);
+    };
+    const onPointerDown = (e: PointerEvent) => {
+      const target = e.target as Node | null;
+      if (target && !headerRef.current?.contains(target)) {
+        onMobileOpenChange(false);
+      }
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('resize', onResize);
+    document.addEventListener('pointerdown', onPointerDown);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('resize', onResize);
+      document.removeEventListener('pointerdown', onPointerDown);
+    };
+  }, [mobileOpen, onMobileOpenChange]);
+
+  const handleOpenCommandMenu = () => {
+    onMobileOpenChange(false);
+    onOpenCommandMenu();
+  };
+
+  return (
+    <header
+      ref={headerRef}
+      className={`sticky top-0 z-30 border-b border-zinc-950/[0.08] transition-colors duration-200 motion-reduce:transition-none ${
+        isScrolled
+          ? 'bg-[#FCFCFB]/95 backdrop-blur-md'
+          : 'bg-[#FCFCFB]/80 backdrop-blur-sm'
+      }`}
+    >
+      <div className="mx-auto flex h-16 max-w-5xl items-center justify-between px-6">
+        <a
+          href="#top"
+          className="inline-flex min-h-[44px] items-center gap-2.5 text-sm font-medium tracking-[-0.015em] text-zinc-950 transition-opacity hover:opacity-75 motion-reduce:transition-none"
+        >
+          <span className="inline-flex h-7 min-w-7 items-center justify-center rounded-md bg-zinc-950 px-1.5 font-mono text-[11px] font-medium text-white">
+            {portfolio.profile.initials}
+          </span>
+          <span>{portfolio.profile.name}</span>
+        </a>
+
+        <nav
+          ref={navRef}
+          aria-label="Primary"
+          onMouseLeave={() => setHoveredHref('')}
+          onBlur={(e) => {
+            if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+              setHoveredHref('');
+            }
+          }}
+          className="relative hidden items-center gap-1 md:flex"
+        >
+          <span
+            aria-hidden="true"
+            className={`pointer-events-none absolute inset-0 bg-zinc-950/[0.04] motion-reduce:transition-none ${
+              hoverPill.animateMove
+                ? 'transition-[clip-path,opacity] duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)]'
+                : 'transition-opacity duration-150 ease-out'
+            }`}
+            style={{
+              clipPath: formatClipInset(hoverPill),
+              opacity: hoverPill.visible ? 1 : 0,
+            }}
+          />
+
+          <span
+            aria-hidden="true"
+            className={`pointer-events-none absolute inset-0 bg-zinc-950/[0.06] motion-reduce:transition-none ${
+              pillStyle.animateMove
+                ? 'transition-[clip-path,opacity] duration-[240ms] ease-[cubic-bezier(0.22,1,0.36,1)]'
+                : 'transition-opacity duration-150 ease-out'
+            }`}
+            style={{
+              clipPath: formatClipInset(pillStyle),
+              opacity: pillStyle.visible ? 1 : 0,
+            }}
+          />
+
+          {NAV_LINKS.map((link) => {
+            const isActive = activeSection === link.href;
+            return (
+              <a
+                key={link.href}
+                ref={(el) => {
+                  navLinkRefs.current[link.href] = el;
+                }}
+                href={link.href}
+                aria-current={isActive ? 'location' : undefined}
+                onMouseEnter={() => setHoveredHref(link.href)}
+                onFocus={() => setHoveredHref(link.href)}
+                onClick={() => lockActiveSection(link.href)}
+                className={`relative z-10 inline-flex min-h-[44px] items-center rounded-md py-2 text-sm font-medium transition-colors duration-150 motion-reduce:transition-none md:px-2.5 lg:px-3.5 ${
+                  isActive
+                    ? 'text-zinc-950'
+                    : 'text-zinc-600 hover:text-zinc-950'
+                }`}
+              >
+                {link.label}
+              </a>
+            );
+          })}
+        </nav>
+
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={handleOpenCommandMenu}
+            aria-label="Open command menu"
+            className="inline-flex min-h-[44px] items-center gap-2 rounded-md bg-white px-3 text-xs font-medium text-zinc-600 ring-1 ring-zinc-950/[0.1] transition-[color,background-color,box-shadow,transform] duration-150 ease-out hover:text-zinc-950 hover:ring-zinc-950/25 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none lg:min-h-[40px]"
+          >
+            <Search className="h-3.5 w-3.5 text-zinc-500" aria-hidden="true" />
+            <span className="sm:hidden">Search</span>
+            <kbd className="hidden font-mono text-[11px] font-normal text-zinc-600 sm:inline-flex">
+              {shortcutLabel}
+            </kbd>
+          </button>
+
+          {resumeHref && (
+            <a
+              href={resumeHref}
+              download={isExternalResume ? undefined : portfolio.profile.resumeFileName}
+              target={isExternalResume ? '_blank' : undefined}
+              rel={isExternalResume ? 'noopener noreferrer' : undefined}
+              aria-label="Download Resume PDF"
+              className="hidden min-h-[44px] items-center gap-1.5 rounded-md bg-white px-3.5 py-1.5 text-xs font-medium text-zinc-950 ring-1 ring-zinc-950/[0.1] transition-[color,background-color,box-shadow,transform] duration-150 ease-out hover:bg-zinc-50 hover:ring-zinc-950/25 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none sm:inline-flex lg:min-h-[40px]"
+            >
+              <ArrowDownToLine className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Resume PDF</span>
+            </a>
+          )}
+
+          <button
+            ref={menuButtonRef}
+            type="button"
+            onClick={() => onMobileOpenChange(!mobileOpen)}
+            aria-expanded={mobileOpen}
+            aria-controls="mobile-nav"
+            aria-label={
+              mobileOpen ? 'Close navigation menu' : 'Open navigation menu'
+            }
+            className="inline-flex h-11 w-11 items-center justify-center rounded-md bg-white text-zinc-950 ring-1 ring-zinc-950/[0.1] transition-[color,background-color,box-shadow,transform] duration-150 ease-out hover:ring-zinc-950/25 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none md:hidden"
+          >
+            <span className="relative h-4 w-4" aria-hidden="true">
+              <Menu
+                className={`absolute inset-0 h-4 w-4 transition-[transform,opacity] duration-150 ease-out motion-reduce:transition-none motion-reduce:transform-none ${
+                  mobileOpen
+                    ? 'scale-75 rotate-12 opacity-0'
+                    : 'scale-100 rotate-0 opacity-100'
+                }`}
+              />
+              <X
+                className={`absolute inset-0 h-4 w-4 transition-[transform,opacity] duration-150 ease-out motion-reduce:transition-none motion-reduce:transform-none ${
+                  mobileOpen
+                    ? 'scale-100 rotate-0 opacity-100'
+                    : 'scale-75 -rotate-12 opacity-0'
+                }`}
+              />
+            </span>
+          </button>
+        </div>
+      </div>
+
+      <MobileNavMenu
+        open={mobileOpen}
+        links={NAV_LINKS}
+        activeSection={activeSection}
+        resumeHref={resumeHref}
+        resumeFileName={portfolio.profile.resumeFileName}
+        onClose={() => onMobileOpenChange(false)}
+      />
+
+      <div
+        ref={progressBarRef}
+        aria-hidden="true"
+        className="pointer-events-none absolute right-0 bottom-0 left-0 h-[1.5px] origin-left bg-[#09090B] will-change-transform motion-reduce:transition-none"
+        style={{ transform: 'scaleX(0)' }}
+      />
+    </header>
+  );
+}

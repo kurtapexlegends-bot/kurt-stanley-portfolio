@@ -1,0 +1,303 @@
+{
+  "profile": {
+    "name": "Kurt Stanley",
+    "initials": "KST",
+    "role": "Full-Stack Web Developer",
+    "location": "Dasmariñas, Cavite, PH / Remote",
+    "timezone": "UTC+8",
+    "availabilityLabel": "Open to OJT / Internship · Select Freelance & Remote Work",
+    "headline": "Full-Stack Web Developer shipping Laravel, React, Next.js, and PostgreSQL apps.",
+    "intro": "4th-year BSIT student at NCST building production ERP platforms, multi-tenant web apps, and developer tools—from relational schemas to Vercel deploys.",
+    "resumeUrl": "",
+    "resumeFileName": "Kurt-Stanley-Resume.pdf",
+    "focusSummary": "Laravel · React · Next.js · PostgreSQL"
+  },
+  "projects": [
+    {
+      "id": "likhang-kamay",
+      "index": "01",
+      "year": "2026",
+      "category": "Full-Stack",
+      "title": "LikhangKamay — Clayworks ERP & 3D E-Commerce Marketplace",
+      "summary": "Integrated ERP platform and 3D e-commerce marketplace engineered for Cavite pottery studios and claywork artisans.",
+      "role": "Lead Full-Stack Developer (BSIT Capstone)",
+      "timeline": "BSIT Capstone",
+      "previewType": "commerce",
+      "stack": [
+        "Laravel 12",
+        "React",
+        "Inertia.js",
+        "PostgreSQL",
+        "Tailwind CSS",
+        "Three.js",
+        "Supabase",
+        "Vercel"
+      ],
+      "outcome": "490 automated tests (3,281 passing assertions) across ERP, payments, logistics, and RBAC; deployed live on Vercel + Neon PostgreSQL",
+      "problem": "Local Cavite pottery studios managed inventory, staff shifts, payroll, and online orders manually, while buyers struggled to inspect handmade ceramic glazes and dimensions before checkout.",
+      "approach": "Built a Laravel 12 + Inertia React platform pairing an interactive WebGL .glb/.gltf 3D product viewer with studio ERP modules, PayMongo HMAC webhooks, Lalamove courier booking, and Supabase real-time chat.",
+      "highlights": [
+        "Interactive 360-degree Three.js / React Three Fiber 3D inspection engine per product variant",
+        "Multi-tenant RBAC across super_admin, artisan, staff, and buyer boundaries with single-device session guards",
+        "PostgreSQL-strict dual-DB verification, automated payroll ledger sync, and Recharts margin analytics"
+      ],
+      "liveUrl": "https://likhang-kamay.vercel.app",
+      "repoUrl": "https://github.com/kurtapexlegends-bot/LikhangKamay"
+    },
+    {
+      "id": "pastil-ni-liling",
+      "index": "02",
+      "year": "2026",
+      "category": "Full-Stack",
+      "title": "Pastil ni Liling — Multi-Tenant Franchise & Hub Operations",
+      "summary": "Headless Laravel REST API and Next.js App Router storefront and hub operations system with RBAC, payroll, and analytics.",
+      "role": "Full-Stack Developer",
+      "timeline": "2026",
+      "previewType": "dashboard",
+      "stack": [
+        "Next.js",
+        "React 19",
+        "TypeScript",
+        "Laravel",
+        "Tailwind CSS v4",
+        "PostgreSQL"
+      ],
+      "outcome": "Multi-tenant cashier/hub isolation, ACID transaction guards, soft-delete safety, and trait-driven analytics cache invalidation",
+      "problem": "Franchise branches and central hubs needed isolated ordering, inventory, payroll, and analytics flows without cross-hub data leaks or stale cache rollups.",
+      "approach": "Separated a slim-controller Laravel REST API (Sanctum + Spatie Permission RBAC and dedicated service classes) from a modular Next.js App Router / React 19 frontend with strict 44px mobile ergonomics.",
+      "highlights": [
+        "Strict hub_id tenant isolation across cashier, franchise, and admin endpoints",
+        "Additive relational migrations with ACID transactions and soft-delete safety",
+        "InvalidatesAnalyticsCache model trait keeping branch inventory and expense dashboards current"
+      ],
+      "repoUrl": "https://github.com/kurtapexlegends-bot/pastil-ni-liling"
+    },
+    {
+      "id": "linggit-event-suite",
+      "index": "03",
+      "year": "2026",
+      "category": "Frontend",
+      "title": "Interactive Event Invitation & RSVP Admin Portal",
+      "summary": "Mobile-first animated digital event site paired with a private RSVP management dashboard and CSV guest export.",
+      "role": "Frontend Developer",
+      "timeline": "2026",
+      "previewType": "commerce",
+      "stack": [
+        "Next.js 15",
+        "React",
+        "TypeScript",
+        "Tailwind CSS",
+        "Framer Motion",
+        "Zod",
+        "Vercel Blob"
+      ],
+      "outcome": "Deployed live on Vercel with interactive RSVP persistence, live guest count search, and one-click CSV export",
+      "problem": "Family event organizers needed a mobile-friendly digital invitation that collects structured RSVPs, updates venue media dynamically, and exports guest lists without spreadsheets.",
+      "approach": "Built a Next.js 15 + Framer Motion invitation flow backed by Zod validation, Vercel Blob media publishing, and a protected /kingkong RSVP admin portal.",
+      "highlights": [
+        "Tap-to-open animated cover, venue map links (Google Maps & Waze), and calendar download",
+        "Type-safe RSVP validation with Zod and persistent Vercel Blob guest/media storage",
+        "Private admin dashboard to search replies, record offline confirmations, and export filtered CSV lists"
+      ],
+      "liveUrl": "https://linggit-first-birthday.vercel.app",
+      "repoUrl": "https://github.com/kurtapexlegends-bot/linggit-first-birthday"
+    },
+    {
+      "id": "matter",
+      "index": "04",
+      "year": "2026",
+      "category": "Developer Tools",
+      "title": "Matter — Multi-Terminal AI Agent Desktop Platform",
+      "summary": "Frameless desktop canvas for orchestrating multiple CLI coding agents side-by-side with live PTY streaming and inter-agent relay.",
+      "role": "Creator & Full-Stack Developer",
+      "timeline": "2026",
+      "previewType": "workflow",
+      "stack": [
+        "Electron",
+        "React",
+        "TypeScript",
+        "Node.js",
+        "Express",
+        "WebSockets",
+        "xterm.js"
+      ],
+      "outcome": "Real-time WebSocket + node-pty multiplexing with ANSI-cleaned live chat streaming and @mention cross-agent relaying",
+      "problem": "Running multiple AI coding CLIs in separate terminal windows made cross-agent handoffs, output parsing, and workspace switching noisy and fragmented.",
+      "approach": "Built an Electron + Express/WebSocket desktop app wrapping node-pty sessions and xterm.js split viewports alongside an ANSI-scrubbed swarm chat canvas.",
+      "highlights": [
+        "Adaptive 1x, 2x, and grid xterm.js split terminals with draggable tabs and Cmd/Ctrl+K search",
+        "Bidirectional stdin/stdout sync turning raw CLI streams into readable markdown speech cards",
+        "Autonomous @AgentName cross-agent message relaying over a local WebSocket bus"
+      ],
+      "repoUrl": "https://github.com/kurtapexlegends-bot/Matter"
+    },
+    {
+      "id": "antigravity-context-tracker",
+      "index": "05",
+      "year": "2026",
+      "category": "Developer Tools",
+      "title": "Antigravity Context Tracker — VS Code Extension & CLI",
+      "summary": "Real-time token and session monitor, interactive sidebar dashboard, and backup-protected context compaction CLI for VS Code.",
+      "role": "Creator & Maintainer",
+      "timeline": "2026",
+      "previewType": "cli",
+      "stack": [
+        "TypeScript",
+        "VS Code API",
+        "Node.js",
+        "Webview UI",
+        "CLI"
+      ],
+      "outcome": "Reclaims 80%–95% of session tokens via in-place compaction with automatic .bak backups and live capacity risk gauges",
+      "problem": "Long AI coding sessions quietly saturate context windows and degrade model recall without clear visibility into token growth or safe recovery checkpoints.",
+      "approach": "Engineered a TypeScript VS Code extension and ag-context CLI that watches session transcript logs in real time, visualizes capacity risk, and compacts transcripts safely.",
+      "highlights": [
+        "Live Webview dashboard tracking token capacity gauges, active file refs, and tool-call timelines",
+        "In-place transcript compaction with automatic transcript.jsonl.bak backup and 1-click restore",
+        "Dual-mode distribution packaged both as a VS Code VSIX extension and standalone Node CLI"
+      ],
+      "repoUrl": "https://github.com/kurtapexlegends-bot/Antigravity-Context-Tracker"
+    }
+  ],
+  "services": [
+    {
+      "index": "01",
+      "title": "Full-Stack Web Applications",
+      "description": "End-to-end Laravel, React, and Next.js applications with PostgreSQL/MySQL schemas, RBAC auth, and Vercel or cloud deploys.",
+      "deliverables": [
+        "Relational database schema, migrations & REST/Inertia APIs",
+        "Responsive TypeScript + React / Next.js interface",
+        "Automated test coverage & deployment configuration"
+      ],
+      "timeline": "Scope-based · 2 – 6 weeks"
+    },
+    {
+      "index": "02",
+      "title": "Frontend Interfaces & Responsive Sites",
+      "description": "Fast, accessible React and Next.js interfaces built with Tailwind CSS, clean mobile ergonomics, and verified SEO metadata.",
+      "deliverables": [
+        "Mobile-first layout with 44px touch targets",
+        "SEO metadata, OG tags & Core Web Vitals optimization",
+        "Interactive forms, drawers & clean state management"
+      ],
+      "timeline": "Scope-based · 1 – 3 weeks"
+    },
+    {
+      "index": "03",
+      "title": "Feature Builds & Codebase Debugging",
+      "description": "Targeted bug fixes, PostgreSQL strict-typing parity, and performance cleanup for existing Laravel, React, or Node.js codebases.",
+      "deliverables": [
+        "Root-cause diagnosis & prioritized fix patch",
+        "Query tuning, bundle cleanup & state-bug resolution",
+        "Regression checks & clean handoff notes"
+      ],
+      "timeline": "OJT / Freelance · 1 – 2 weeks"
+    }
+  ],
+  "process": [
+    {
+      "step": "Step 01",
+      "title": "Scope & Architecture",
+      "description": "We align on clear goals, user flows, and database/API contracts before implementation begins."
+    },
+    {
+      "step": "Step 02",
+      "title": "Iterative Weekly Builds",
+      "description": "You get a live preview link every week so layout and logic adjustments happen early—never at the end."
+    },
+    {
+      "step": "Step 03",
+      "title": "Launch & Clean Handoff",
+      "description": "Every project ships with clean repository history, environment docs, and verified production checks."
+    }
+  ],
+  "experience": [
+    {
+      "period": "2025 — Present",
+      "role": "Lead Full-Stack Developer — BSIT Capstone & Projects",
+      "organization": "LikhangKamay & Open-Source Tooling",
+      "location": "Cavite, PH / Remote",
+      "summary": "Architecting and shipping full-stack web platforms, ERP workflows, and developer tools in Laravel, React, Next.js, and TypeScript.",
+      "achievements": [
+        "Built LikhangKamay (BSIT Capstone): Laravel 12 + Inertia React + Three.js 3D marketplace & ERP with PayMongo, Lalamove, and 490 passing automated tests.",
+        "Shipped production Next.js & Vercel deployments plus developer tooling (Matter desktop multi-terminal app and Antigravity Context Tracker VS Code extension)."
+      ]
+    },
+    {
+      "period": "2023 — Present",
+      "role": "B.S. in Information Technology (4th Year)",
+      "organization": "National College of Science and Technology (NCST)",
+      "location": "Dasmariñas, Cavite",
+      "summary": "4th-year BSIT undergraduate focusing on full-stack web engineering, relational databases, and software systems; actively seeking an OJT / Internship.",
+      "achievements": [
+        "Capstone lead for LikhangKamay, an integrated clayworks ERP and 3D e-commerce platform serving Cavite artisans."
+      ]
+    },
+    {
+      "period": "2021 — 2023",
+      "role": "Senior High School — STEM Strand",
+      "organization": "Philippine Christian University (PCU) — Dasmariñas",
+      "location": "Dasmariñas, Cavite",
+      "summary": "Completed the Science, Technology, Engineering, and Mathematics (STEM) track.",
+      "achievements": []
+    },
+    {
+      "period": "2017 — 2021",
+      "role": "Junior High School",
+      "organization": "Dasmariñas North National High School (DNNHS)",
+      "location": "Dasmariñas, Cavite",
+      "summary": "Completed secondary education in Dasmariñas, Cavite.",
+      "achievements": []
+    }
+  ],
+  "skills": [
+    {
+      "category": "Languages",
+      "items": [
+        "TypeScript",
+        "JavaScript (ES2024)",
+        "PHP 8.2+",
+        "SQL",
+        "HTML5 & CSS3"
+      ]
+    },
+    {
+      "category": "Frontend & UI",
+      "items": [
+        "React 18/19",
+        "Next.js",
+        "Inertia.js",
+        "Tailwind CSS",
+        "Three.js / Framer Motion"
+      ]
+    },
+    {
+      "category": "Backend & Data",
+      "items": [
+        "Laravel 12",
+        "Node.js / Express",
+        "PostgreSQL (Neon)",
+        "MySQL",
+        "Supabase Real-Time"
+      ]
+    },
+    {
+      "category": "Tooling, APIs & Testing",
+      "items": [
+        "Git & GitHub",
+        "Vercel Serverless",
+        "PHPUnit / Playwright",
+        "PayMongo & Lalamove APIs",
+        "Electron & VS Code API"
+      ]
+    }
+  ],
+  "contact": {
+    "heading": "Have an OJT opening or project in mind?",
+    "subtext": "Whether you are looking for a full-stack OJT / intern or scoping a freelance web build, send a quick note and I will reply within one business day.",
+    "email": "kurtstanleytalastas@gmail.com",
+    "formEndpoint": "",
+    "githubUrl": "https://github.com/kurtapexlegends-bot",
+    "linkedinUrl": "https://www.linkedin.com/in/kurt-stanley-talastas-9239623b0"
+  }
+}

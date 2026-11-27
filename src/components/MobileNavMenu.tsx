@@ -1,0 +1,93 @@
+import { useEffect, useRef } from 'react';
+import { ArrowDownToLine } from 'lucide-react';
+import { isExternalHttpUrl } from '../utils/url';
+
+export interface NavLinkItem {
+  label: string;
+  href: string;
+}
+
+export interface MobileNavMenuProps {
+  open: boolean;
+  links: NavLinkItem[];
+  activeSection: string;
+  resumeHref: string;
+  resumeFileName?: string;
+  onClose: () => void;
+}
+
+export function MobileNavMenu({
+  open,
+  links,
+  activeSection,
+  resumeHref,
+  resumeFileName,
+  onClose,
+}: MobileNavMenuProps) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const isExternalResume = isExternalHttpUrl(resumeHref);
+
+  useEffect(() => {
+    if (containerRef.current) {
+      containerRef.current.inert = !open;
+    }
+  }, [open]);
+
+  return (
+    <div
+      ref={containerRef}
+      aria-hidden={!open}
+      className={`absolute inset-x-0 top-full z-20 border-b border-zinc-950/[0.08] bg-[#FCFCFB] shadow-[0_16px_32px_-12px_rgba(9,9,11,0.12)] transition-[transform,opacity] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none md:hidden ${
+        open
+          ? 'translate-y-0 opacity-100'
+          : 'pointer-events-none -translate-y-1.5 opacity-0'
+      }`}
+    >
+      <nav
+        id="mobile-nav"
+        aria-label="Mobile"
+        className="bg-[#FCFCFB] px-6 py-4"
+      >
+        <ul className="flex flex-col gap-1">
+          {links.map((link) => {
+            const isActive = activeSection === link.href;
+            return (
+              <li key={link.href}>
+                <a
+                  href={link.href}
+                  tabIndex={open ? 0 : -1}
+                  aria-current={isActive ? 'location' : undefined}
+                  onClick={onClose}
+                  className={`flex min-h-[44px] items-center rounded-md px-3 text-sm font-medium transition-colors motion-reduce:transition-none ${
+                    isActive
+                      ? 'bg-zinc-950/[0.06] text-zinc-950'
+                      : 'text-zinc-700 hover:bg-zinc-950/[0.04] hover:text-zinc-950'
+                  }`}
+                >
+                  {link.label}
+                </a>
+              </li>
+            );
+          })}
+          {resumeHref && (
+            <li className="mt-2 border-t border-zinc-950/[0.08] pt-2">
+              <a
+                href={resumeHref}
+                download={isExternalResume ? undefined : resumeFileName}
+                target={isExternalResume ? '_blank' : undefined}
+                rel={isExternalResume ? 'noopener noreferrer' : undefined}
+                aria-label="Download Resume PDF"
+                tabIndex={open ? 0 : -1}
+                onClick={onClose}
+                className="inline-flex min-h-[44px] w-full items-center gap-2 rounded-md px-3 text-sm font-medium text-zinc-950 transition-colors hover:bg-zinc-950/[0.04] motion-reduce:transition-none"
+              >
+                <ArrowDownToLine className="h-4 w-4" aria-hidden="true" />
+                <span>Resume PDF</span>
+              </a>
+            </li>
+          )}
+        </ul>
+      </nav>
+    </div>
+  );
+}
