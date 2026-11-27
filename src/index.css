@@ -390,6 +390,77 @@ dialog.command-palette[open]::backdrop {
   }
 }
 
+@keyframes skills-marquee-left {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+@keyframes skills-marquee-right {
+  from {
+    transform: translate3d(-50%, 0, 0);
+  }
+  to {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.skills-marquee-band {
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(
+    to right,
+    transparent 0%,
+    black 7%,
+    black 93%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to right,
+    transparent 0%,
+    black 7%,
+    black 93%,
+    transparent 100%
+  );
+}
+
+.skills-marquee-track {
+  display: flex;
+  width: max-content;
+  will-change: transform;
+}
+
+.skills-marquee-track-left {
+  animation: skills-marquee-left 38s linear infinite;
+}
+
+.skills-marquee-track-right {
+  animation: skills-marquee-right 44s linear infinite;
+}
+
+.skills-marquee-group {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+}
+
+@media (hover: hover) {
+  .skills-marquee-band:hover .skills-marquee-track {
+    animation-play-state: paused;
+  }
+
+  .skills-marquee-band:hover .skills-marquee-item:not(:hover):not(:focus-visible) {
+    color: #a1a1aa;
+  }
+}
+
+.skills-marquee-band:focus-within .skills-marquee-track,
+.skills-marquee-band[data-paused='true'] .skills-marquee-track {
+  animation-play-state: paused;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -450,6 +521,26 @@ dialog.command-palette[open]::backdrop {
   dialog.command-palette,
   dialog.command-palette::backdrop {
     transition: none;
+  }
+
+  .skills-marquee-band {
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+
+  .skills-marquee-track {
+    animation: none;
+    transform: none;
+    width: auto;
+  }
+
+  .skills-marquee-group {
+    flex-wrap: wrap;
+    row-gap: 0.5rem;
+  }
+
+  .skills-marquee-group[aria-hidden='true'] {
+    display: none;
   }
 }
 
