@@ -14,7 +14,7 @@ export function useFloatingPreview(visibleProjects: ProjectItem[]) {
   const previewCardRef = useRef<HTMLDivElement>(null);
   const pointerTargetRef = useRef({ x: 0, y: 0 });
   const pointerCurrentRef = useRef({ x: 0, y: 0 });
-  const previewSizeRef = useRef({ width: 288, height: 260 });
+  const previewSizeRef = useRef({ width: 320, height: 244 });
   const viewportSizeRef = useRef({
     width: typeof window !== 'undefined' ? window.innerWidth : 1280,
     height: typeof window !== 'undefined' ? window.innerHeight : 800,
