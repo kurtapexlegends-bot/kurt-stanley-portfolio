@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { ArrowDownToLine, Plus } from 'lucide-react';
 import { usePortfolio } from '../context/PortfolioContext';
 import type { ExperienceItem } from '../data/portfolio';
@@ -45,44 +45,7 @@ export function ExperienceSection({ onAskSkill }: ExperienceSectionProps) {
     [portfolio.experience]
   );
 
-  const [expandedKeys, setExpandedKeys] = useState<Record<string, boolean>>(
-    () => {
-      const initial: Record<string, boolean> = {};
-      portfolio.experience.forEach((item, idx) => {
-        if (/present/i.test(item.period)) {
-          initial[`exp-${getExperienceKey(item)}-${idx}`] = true;
-        }
-      });
-      return initial;
-    }
-  );
-  const seenKeysRef = useRef<Set<string> | null>(null);
-
-  useEffect(() => {
-    if (seenKeysRef.current === null) {
-      seenKeysRef.current = new Set(entries.map((entry) => entry.stateKey));
-      return;
-    }
-
-    const prevSeen = seenKeysRef.current;
-    const newlyAddedPresent: string[] = [];
-    for (const entry of entries) {
-      if (!prevSeen.has(entry.stateKey) && entry.isPresent) {
-        newlyAddedPresent.push(entry.stateKey);
-      }
-    }
-    seenKeysRef.current = new Set(entries.map((entry) => entry.stateKey));
-
-    if (newlyAddedPresent.length > 0) {
-      setExpandedKeys((prev) => {
-        const next = { ...prev };
-        for (const key of newlyAddedPresent) {
-          next[key] = true;
-        }
-        return next;
-      });
-    }
-  }, [entries]);
+  const [expandedKeys, setExpandedKeys] = useState<Record<string, boolean>>({});
 
   const { containerRef, fillRef, setNodeRef } = useTimelineSpine(entries.length);
 
@@ -206,13 +169,13 @@ export function ExperienceSection({ onAskSkill }: ExperienceSectionProps) {
                     id={panelId}
                     aria-hidden={!isOpen}
                     inert={!isOpen}
-                    className={`grid transition-[grid-template-rows] duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
+                    className={`grid transition-[grid-template-rows] duration-[300ms] ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none ${
                       isOpen ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'
                     }`}
                   >
                     <div className="min-h-0 overflow-hidden">
                       <div
-                        className={`grid grid-cols-1 gap-4 pr-2 pb-6 pl-2 transition-opacity duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none sm:grid-cols-12 sm:gap-6 sm:px-3 ${
+                        className={`grid grid-cols-1 gap-4 pr-2 pb-6 pl-2 transition-opacity duration-[300ms] ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none sm:grid-cols-12 sm:gap-6 sm:px-3 ${
                           isOpen ? 'opacity-100' : 'opacity-0'
                         }`}
                       >
