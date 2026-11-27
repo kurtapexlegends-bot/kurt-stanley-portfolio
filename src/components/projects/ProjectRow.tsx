@@ -3,7 +3,7 @@ import { ArrowUpRight, Github } from 'lucide-react';
 import type { ProjectItem } from '../../data/portfolio';
 import { safeHref } from '../../utils/url';
 
-const MAX_PREVIEW_STACK = 4;
+const MAX_PREVIEW_STACK = 3;
 
 export interface ProjectRowProps {
   project: ProjectItem;
@@ -31,6 +31,9 @@ export const ProjectRow = memo(function ProjectRow({
   const visibleStack = project.stack.slice(0, MAX_PREVIEW_STACK);
   const hiddenStack = project.stack.slice(MAX_PREVIEW_STACK);
   const hiddenStackCount = hiddenStack.length;
+  const showTimeline = Boolean(
+    project.timeline && project.timeline.trim() !== project.year.trim()
+  );
 
   return (
     <article
@@ -57,13 +60,19 @@ export const ProjectRow = memo(function ProjectRow({
           onRowBlur(project.id);
         }
       }}
-      className="group relative z-10 px-2 py-7 transition-[box-shadow] duration-150 has-[.project-row-trigger:focus-visible]:ring-2 has-[.project-row-trigger:focus-visible]:ring-inset has-[.project-row-trigger:focus-visible]:ring-zinc-950 motion-reduce:transition-none sm:px-4 sm:py-8"
+      className="group relative z-10 px-1 py-5 transition-[box-shadow] duration-150 has-[.project-row-trigger:focus-visible]:ring-2 has-[.project-row-trigger:focus-visible]:ring-inset has-[.project-row-trigger:focus-visible]:ring-zinc-950 motion-reduce:transition-none sm:px-4 sm:py-7"
     >
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:items-start lg:gap-6">
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-xs text-zinc-600 lg:col-span-3 lg:flex-col lg:items-start lg:gap-1.5 lg:pt-1">
+      <div className="grid grid-cols-1 gap-2.5 lg:grid-cols-12 lg:items-start lg:gap-6">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 font-mono text-xs text-zinc-500 lg:col-span-3 lg:flex-col lg:items-start lg:gap-1 lg:pt-1">
           <span className="tabular-nums text-zinc-950">{project.year}</span>
+          <span aria-hidden="true" className="text-zinc-300 lg:hidden">·</span>
           <span>{project.category}</span>
-          <span className="tabular-nums text-zinc-600">{project.timeline}</span>
+          {showTimeline && (
+            <>
+              <span aria-hidden="true" className="text-zinc-300 lg:hidden">·</span>
+              <span className="tabular-nums">{project.timeline}</span>
+            </>
+          )}
         </div>
 
         <div className="lg:col-span-6">
@@ -80,15 +89,11 @@ export const ProjectRow = memo(function ProjectRow({
             </button>
           </h3>
 
-          <p className="mt-2 text-sm leading-relaxed text-zinc-600">
+          <p className="mt-1.5 text-sm leading-relaxed text-zinc-600">
             {project.summary}
           </p>
 
-          <p className="mt-3.5 border-l-2 border-zinc-950/80 pl-3 text-xs font-medium leading-relaxed text-zinc-800">
-            {project.outcome}
-          </p>
-
-          <div className="mt-4 flex flex-wrap gap-1.5">
+          <div className="mt-3 flex flex-wrap gap-1.5">
             {visibleStack.map((tech, tIdx) => (
               <span
                 key={`${tech}-${tIdx}`}
@@ -106,10 +111,10 @@ export const ProjectRow = memo(function ProjectRow({
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2 pt-1 lg:col-span-3 lg:flex-col lg:items-end lg:justify-start lg:gap-2">
+        <div className="mt-1 flex flex-wrap items-center justify-between gap-2 border-t border-zinc-950/[0.06] pt-2 lg:col-span-3 lg:mt-0 lg:flex-col lg:items-end lg:justify-start lg:gap-2 lg:border-0 lg:pt-1">
           <span
             aria-hidden="true"
-            className="inline-flex min-h-[44px] items-center gap-1.5 text-sm font-medium text-zinc-950 underline decoration-zinc-300 underline-offset-4 transition-colors motion-reduce:transition-none group-hover:decoration-zinc-950 lg:min-h-[36px]"
+            className="inline-flex min-h-[40px] items-center gap-1.5 text-sm font-medium text-zinc-950 underline decoration-zinc-300 underline-offset-4 transition-colors motion-reduce:transition-none group-hover:decoration-zinc-950 lg:min-h-[36px]"
           >
             <span>Case study</span>
             <ArrowUpRight className="h-4 w-4 transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 motion-reduce:transition-none motion-reduce:group-hover:translate-x-0 motion-reduce:group-hover:translate-y-0" />
@@ -124,7 +129,7 @@ export const ProjectRow = memo(function ProjectRow({
                   rel="noopener noreferrer"
                   aria-label={`Open ${project.title} live site`}
                   onMouseEnter={onRowHoverClear}
-                  className="relative z-10 inline-flex min-h-[44px] items-center gap-1 rounded-md px-2.5 underline-offset-4 transition-colors motion-reduce:transition-none hover:text-zinc-950 hover:underline"
+                  className="relative z-10 inline-flex min-h-[40px] items-center gap-1 rounded-md px-2.5 underline-offset-4 transition-colors motion-reduce:transition-none hover:text-zinc-950 hover:underline"
                 >
                   <span>Live</span>
                   <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
@@ -137,7 +142,7 @@ export const ProjectRow = memo(function ProjectRow({
                   rel="noopener noreferrer"
                   aria-label={`View ${project.title} source code`}
                   onMouseEnter={onRowHoverClear}
-                  className="relative z-10 inline-flex min-h-[44px] items-center gap-1 rounded-md px-2.5 underline-offset-4 transition-colors motion-reduce:transition-none hover:text-zinc-950 hover:underline"
+                  className="relative z-10 inline-flex min-h-[40px] items-center gap-1 rounded-md px-2.5 underline-offset-4 transition-colors motion-reduce:transition-none hover:text-zinc-950 hover:underline"
                 >
                   <Github className="h-3 w-3" aria-hidden="true" />
                   <span>Code</span>

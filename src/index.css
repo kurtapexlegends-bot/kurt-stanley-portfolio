@@ -293,6 +293,39 @@ dialog.project-drawer[open]::backdrop {
   }
 }
 
+@media (max-width: 639px) {
+  dialog.project-drawer {
+    margin: auto 0 0 0;
+    width: 100vw;
+    height: auto;
+    max-height: 92dvh;
+    border-left: 0;
+    border-top: 1px solid var(--hairline);
+    border-radius: 0.75rem 0.75rem 0 0;
+    box-shadow: 0 -16px 40px rgba(9, 9, 11, 0.14);
+    transform: translateY(28px);
+  }
+
+  dialog.project-drawer[open] {
+    transform: translateY(0);
+  }
+
+  @starting-style {
+    dialog.project-drawer[open] {
+      transform: translateY(28px);
+    }
+  }
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
 /* Native <dialog> top-anchored command palette */
 dialog.command-palette {
   margin: min(14vh, 6rem) auto auto;
