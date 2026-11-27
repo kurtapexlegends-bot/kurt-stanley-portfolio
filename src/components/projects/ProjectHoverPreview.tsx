@@ -63,11 +63,11 @@ export function ProjectHoverPreview({
     <div
       ref={previewCardRef}
       aria-hidden="true"
-      className="pointer-events-none fixed top-0 left-0 z-30 w-72"
+      className="pointer-events-none fixed top-0 left-0 z-30 w-80"
     >
-      <div className="floating-preview-enter rounded-lg bg-white p-4 shadow-[0_20px_50px_rgba(9,9,11,0.12)] ring-1 ring-zinc-950/[0.08]">
+      <div className="floating-preview-enter rounded-lg bg-white p-2.5 shadow-[0_20px_50px_rgba(9,9,11,0.14)] ring-1 ring-zinc-950/[0.08]">
         {showPreviewImage ? (
-          <div className="mb-3 aspect-[16/10] w-full overflow-hidden rounded-md bg-zinc-50 ring-1 ring-zinc-950/[0.06]">
+          <div className="aspect-[16/10] w-full overflow-hidden rounded-md bg-zinc-50 ring-1 ring-zinc-950/[0.06]">
             <img
               src={previewImageSrc}
               alt=""
@@ -77,33 +77,13 @@ export function ProjectHoverPreview({
             />
           </div>
         ) : (
-          <ProjectSchematicPreview
-            previewType={project.previewType}
-            className="mb-3"
-          />
+          <ProjectSchematicPreview previewType={project.previewType} />
         )}
 
-        <div className="flex items-center justify-between gap-2 font-mono text-[11px] text-zinc-600">
-          <span className="truncate text-zinc-950">{project.role}</span>
+        <div className="mt-2.5 flex items-center justify-between gap-2 px-1 font-mono text-[11px] text-zinc-500">
+          <span className="truncate text-zinc-900">{project.role}</span>
           <span className="shrink-0 tabular-nums">{project.timeline}</span>
         </div>
-
-        {project.highlights.length > 0 && (
-          <ul className="mt-3 space-y-2 border-t border-zinc-950/[0.06] pt-3">
-            {project.highlights.slice(0, 2).map((highlight, idx) => (
-              <li
-                key={`${project.id}-hl-${idx}`}
-                className="flex items-start gap-2 text-xs leading-relaxed text-zinc-700"
-              >
-                <span
-                  className="mt-2 h-1 w-1 shrink-0 rounded-full bg-zinc-950"
-                  aria-hidden="true"
-                />
-                <span>{highlight}</span>
-              </li>
-            ))}
-          </ul>
-        )}
       </div>
     </div>
   );

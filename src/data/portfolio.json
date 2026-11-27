@@ -5,9 +5,9 @@
     "role": "Full-Stack Web Developer",
     "location": "Dasmariñas, Cavite, PH / Remote",
     "timezone": "UTC+8",
-    "availabilityLabel": "Open to OJT / Internship · Select Freelance & Remote Work",
-    "headline": "Full-Stack Web Developer shipping Laravel, React, Next.js, and PostgreSQL apps.",
-    "intro": "4th-year BSIT student at NCST building production ERP platforms, multi-tenant web apps, and developer tools—from relational schemas to Vercel deploys.",
+    "availabilityLabel": "Open to OJT / Internship & Freelance",
+    "headline": "Full-stack web developer building with Laravel, React, and PostgreSQL.",
+    "intro": "4th-year BSIT student at NCST building ERP platforms, multi-tenant web apps, and developer tools.",
     "resumeUrl": "",
     "resumeFileName": "Kurt-Stanley-Resume.pdf",
     "focusSummary": "Laravel · React · Next.js · PostgreSQL"
@@ -41,6 +41,7 @@
         "Multi-tenant RBAC across super_admin, artisan, staff, and buyer boundaries with single-device session guards",
         "PostgreSQL-strict dual-DB verification, automated payroll ledger sync, and Recharts margin analytics"
       ],
+      "imageUrl": "/projects/likhang-kamay.webp",
       "liveUrl": "https://likhang-kamay.vercel.app",
       "repoUrl": "https://github.com/kurtapexlegends-bot/LikhangKamay"
     },
@@ -70,6 +71,7 @@
         "Additive relational migrations with ACID transactions and soft-delete safety",
         "InvalidatesAnalyticsCache model trait keeping branch inventory and expense dashboards current"
       ],
+      "imageUrl": "/projects/pastil-ni-liling.webp",
       "repoUrl": "https://github.com/kurtapexlegends-bot/pastil-ni-liling"
     },
     {
@@ -99,6 +101,7 @@
         "Type-safe RSVP validation with Zod and persistent Vercel Blob guest/media storage",
         "Private admin dashboard to search replies, record offline confirmations, and export filtered CSV lists"
       ],
+      "imageUrl": "/projects/linggit-event-suite.webp",
       "liveUrl": "https://linggit-first-birthday.vercel.app",
       "repoUrl": "https://github.com/kurtapexlegends-bot/linggit-first-birthday"
     },
@@ -129,6 +132,7 @@
         "Bidirectional stdin/stdout sync turning raw CLI streams into readable markdown speech cards",
         "Autonomous @AgentName cross-agent message relaying over a local WebSocket bus"
       ],
+      "imageUrl": "/projects/matter.webp",
       "repoUrl": "https://github.com/kurtapexlegends-bot/Matter"
     },
     {
@@ -156,6 +160,7 @@
         "In-place transcript compaction with automatic transcript.jsonl.bak backup and 1-click restore",
         "Dual-mode distribution packaged both as a VS Code VSIX extension and standalone Node CLI"
       ],
+      "imageUrl": "/projects/antigravity-context-tracker.webp",
       "repoUrl": "https://github.com/kurtapexlegends-bot/Antigravity-Context-Tracker"
     }
   ],
@@ -293,8 +298,8 @@
     }
   ],
   "contact": {
-    "heading": "Have an OJT opening or project in mind?",
-    "subtext": "Whether you are looking for a full-stack OJT / intern or scoping a freelance web build, send a quick note and I will reply within one business day.",
+    "heading": "Get in touch",
+    "subtext": "Open to OJT / internships and select freelance work.",
     "email": "kurtstanleytalastas@gmail.com",
     "formEndpoint": "",
     "githubUrl": "https://github.com/kurtapexlegends-bot",
