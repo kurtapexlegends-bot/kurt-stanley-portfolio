@@ -1,7 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowDownToLine, ArrowRight, Github, Linkedin } from 'lucide-react';
 import { usePortfolio } from '../context/PortfolioContext';
+import type { ProjectItem } from '../data/portfolio';
 import { isExternalHttpUrl, safeHref } from '../utils/url';
+import { HeroShowcase } from './hero/HeroShowcase';
+
+export interface HeroProps {
+  onSelectProject?: (project: ProjectItem) => void;
+}
 
 const UTC_OFFSET_REGEX = /^(?:UTC|GMT)\s*([+-])\s*(\d{1,2})(?::?(\d{2}))?$/i;
 
@@ -36,9 +42,9 @@ function formatTimeForTimezone(timezone: string): string {
   }
 }
 
-export function Hero() {
+export function Hero({ onSelectProject }: HeroProps) {
   const {
-    data: { profile, contact },
+    data: { profile, contact, projects },
   } = usePortfolio();
 
   const [localTime, setLocalTime] = useState<string>(() =>
@@ -248,51 +254,39 @@ export function Hero() {
   const linkedinHref = safeHref(contact.linkedinUrl);
   const resumeHref = safeHref(profile.resumeUrl, { httpsOrRootOnly: true });
   const isExternalResume = isExternalHttpUrl(resumeHref);
+  const hasProjects = projects.length > 0;
 
   return (
     <section
       id="top"
-      className="border-b border-zinc-950/[0.08] bg-[#FCFCFB] pt-6 pb-8 sm:pt-10 sm:pb-12 lg:pt-12 lg:pb-14"
+      className="border-b border-zinc-950/[0.08] bg-[#FCFCFB] pt-6 pb-8 sm:pt-11 sm:pb-12 lg:pt-14 lg:pb-14"
     >
       <div className="mx-auto max-w-5xl px-5 sm:px-6">
-        <div className="hero-stagger-1 flex items-center justify-between gap-4 border-b border-zinc-950/[0.08] pb-3.5 font-mono text-[11px] sm:pb-4 sm:text-xs">
-          <div className="inline-flex min-w-0 items-center gap-2 text-zinc-600">
-            <span
-              className="h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-600"
-              aria-hidden="true"
-            />
-            <span className="truncate">{profile.availabilityLabel}</span>
-          </div>
+        <div
+          className={
+            hasProjects ? 'grid gap-7 lg:grid-cols-12 lg:items-center lg:gap-10' : ''
+          }
+        >
+          <div className={hasProjects ? 'lg:col-span-7' : ''}>
+            <div className="hero-stagger-1 inline-flex items-center gap-2">
+              <span
+                className="mt-[5px] h-1.5 w-1.5 shrink-0 self-start rounded-full bg-emerald-600"
+                aria-hidden="true"
+              />
+              <span className="font-mono text-xs text-zinc-600">
+                {profile.availabilityLabel}
+              </span>
+            </div>
 
-          <div className="flex shrink-0 items-center gap-2 tabular-nums text-zinc-500">
-            <span className="hidden sm:inline">{profile.location}</span>
-            <span className="hidden text-zinc-300 sm:inline" aria-hidden="true">
-              /
-            </span>
-            <span className="text-zinc-950">
-              {localTime ? `${localTime} ${profile.timezone}` : profile.timezone}
-            </span>
-          </div>
-        </div>
+            <h1 className="hero-stagger-2 mt-3 max-w-[19ch] text-balance text-[1.8rem] leading-[1.13] font-medium tracking-[-0.035em] text-zinc-950 sm:mt-4 sm:text-[2.65rem] sm:leading-[1.08] lg:text-[2.9rem] lg:leading-[1.07]">
+              {profile.headline}
+            </h1>
 
-        <h1 className="hero-stagger-2 mt-6 text-balance text-[2.125rem] leading-[1.06] font-medium tracking-[-0.04em] text-zinc-950 sm:mt-9 sm:text-[3.5rem] sm:leading-[1.02] sm:tracking-[-0.045em] lg:mt-11 lg:text-[4.5rem] lg:leading-[1.0] lg:tracking-[-0.045em]">
-          {profile.headline}
-        </h1>
-
-        <div className="hero-stagger-3 mt-7 grid gap-6 border-t border-zinc-950/[0.08] pt-5 sm:mt-11 sm:pt-7 lg:mt-12 lg:grid-cols-12 lg:items-end lg:gap-8">
-          <div className="lg:col-span-6">
-            <p className="max-w-[44ch] text-[15px] leading-relaxed text-zinc-600 sm:text-[17px] sm:leading-relaxed">
+            <p className="hero-stagger-3 mt-3 max-w-[48ch] text-[15px] leading-relaxed text-zinc-600 sm:mt-4 sm:text-[16.5px] sm:leading-relaxed">
               {profile.intro}
             </p>
-            {profile.focusSummary && (
-              <p className="mt-3 font-mono text-xs text-zinc-500">
-                {profile.focusSummary}
-              </p>
-            )}
-          </div>
 
-          <div className="lg:col-span-6 lg:flex lg:justify-end">
-            <div className="grid grid-cols-2 gap-2.5 sm:flex sm:flex-wrap sm:items-center sm:gap-2.5 lg:justify-end">
+            <div className="hero-stagger-3 mt-5 grid grid-cols-2 gap-2.5 sm:mt-7 sm:flex sm:flex-wrap sm:items-center sm:gap-2.5">
               <a
                 ref={ctaRef}
                 href="#work"
@@ -332,40 +326,56 @@ export function Hero() {
                 </a>
               )}
 
-              {(githubHref || linkedinHref) && (
-                <div className="hidden items-center gap-2 sm:flex">
-                  {githubHref && (
-                    <a
-                      href={githubHref}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      aria-label="GitHub profile"
-                      className="inline-flex h-11 w-11 items-center justify-center rounded-md bg-white text-zinc-700 ring-1 ring-zinc-950/[0.1] transition-[color,background-color,box-shadow,transform] duration-150 ease-out hover:text-zinc-950 hover:ring-zinc-950/25 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none"
-                    >
-                      <Github className="h-4 w-4" aria-hidden="true" />
-                    </a>
-                  )}
-                  {linkedinHref && (
-                    <a
-                      href={linkedinHref}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      aria-label="LinkedIn profile"
-                      className="inline-flex h-11 w-11 items-center justify-center rounded-md bg-white text-zinc-700 ring-1 ring-zinc-950/[0.1] transition-[color,background-color,box-shadow,transform] duration-150 ease-out hover:text-zinc-950 hover:ring-zinc-950/25 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none"
-                    >
-                      <Linkedin className="h-4 w-4" aria-hidden="true" />
-                    </a>
-                  )}
-                </div>
-              )}
+              <div className="hidden items-center gap-2 sm:ml-1 sm:flex">
+                {githubHref && (
+                  <a
+                    href={githubHref}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label="GitHub profile"
+                    className="inline-flex h-11 w-11 items-center justify-center rounded-md bg-white text-zinc-700 ring-1 ring-zinc-950/[0.1] transition-[color,background-color,box-shadow,transform] duration-150 ease-out hover:text-zinc-950 hover:ring-zinc-950/25 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none"
+                  >
+                    <Github className="h-4 w-4" aria-hidden="true" />
+                  </a>
+                )}
+                {linkedinHref && (
+                  <a
+                    href={linkedinHref}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label="LinkedIn profile"
+                    className="inline-flex h-11 w-11 items-center justify-center rounded-md bg-white text-zinc-700 ring-1 ring-zinc-950/[0.1] transition-[color,background-color,box-shadow,transform] duration-150 ease-out hover:text-zinc-950 hover:ring-zinc-950/25 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none"
+                  >
+                    <Linkedin className="h-4 w-4" aria-hidden="true" />
+                  </a>
+                )}
+              </div>
             </div>
           </div>
+
+          {hasProjects && (
+            <div className="hero-stagger-4 lg:col-span-5">
+              <HeroShowcase projects={projects} onSelectProject={onSelectProject} />
+            </div>
+          )}
         </div>
 
-        <div className="hero-stagger-4 mt-5 flex items-center justify-between gap-4 border-t border-zinc-950/[0.06] pt-3.5 font-mono text-[11px] text-zinc-500 sm:hidden">
-          <span className="truncate">{profile.location}</span>
+        <div className="hero-stagger-4 mt-6 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-zinc-950/[0.08] pt-3.5 font-mono text-xs tabular-nums text-zinc-500 sm:mt-8 sm:justify-start lg:mt-10 lg:pt-4">
+          <span>
+            {localTime
+              ? `${profile.location} · ${localTime} ${profile.timezone}`
+              : `${profile.location} · ${profile.timezone}`}
+          </span>
+          {profile.focusSummary && (
+            <span className="hidden text-zinc-400 sm:inline" aria-hidden="true">
+              /
+            </span>
+          )}
+          {profile.focusSummary && (
+            <span className="hidden sm:inline">{profile.focusSummary}</span>
+          )}
           {(githubHref || linkedinHref) && (
-            <div className="flex shrink-0 items-center gap-3">
+            <div className="flex items-center gap-3 sm:hidden">
               {githubHref && (
                 <a
                   href={githubHref}

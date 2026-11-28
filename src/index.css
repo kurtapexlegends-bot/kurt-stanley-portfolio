@@ -77,6 +77,20 @@ body {
   animation: hero-enter 380ms var(--ease-out) 150ms both;
 }
 
+@keyframes hero-showcase-fill {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.hero-showcase-bar {
+  transform-origin: left center;
+  animation: hero-showcase-fill 6000ms linear forwards;
+}
+
 .drawer-content-fade {
   animation: drawer-content-fade 180ms var(--ease-out) both;
 }
@@ -521,6 +535,11 @@ dialog.command-palette[open]::backdrop {
   .hero-stagger-4,
   .drawer-content-fade {
     animation: none;
+  }
+
+  .hero-showcase-bar {
+    animation: none;
+    transform: scaleX(1);
   }
 
   .reveal {
