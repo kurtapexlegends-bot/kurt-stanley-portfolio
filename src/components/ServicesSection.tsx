@@ -88,6 +88,10 @@ export function ServicesSection({ onInquireService }: ServicesSectionProps) {
           <h2 className="text-2xl font-medium tracking-[-0.025em] text-zinc-950 dark:text-zinc-50 sm:text-3xl">
             Services
           </h2>
+          <div
+            aria-hidden="true"
+            className="hairline-draw mt-4 h-px bg-zinc-950/[0.08] dark:bg-white/[0.09]"
+          />
         </div>
 
         {/* Mobile & Tablet: framed vertical expanding pillar stack */}

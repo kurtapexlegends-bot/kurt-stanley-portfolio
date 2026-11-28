@@ -9,7 +9,24 @@ const DARK_MQ = '(prefers-color-scheme: dark)';
 const LIGHT_THEME_COLOR = '#FCFCFB';
 const DARK_THEME_COLOR = '#09090B';
 
+export interface ThemeTransitionOrigin {
+  clientX?: number;
+  clientY?: number;
+  currentTarget?: EventTarget | null;
+}
+
+interface ViewTransitionLike {
+  ready: Promise<void>;
+  finished: Promise<void>;
+}
+
+type StartViewTransitionDoc = Document & {
+  startViewTransition?: (update: () => void) => ViewTransitionLike;
+};
+
 let memoryOverride: ColorSchemeOverride = null;
+let themeTransitionSeq = 0;
+let themeTransitionCleanupTimer: number | undefined;
 const listeners = new Set<() => void>();
 
 function notifyListeners() {
@@ -83,16 +100,104 @@ export function setColorSchemePreference(pref: ColorSchemePreference): void {
   notifyListeners();
 }
 
-export function toggleColorScheme(): void {
-  const current = getResolvedColorScheme();
-  const target: ResolvedColorScheme = current === 'dark' ? 'light' : 'dark';
-  const system = getSystemColorScheme();
+export function toggleColorScheme(origin?: ThemeTransitionOrigin): void {
+  const applyToggle = () => {
+    const current = getResolvedColorScheme();
+    const target: ResolvedColorScheme = current === 'dark' ? 'light' : 'dark';
+    const system = getSystemColorScheme();
 
-  if (target !== system) {
-    setColorSchemePreference(target);
-  } else {
-    setColorSchemePreference('system');
+    if (target !== system) {
+      setColorSchemePreference(target);
+    } else {
+      setColorSchemePreference('system');
+    }
+  };
+
+  if (typeof document === 'undefined' || typeof window === 'undefined') {
+    applyToggle();
+    return;
   }
+
+  const doc = document as StartViewTransitionDoc;
+  const reducedMotion =
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const hasOpenModal = Boolean(document.querySelector('dialog[open]'));
+
+  if (
+    typeof doc.startViewTransition !== 'function' ||
+    reducedMotion ||
+    hasOpenModal
+  ) {
+    applyToggle();
+    return;
+  }
+
+  let x = window.innerWidth / 2;
+  let y = window.innerHeight / 2;
+
+  if (
+    typeof origin?.clientX === 'number' &&
+    typeof origin?.clientY === 'number' &&
+    (origin.clientX > 0 || origin.clientY > 0)
+  ) {
+    x = origin.clientX;
+    y = origin.clientY;
+  } else if (origin?.currentTarget instanceof HTMLElement) {
+    const rect = origin.currentTarget.getBoundingClientRect();
+    if (rect.width > 0 && rect.height > 0) {
+      x = rect.left + rect.width / 2;
+      y = rect.top + rect.height / 2;
+    }
+  }
+
+  const endRadius = Math.hypot(
+    Math.max(x, window.innerWidth - x),
+    Math.max(y, window.innerHeight - y)
+  );
+
+  const seq = ++themeTransitionSeq;
+  window.clearTimeout(themeTransitionCleanupTimer);
+  document.documentElement.dataset.themeTransition = 'true';
+
+  const clearAttr = () => {
+    if (themeTransitionSeq === seq) {
+      window.clearTimeout(themeTransitionCleanupTimer);
+      themeTransitionCleanupTimer = undefined;
+      delete document.documentElement.dataset.themeTransition;
+    }
+  };
+
+  themeTransitionCleanupTimer = window.setTimeout(clearAttr, 800);
+
+  const transition = doc.startViewTransition(() => {
+    applyToggle();
+  });
+
+  transition.ready
+    .then(() => {
+      if (themeTransitionSeq !== seq) return;
+      document.documentElement.animate(
+        {
+          clipPath: [
+            `circle(0px at ${x}px ${y}px)`,
+            `circle(${endRadius}px at ${x}px ${y}px)`,
+          ],
+        },
+        {
+          duration: 480,
+          easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+          pseudoElement: '::view-transition-new(root)',
+        }
+      );
+    })
+    .catch(() => {
+      // Interrupted or unsupported pseudo-element animation fails gracefully.
+    });
+
+  transition.finished.finally(clearAttr).catch(() => {
+    // Already handled cleanly above.
+  });
 }
 
 interface ColorSchemeSnapshot {

@@ -43,6 +43,7 @@ export function clampPreviewPosition(
 
 export interface ProjectHoverPreviewProps {
   project: ProjectItem;
+  projects: ProjectItem[];
   previewCardRef: RefObject<HTMLDivElement | null>;
   failedImages: Record<string, boolean>;
   onImageError: (projectId: string) => void;
@@ -50,14 +51,13 @@ export interface ProjectHoverPreviewProps {
 
 export function ProjectHoverPreview({
   project,
+  projects,
   previewCardRef,
   failedImages,
   onImageError,
 }: ProjectHoverPreviewProps) {
-  const previewImageSrc = safeHref(project.imageUrl, {
-    httpsOrRootOnly: true,
-  });
-  const showPreviewImage = Boolean(previewImageSrc && !failedImages[project.id]);
+  const stackProjects = projects.length > 0 ? projects : [project];
+  const activeIdx = stackProjects.findIndex((item) => item.id === project.id);
 
   return (
     <div
@@ -66,21 +66,46 @@ export function ProjectHoverPreview({
       className="pointer-events-none fixed top-0 left-0 z-30 w-80"
     >
       <div className="floating-preview-enter rounded-lg bg-white p-2.5 shadow-[0_20px_50px_rgba(9,9,11,0.14)] ring-1 ring-zinc-950/[0.08] dark:bg-[#141417] dark:shadow-[0_20px_50px_rgba(0,0,0,0.65)] dark:ring-white/[0.12]">
-        {showPreviewImage ? (
-          <div className="aspect-[16/10] w-full overflow-hidden rounded-md bg-zinc-50 ring-1 ring-zinc-950/[0.06] dark:bg-zinc-900 dark:ring-white/[0.08]">
-            <img
-              src={previewImageSrc}
-              alt=""
-              decoding="async"
-              onError={() => onImageError(project.id)}
-              className="h-full w-full object-cover object-top"
-            />
-          </div>
-        ) : (
-          <ProjectSchematicPreview previewType={project.previewType} />
-        )}
+        <div className="relative aspect-[16/10] w-full overflow-hidden rounded-md bg-zinc-50 ring-1 ring-zinc-950/[0.06] dark:bg-zinc-900 dark:ring-white/[0.08]">
+          {stackProjects.map((item, idx) => {
+            const isActive = item.id === project.id;
+            const previewImageSrc = safeHref(item.imageUrl, {
+              httpsOrRootOnly: true,
+            });
+            const showPreviewImage = Boolean(
+              previewImageSrc && !failedImages[item.id]
+            );
+            const positionClass = isActive
+              ? 'z-10 translate-y-0 scale-100 opacity-100'
+              : idx < activeIdx
+                ? 'pointer-events-none z-0 -translate-y-2 scale-[0.985] opacity-0'
+                : 'pointer-events-none z-0 translate-y-2 scale-[0.985] opacity-0';
 
-        <div className="mt-2.5 flex items-center justify-between gap-2 px-1 font-mono text-[11px] text-zinc-500 dark:text-zinc-400">
+            return (
+              <div
+                key={item.id}
+                className={`absolute inset-0 transition-[opacity,transform] duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none motion-reduce:transform-none ${positionClass}`}
+              >
+                {showPreviewImage ? (
+                  <img
+                    src={previewImageSrc}
+                    alt=""
+                    decoding="async"
+                    onError={() => onImageError(item.id)}
+                    className="h-full w-full object-cover object-top"
+                  />
+                ) : (
+                  <ProjectSchematicPreview previewType={item.previewType} />
+                )}
+              </div>
+            );
+          })}
+        </div>
+
+        <div
+          key={project.id}
+          className="drawer-content-fade mt-2.5 flex items-center justify-between gap-2 px-1 font-mono text-[11px] text-zinc-500 dark:text-zinc-400"
+        >
           <span className="truncate text-zinc-900 dark:text-zinc-100">{project.role}</span>
           <span className="shrink-0 tabular-nums">{project.timeline}</span>
         </div>
