@@ -23,6 +23,7 @@ export function useNavbarScrollSpy(sectionIds: readonly string[]) {
     let cachedWinHeight = 0;
     let cachedMaxScroll = 0;
     let cachedSections: Array<{ id: string; top: number }> = [];
+    let lastProgress = '';
     let scrollRafId = 0;
     let layoutRafId = 0;
 
@@ -53,9 +54,11 @@ export function useNavbarScrollSpy(sectionIds: readonly string[]) {
         cachedMaxScroll > 0
           ? Math.min(1, Math.max(0, scrollY / cachedMaxScroll))
           : 0;
+      const progressStr = progress.toFixed(4);
 
-      if (progressBarRef.current) {
-        progressBarRef.current.style.transform = `scaleX(${progress})`;
+      if (progressBarRef.current && progressStr !== lastProgress) {
+        lastProgress = progressStr;
+        progressBarRef.current.style.transform = `scaleX(${progressStr})`;
       }
 
       const nextScrolled = scrollY > 12;
@@ -105,9 +108,20 @@ export function useNavbarScrollSpy(sectionIds: readonly string[]) {
       });
     };
 
+    let lockCancelAttached = false;
+
+    const detachLockCancelListeners = () => {
+      if (!lockCancelAttached) return;
+      lockCancelAttached = false;
+      window.removeEventListener('wheel', clearNavLock);
+      window.removeEventListener('touchstart', clearNavLock);
+      window.removeEventListener('keydown', onKeyDown);
+    };
+
     const clearNavLock = () => {
       if (navLockRef.current) {
         navLockRef.current = null;
+        detachLockCancelListeners();
         scheduleCompute();
       }
     };
@@ -117,6 +131,16 @@ export function useNavbarScrollSpy(sectionIds: readonly string[]) {
         clearNavLock();
       }
     };
+
+    const attachLockCancelListeners = () => {
+      if (lockCancelAttached) return;
+      lockCancelAttached = true;
+      window.addEventListener('wheel', clearNavLock, { passive: true });
+      window.addEventListener('touchstart', clearNavLock, { passive: true });
+      window.addEventListener('keydown', onKeyDown);
+    };
+
+    const onLockActivated = () => attachLockCancelListeners();
 
     let layoutObserver: ResizeObserver | undefined;
     if (typeof ResizeObserver !== 'undefined') {
@@ -133,9 +157,7 @@ export function useNavbarScrollSpy(sectionIds: readonly string[]) {
 
     window.addEventListener('scroll', scheduleCompute, { passive: true });
     window.addEventListener('resize', scheduleLayoutMeasure, { passive: true });
-    window.addEventListener('wheel', clearNavLock, { passive: true });
-    window.addEventListener('touchstart', clearNavLock, { passive: true });
-    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('navbar-lock-start', onLockActivated);
     measureLayout();
     computeScrollState();
 
@@ -146,9 +168,8 @@ export function useNavbarScrollSpy(sectionIds: readonly string[]) {
       layoutObserver?.disconnect();
       window.removeEventListener('scroll', scheduleCompute);
       window.removeEventListener('resize', scheduleLayoutMeasure);
-      window.removeEventListener('wheel', clearNavLock);
-      window.removeEventListener('touchstart', clearNavLock);
-      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('navbar-lock-start', onLockActivated);
+      detachLockCancelListeners();
     };
   }, [idsKey]);
 
@@ -157,6 +178,7 @@ export function useNavbarScrollSpy(sectionIds: readonly string[]) {
       href,
       until: performance.now() + 750,
     };
+    window.dispatchEvent(new Event('navbar-lock-start'));
     setActiveSection(href);
   }, []);
 

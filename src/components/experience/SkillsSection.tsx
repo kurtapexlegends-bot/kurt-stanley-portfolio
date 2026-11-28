@@ -13,7 +13,32 @@ export function SkillsSection({
   onAskSkill,
 }: SkillsSectionProps) {
   const [pausedBand, setPausedBand] = useState<number | null>(null);
+  const [isInView, setIsInView] = useState(
+    () => typeof IntersectionObserver === 'undefined'
+  );
+  const sectionRef = useRef<HTMLDivElement>(null);
+  const isInViewRef = useRef(isInView);
   const trackRefs = useRef<Array<HTMLDivElement | null>>([]);
+
+  useEffect(() => {
+    isInViewRef.current = isInView;
+  }, [isInView]);
+
+  useEffect(() => {
+    const node = sectionRef.current;
+    if (!node || typeof IntersectionObserver === 'undefined') return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const nextVisible = entries.some((entry) => entry.isIntersecting);
+        setIsInView((prev) => (prev === nextVisible ? prev : nextVisible));
+      },
+      { rootMargin: '120px 0px' }
+    );
+
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -42,6 +67,13 @@ export function SkillsSection({
 
     const tick = (now: number) => {
       rafId = 0;
+      if (!isInViewRef.current || document.hidden || mq?.matches) {
+        currentRate = 1;
+        targetRate = 1;
+        applyPlaybackRate(1);
+        return;
+      }
+
       const dtSec = Math.min(0.1, Math.max(0.008, (now - lastFrameTime) / 1000));
       lastFrameTime = now;
 
@@ -62,7 +94,7 @@ export function SkillsSection({
     };
 
     const onScroll = () => {
-      if (mq?.matches) return;
+      if (mq?.matches || !isInViewRef.current || document.hidden) return;
       const now = performance.now();
       const dt = Math.max(8, now - lastScrollTime);
       const velocity = Math.abs(window.scrollY - lastScrollY) / dt;
@@ -124,7 +156,7 @@ export function SkillsSection({
   if (bands.length === 0) return null;
 
   return (
-    <div className="mt-10 pt-8 sm:mt-12 sm:pt-10">
+    <div ref={sectionRef} className="mt-10 pt-8 sm:mt-12 sm:pt-10">
       <div
         aria-hidden="true"
         className="hairline-draw mb-8 h-px bg-zinc-950/[0.08] dark:bg-white/[0.09] sm:mb-10"
@@ -151,7 +183,7 @@ export function SkillsSection({
             <div
               key={`skills-band-${bandIdx}`}
               className="skills-marquee-band py-4 sm:py-5"
-              data-paused={pausedBand === bandIdx ? 'true' : undefined}
+              data-paused={pausedBand === bandIdx || !isInView ? 'true' : undefined}
               onTouchStart={() => setPausedBand(bandIdx)}
               onTouchEnd={() => setPausedBand(null)}
               onTouchCancel={() => setPausedBand(null)}

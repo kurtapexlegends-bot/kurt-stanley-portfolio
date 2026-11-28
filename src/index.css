@@ -553,6 +553,7 @@ html[data-theme-transition='true']::view-transition-new(root) {
 }
 
 .chatbot-panel {
+  contain: layout style paint;
   transform-origin: bottom right;
 }
 
@@ -637,6 +638,7 @@ html:has(dialog[open]) {
 
 /* Native <dialog> project case-study drawer */
 dialog.project-drawer {
+  contain: layout style paint;
   margin: 0;
   margin-left: auto;
   padding: 0;
@@ -733,6 +735,7 @@ dialog.project-drawer[open]::backdrop {
 
 /* Native <dialog> top-anchored command palette */
 dialog.command-palette {
+  contain: layout style paint;
   margin: min(8vh, 3.5rem) auto auto;
   padding: 0;
   border: 0;
@@ -872,6 +875,9 @@ dialog.command-palette[open]::backdrop {
 .skills-marquee-track {
   display: flex;
   width: max-content;
+}
+
+.skills-marquee-band:not([data-paused='true']) .skills-marquee-track {
   will-change: transform;
 }
 

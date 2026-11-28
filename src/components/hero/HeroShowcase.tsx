@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ArrowUpRight, ChevronLeft, ChevronRight } from 'lucide-react';
 import type { ProjectItem } from '../../data/portfolio';
 import { safeHref } from '../../utils/url';
@@ -35,9 +35,13 @@ export function HeroShowcase({
   const [cycleNonce, setCycleNonce] = useState(0);
   const [isPointerPaused, setIsPointerPaused] = useState(false);
   const [isFocusPaused, setIsFocusPaused] = useState(false);
+  const [isInView, setIsInView] = useState(
+    () => typeof IntersectionObserver === 'undefined'
+  );
   const [isDocumentHidden, setIsDocumentHidden] = useState(() =>
     typeof document !== 'undefined' ? document.hidden : false
   );
+  const asideRef = useRef<HTMLElement>(null);
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(() =>
     typeof window !== 'undefined' && typeof window.matchMedia === 'function'
       ? window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -68,6 +72,20 @@ export function HeroShowcase({
     return () => mq.removeEventListener('change', syncPreference);
   }, []);
 
+  useEffect(() => {
+    const node = asideRef.current;
+    if (!node || typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries.some((entry) => entry.isIntersecting);
+        setIsInView((prev) => (prev === visible ? prev : visible));
+      },
+      { threshold: 0.05 }
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
+
   if (projects.length === 0) return null;
 
   const count = projects.length;
@@ -80,6 +98,7 @@ export function HeroShowcase({
   const isPaused =
     isPointerPaused ||
     isFocusPaused ||
+    !isInView ||
     isDocumentHidden ||
     prefersReducedMotion ||
     count <= 1;
@@ -105,6 +124,7 @@ export function HeroShowcase({
 
   return (
     <aside
+      ref={asideRef}
       aria-label="Featured projects showcase"
       className="overflow-hidden rounded-lg bg-white ring-1 ring-zinc-950/[0.08] dark:bg-[#111113] dark:ring-white/[0.1]"
       onPointerEnter={(e) => {
@@ -208,7 +228,7 @@ export function HeroShowcase({
                     alt=""
                     loading={shouldEagerLoad ? 'eager' : 'lazy'}
                     decoding="async"
-                    fetchPriority={idx === 0 ? 'high' : undefined}
+                    fetchPriority={idx === 0 ? 'high' : 'low'}
                     onError={() => markProjectImageFailed(project.id)}
                     className="h-full w-full object-cover object-top transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.02] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
                   />

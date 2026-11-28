@@ -12,6 +12,7 @@ import {
 
 const ALLOWED_LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
 const AUTH_BACKOFF_SECONDS = [0, 0, 5, 15, 30, 60] as const;
+const MAX_AUTH_ATTEMPT_ENTRIES = 200;
 
 class PayloadTooLargeError extends Error {}
 class InvalidJsonError extends Error {}
@@ -67,6 +68,8 @@ function sendJson(
   if (res.writableEnded) return;
   res.statusCode = status;
   res.setHeader('Content-Type', 'application/json');
+  res.setHeader('Cache-Control', 'no-store');
+  res.setHeader('X-Content-Type-Options', 'nosniff');
   res.end(JSON.stringify(payload), onFinish);
 }
 
@@ -189,6 +192,21 @@ function kurtaccessSavePlugin(expectedHash: string): Plugin {
               ];
             const lockedUntil =
               cooldownSeconds > 0 ? Date.now() + cooldownSeconds * 1000 : 0;
+            if (
+              authAttempts.size >= MAX_AUTH_ATTEMPT_ENTRIES &&
+              !authAttempts.has(clientKey)
+            ) {
+              const pruneNow = Date.now();
+              for (const [key, state] of authAttempts) {
+                if (state.lockedUntil > 0 && state.lockedUntil <= pruneNow) {
+                  authAttempts.delete(key);
+                }
+              }
+              if (authAttempts.size >= MAX_AUTH_ATTEMPT_ENTRIES) {
+                const oldestKey = authAttempts.keys().next().value;
+                if (oldestKey !== undefined) authAttempts.delete(oldestKey);
+              }
+            }
             authAttempts.set(clientKey, { failedAttempts, lockedUntil });
             sendJson(res, 401, {
               ok: false,
@@ -265,45 +283,55 @@ function contactDevPlugin(env: Record<string, string>): Plugin {
           process.env.SUPABASE_PUBLISHABLE_KEY = env.SUPABASE_PUBLISHABLE_KEY;
         }
 
-        const method = (req.method ?? 'GET').toUpperCase();
-        const mod = await import('./api/contact.ts');
-
-        const chunks: Buffer[] = [];
-        let totalBytes = 0;
-        for await (const chunk of req) {
-          const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
-          totalBytes += buf.length;
-          if (totalBytes > MAX_DEV_CONTACT_BYTES) {
-            sendJson(res, 413, { ok: false, error: 'Request payload too large.' });
-            req.destroy();
-            return;
+        try {
+          const method = (req.method ?? 'GET').toUpperCase();
+          let mod: { default: { fetch: (r: Request) => Promise<Response> } };
+          try {
+            mod = (await server.ssrLoadModule('/api/contact.ts')) as typeof mod;
+          } catch {
+            mod = (await import('./api/contact.ts')) as typeof mod;
           }
-          chunks.push(buf);
-        }
 
-        const headers = new Headers();
-        for (const [k, v] of Object.entries(req.headers)) {
-          if (typeof v === 'string') headers.set(k, v);
-          else if (Array.isArray(v)) headers.set(k, v.join(', '));
-        }
-
-        const hasBody = method !== 'GET' && method !== 'HEAD';
-        const webReq = new Request(
-          `http://${req.headers.host ?? 'localhost'}${req.url ?? '/api/contact'}`,
-          {
-            method,
-            headers,
-            body: hasBody ? Buffer.concat(chunks) : undefined,
+          const chunks: Buffer[] = [];
+          let totalBytes = 0;
+          for await (const chunk of req) {
+            const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+            totalBytes += buf.length;
+            if (totalBytes > MAX_DEV_CONTACT_BYTES) {
+              sendJson(res, 413, { ok: false, error: 'Request payload too large.' });
+              req.destroy();
+              return;
+            }
+            chunks.push(buf);
           }
-        );
 
-        const response = await mod.default.fetch(webReq);
-        res.statusCode = response.status;
-        response.headers.forEach((value, key) => {
-          res.setHeader(key, value);
-        });
-        const text = await response.text();
-        res.end(text);
+          const headers = new Headers();
+          for (const [k, v] of Object.entries(req.headers)) {
+            if (typeof v === 'string') headers.set(k, v);
+            else if (Array.isArray(v)) headers.set(k, v.join(', '));
+          }
+
+          const hasBody = method !== 'GET' && method !== 'HEAD';
+          const webReq = new Request(
+            `http://${req.headers.host ?? 'localhost'}${req.url ?? '/api/contact'}`,
+            {
+              method,
+              headers,
+              body: hasBody ? Buffer.concat(chunks) : undefined,
+            }
+          );
+
+          const response = await mod.default.fetch(webReq);
+          res.statusCode = response.status;
+          response.headers.forEach((value, key) => {
+            res.setHeader(key, value);
+          });
+          const text = await response.text();
+          res.end(text);
+        } catch (err) {
+          console.error('Dev /api/contact error:', err);
+          sendJson(res, 500, { ok: false, error: 'Internal dev middleware error.' });
+        }
       });
     },
   };
@@ -319,6 +347,7 @@ export default defineConfig(({ mode }) => {
       contactDevPlugin(env),
     ],
     build: {
+      target: 'es2022',
       rollupOptions: {
         output: {
           manualChunks(id) {

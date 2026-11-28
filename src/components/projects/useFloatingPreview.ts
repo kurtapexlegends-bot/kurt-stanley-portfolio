@@ -122,6 +122,31 @@ export function useFloatingPreview(visibleProjects: ProjectItem[]) {
 
   useEffect(() => stopPreviewRaf, [stopPreviewRaf]);
 
+  useEffect(() => {
+    if (!hoveredRowId) return;
+
+    const clearOnScrollOrHide = () => {
+      if (document.hidden || window.scrollY >= 0) {
+        stopPreviewRaf();
+        setHoveredRowId(null);
+      }
+    };
+
+    const onVisibilityChange = () => {
+      if (document.hidden) {
+        stopPreviewRaf();
+        setHoveredRowId(null);
+      }
+    };
+
+    window.addEventListener('scroll', clearOnScrollOrHide, { passive: true });
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    return () => {
+      window.removeEventListener('scroll', clearOnScrollOrHide);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+    };
+  }, [hoveredRowId, stopPreviewRaf]);
+
   useLayoutEffect(() => {
     if (!hoveredProject) {
       hasPointerOriginRef.current = false;

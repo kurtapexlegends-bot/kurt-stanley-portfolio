@@ -4,7 +4,7 @@ const TRIGGER_VIEWPORT_RATIO = 0.68;
 
 /**
  * Drives the vertical timeline ink rail and milestone reached states on scroll
- * without triggering React re-renders.
+ * using cached layout offsets so scroll frames perform a single DOM read.
  */
 export function useTimelineSpine(itemCount: number) {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -31,6 +31,33 @@ export function useTimelineSpine(itemCount: number) {
 
     const reducedMq = window.matchMedia('(prefers-reduced-motion: reduce)');
     let rafId = 0;
+    let measureRafId = 0;
+    let cachedRailTop = 0;
+    let cachedRailHeight = 1;
+    let cachedNodeCenters: number[] = [];
+    let lastProgress = '';
+    const reachedStates: Array<boolean | null> = new Array(itemCount).fill(null);
+
+    const measureMetrics = () => {
+      const activeContainer = containerRef.current;
+      const activeFill = fillRef.current;
+      if (!activeContainer || !activeFill) return;
+
+      const containerTop = activeContainer.getBoundingClientRect().top;
+      cachedRailTop = activeFill.offsetTop;
+      cachedRailHeight = Math.max(1, activeFill.offsetHeight);
+
+      cachedNodeCenters = new Array(itemCount);
+      for (let i = 0; i < itemCount; i += 1) {
+        const node = nodeRefs.current[i];
+        if (!node) {
+          cachedNodeCenters[i] = Number.POSITIVE_INFINITY;
+          continue;
+        }
+        const rect = node.getBoundingClientRect();
+        cachedNodeCenters[i] = rect.top - containerTop + rect.height / 2;
+      }
+    };
 
     const updateSpine = () => {
       rafId = 0;
@@ -39,33 +66,40 @@ export function useTimelineSpine(itemCount: number) {
       if (!activeContainer || !activeFill) return;
 
       if (reducedMq.matches) {
-        activeFill.style.transform = 'scaleY(1)';
+        if (lastProgress !== '1') {
+          lastProgress = '1';
+          activeFill.style.transform = 'scaleY(1)';
+        }
         for (let i = 0; i < itemCount; i += 1) {
-          const node = nodeRefs.current[i];
-          if (node) node.dataset.reached = 'true';
+          if (reachedStates[i] !== true) {
+            reachedStates[i] = true;
+            const node = nodeRefs.current[i];
+            if (node) node.dataset.reached = 'true';
+          }
         }
         return;
       }
 
-      const rect = activeContainer.getBoundingClientRect();
-      const railTop = activeFill.offsetTop;
-      const railHeight = Math.max(1, activeFill.offsetHeight);
+      const containerTop = activeContainer.getBoundingClientRect().top;
       const triggerY = window.innerHeight * TRIGGER_VIEWPORT_RATIO;
       const filledPx = Math.min(
-        railHeight,
-        Math.max(0, triggerY - (rect.top + railTop))
+        cachedRailHeight,
+        Math.max(0, triggerY - (containerTop + cachedRailTop))
       );
-      const progress = filledPx / railHeight;
+      const progressStr = (filledPx / cachedRailHeight).toFixed(4);
+      if (progressStr !== lastProgress) {
+        lastProgress = progressStr;
+        activeFill.style.transform = `scaleY(${progressStr})`;
+      }
 
-      activeFill.style.transform = `scaleY(${progress.toFixed(4)})`;
-
-      const thresholdBottom = rect.top + railTop + filledPx + 2;
+      const thresholdOffset = cachedRailTop + filledPx + 2;
       for (let i = 0; i < itemCount; i += 1) {
-        const node = nodeRefs.current[i];
-        if (!node) continue;
-        const nodeRect = node.getBoundingClientRect();
-        const nodeCenterY = nodeRect.top + nodeRect.height / 2;
-        node.dataset.reached = nodeCenterY <= thresholdBottom ? 'true' : 'false';
+        const isReached = (cachedNodeCenters[i] ?? Number.POSITIVE_INFINITY) <= thresholdOffset;
+        if (reachedStates[i] !== isReached) {
+          reachedStates[i] = isReached;
+          const node = nodeRefs.current[i];
+          if (node) node.dataset.reached = isReached ? 'true' : 'false';
+        }
       }
     };
 
@@ -74,26 +108,35 @@ export function useTimelineSpine(itemCount: number) {
       rafId = window.requestAnimationFrame(updateSpine);
     };
 
+    const scheduleMeasureAndUpdate = () => {
+      if (measureRafId !== 0) return;
+      measureRafId = window.requestAnimationFrame(() => {
+        measureRafId = 0;
+        measureMetrics();
+        updateSpine();
+      });
+    };
+
+    measureMetrics();
     updateSpine();
 
     window.addEventListener('scroll', scheduleUpdate, { passive: true });
-    window.addEventListener('resize', scheduleUpdate, { passive: true });
+    window.addEventListener('resize', scheduleMeasureAndUpdate, { passive: true });
     reducedMq.addEventListener('change', scheduleUpdate);
 
     let resizeObserver: ResizeObserver | undefined;
     if (typeof ResizeObserver !== 'undefined') {
-      resizeObserver = new ResizeObserver(scheduleUpdate);
+      resizeObserver = new ResizeObserver(scheduleMeasureAndUpdate);
       resizeObserver.observe(container);
     }
 
     return () => {
       window.removeEventListener('scroll', scheduleUpdate);
-      window.removeEventListener('resize', scheduleUpdate);
+      window.removeEventListener('resize', scheduleMeasureAndUpdate);
       reducedMq.removeEventListener('change', scheduleUpdate);
       resizeObserver?.disconnect();
-      if (rafId !== 0) {
-        window.cancelAnimationFrame(rafId);
-      }
+      if (rafId !== 0) window.cancelAnimationFrame(rafId);
+      if (measureRafId !== 0) window.cancelAnimationFrame(measureRafId);
     };
   }, [itemCount]);
 
