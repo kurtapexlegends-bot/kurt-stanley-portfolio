@@ -1,7 +1,7 @@
 {
   "rewrites": [
     {
-      "source": "/((?!assets/|projects/|og-image\\.png|robots\\.txt).*)",
+      "source": "/((?!api/|assets/|projects/|og-image\\.png|robots\\.txt).*)",
       "destination": "/index.html"
     }
   ]

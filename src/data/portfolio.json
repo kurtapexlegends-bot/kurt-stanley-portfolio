@@ -15,14 +15,12 @@
   "projects": [
     {
       "id": "likhang-kamay",
-      "index": "01",
       "year": "2026",
       "category": "Full-Stack",
       "title": "LikhangKamay — Clayworks ERP & 3D E-Commerce Marketplace",
       "summary": "Integrated ERP platform and 3D e-commerce marketplace engineered for Cavite pottery studios and claywork artisans.",
       "role": "Lead Full-Stack Developer (BSIT Capstone)",
       "timeline": "BSIT Capstone",
-      "previewType": "commerce",
       "stack": [
         "Laravel 12",
         "React",
@@ -41,20 +39,20 @@
         "Multi-tenant RBAC across super_admin, artisan, staff, and buyer boundaries with single-device session guards",
         "PostgreSQL-strict dual-DB verification, automated payroll ledger sync, and Recharts margin analytics"
       ],
+      "index": "01",
+      "previewType": "commerce",
       "imageUrl": "/projects/likhang-kamay.webp",
-      "liveUrl": "https://likhang-kamay.vercel.app",
+      "liveUrl": "https://likhang-kamay.vercel.app/",
       "repoUrl": "https://github.com/kurtapexlegends-bot/LikhangKamay"
     },
     {
       "id": "pastil-ni-liling",
-      "index": "02",
       "year": "2026",
       "category": "Full-Stack",
       "title": "Pastil ni Liling — Multi-Tenant Franchise & Hub Operations",
       "summary": "Headless Laravel REST API and Next.js App Router storefront and hub operations system with RBAC, payroll, and analytics.",
       "role": "Full-Stack Developer",
       "timeline": "2026",
-      "previewType": "dashboard",
       "stack": [
         "Next.js",
         "React 19",
@@ -71,19 +69,19 @@
         "Additive relational migrations with ACID transactions and soft-delete safety",
         "InvalidatesAnalyticsCache model trait keeping branch inventory and expense dashboards current"
       ],
+      "index": "02",
+      "previewType": "dashboard",
       "imageUrl": "/projects/pastil-ni-liling.webp",
       "repoUrl": "https://github.com/kurtapexlegends-bot/pastil-ni-liling"
     },
     {
       "id": "linggit-event-suite",
-      "index": "03",
       "year": "2026",
       "category": "Frontend",
       "title": "Interactive Event Invitation & RSVP Admin Portal",
       "summary": "Mobile-first animated digital event site paired with a private RSVP management dashboard and CSV guest export.",
       "role": "Frontend Developer",
       "timeline": "2026",
-      "previewType": "commerce",
       "stack": [
         "Next.js 15",
         "React",
@@ -101,20 +99,20 @@
         "Type-safe RSVP validation with Zod and persistent Vercel Blob guest/media storage",
         "Private admin dashboard to search replies, record offline confirmations, and export filtered CSV lists"
       ],
+      "index": "03",
+      "previewType": "commerce",
       "imageUrl": "/projects/linggit-event-suite.webp",
-      "liveUrl": "https://linggit-first-birthday.vercel.app",
+      "liveUrl": "https://linggit-first-birthday.vercel.app/",
       "repoUrl": "https://github.com/kurtapexlegends-bot/linggit-first-birthday"
     },
     {
       "id": "matter",
-      "index": "04",
       "year": "2026",
       "category": "Developer Tools",
       "title": "Matter — Multi-Terminal AI Agent Desktop Platform",
       "summary": "Frameless desktop canvas for orchestrating multiple CLI coding agents side-by-side with live PTY streaming and inter-agent relay.",
       "role": "Creator & Full-Stack Developer",
       "timeline": "2026",
-      "previewType": "workflow",
       "stack": [
         "Electron",
         "React",
@@ -132,19 +130,19 @@
         "Bidirectional stdin/stdout sync turning raw CLI streams into readable markdown speech cards",
         "Autonomous @AgentName cross-agent message relaying over a local WebSocket bus"
       ],
+      "index": "04",
+      "previewType": "workflow",
       "imageUrl": "/projects/matter.webp",
       "repoUrl": "https://github.com/kurtapexlegends-bot/Matter"
     },
     {
       "id": "antigravity-context-tracker",
-      "index": "05",
       "year": "2026",
       "category": "Developer Tools",
       "title": "Antigravity Context Tracker — VS Code Extension & CLI",
       "summary": "Real-time token and session monitor, interactive sidebar dashboard, and backup-protected context compaction CLI for VS Code.",
       "role": "Creator & Maintainer",
       "timeline": "2026",
-      "previewType": "cli",
       "stack": [
         "TypeScript",
         "VS Code API",
@@ -160,6 +158,8 @@
         "In-place transcript compaction with automatic transcript.jsonl.bak backup and 1-click restore",
         "Dual-mode distribution packaged both as a VS Code VSIX extension and standalone Node CLI"
       ],
+      "index": "05",
+      "previewType": "cli",
       "imageUrl": "/projects/antigravity-context-tracker.webp",
       "repoUrl": "https://github.com/kurtapexlegends-bot/Antigravity-Context-Tracker"
     }
@@ -301,7 +301,7 @@
     "heading": "Get in touch",
     "subtext": "Open to OJT / internships and select freelance work.",
     "email": "kurtstanleytalastas@gmail.com",
-    "formEndpoint": "",
+    "formEndpoint": "/api/contact",
     "githubUrl": "https://github.com/kurtapexlegends-bot",
     "linkedinUrl": "https://www.linkedin.com/in/kurt-stanley-talastas-9239623b0"
   }
