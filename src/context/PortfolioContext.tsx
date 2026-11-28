@@ -1,7 +1,5 @@
 import {
-  createContext,
   useCallback,
-  useContext,
   useEffect,
   useMemo,
   useState,
@@ -14,18 +12,25 @@ import {
   sanitizeAndValidatePortfolio,
   savePortfolioToLocal,
   STORAGE_KEY,
+  subscribeDefaultPortfolio,
   type PortfolioData,
 } from '../data/portfolio';
+import {
+  PortfolioContext,
+  usePortfolio,
+  type PortfolioContextValue,
+  type SavedStorageMode,
+  type SaveResult,
+  type SaveTarget,
+} from './portfolioContextInstance';
 
-export type SaveTarget = 'disk' | 'browser' | 'none';
-export type SavedStorageMode = Exclude<SaveTarget, 'none'>;
-
-export interface SaveResult {
-  saved: boolean;
-  target: SaveTarget;
-  diskStatus?: number;
-  diskError?: string;
-}
+export {
+  usePortfolio,
+  type PortfolioContextValue,
+  type SavedStorageMode,
+  type SaveResult,
+  type SaveTarget,
+};
 
 interface DiskSaveResponse {
   ok: boolean;
@@ -33,16 +38,6 @@ interface DiskSaveResponse {
   status?: number;
   error?: string;
 }
-
-interface PortfolioContextValue {
-  data: PortfolioData;
-  hasLocalOverrides: boolean;
-  lastSavedMode: SavedStorageMode | null;
-  saveChanges: (nextData: PortfolioData) => Promise<SaveResult>;
-  resetToDefault: () => Promise<SaveResult>;
-}
-
-const PortfolioContext = createContext<PortfolioContextValue | null>(null);
 
 async function trySaveToDevDisk(nextData: PortfolioData): Promise<DiskSaveResponse> {
   if (!import.meta.env.DEV) return { ok: false, unreachable: true, status: 0 };
@@ -113,6 +108,18 @@ export function PortfolioProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     document.title = `${data.profile.name} — ${data.profile.role}`;
   }, [data.profile.name, data.profile.role]);
+
+  useEffect(() => {
+    if (!import.meta.env.DEV) return;
+    return subscribeDefaultPortfolio((next) => {
+      try {
+        if (window.localStorage.getItem(STORAGE_KEY)) return;
+      } catch {
+        // Ignore storage read errors and apply updated default data.
+      }
+      setData(structuredClone(next));
+    });
+  }, []);
 
   const saveChanges = useCallback(async (nextData: PortfolioData): Promise<SaveResult> => {
     if (!import.meta.env.DEV) {
@@ -202,12 +209,4 @@ export function PortfolioProvider({ children }: { children: ReactNode }) {
       {children}
     </PortfolioContext.Provider>
   );
-}
-
-export function usePortfolio(): PortfolioContextValue {
-  const ctx = useContext(PortfolioContext);
-  if (!ctx) {
-    throw new Error('usePortfolio must be used inside PortfolioProvider');
-  }
-  return ctx;
 }

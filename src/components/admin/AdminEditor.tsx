@@ -1,7 +1,11 @@
 import { useRef, type KeyboardEvent } from 'react';
 import { clearUnlockedHash } from '../../utils/auth';
 import { AdminHeader } from './AdminHeader';
-import { AdminConfirmDialog, type EditorTab } from './adminShared';
+import {
+  ADMIN_SECONDARY_BTN_CLASS,
+  AdminConfirmDialog,
+  type EditorTab,
+} from './adminShared';
 import { ContactEditor } from './ContactEditor';
 import { ExperienceEditor } from './ExperienceEditor';
 import { ProfileEditor } from './ProfileEditor';
@@ -21,9 +25,6 @@ const TABS: Array<{ id: EditorTab; num: string; label: string }> = [
   { id: 'experience', num: '04', label: 'Experience & Skills' },
   { id: 'contact', num: '05', label: 'Contact & Links' },
 ];
-
-const SECONDARY_BTN_CLASS =
-  'inline-flex min-h-[44px] items-center gap-1.5 rounded-md bg-white px-3 py-1.5 text-xs font-medium text-[#09090B] ring-1 ring-zinc-950/[0.14] transition-colors hover:ring-[#09090B] sm:min-h-[36px]';
 
 export function AdminEditor({ onLock, onViewSite }: AdminEditorProps) {
   const tabRefs = useRef<Partial<Record<EditorTab, HTMLButtonElement | null>>>({});
@@ -77,14 +78,25 @@ export function AdminEditor({ onLock, onViewSite }: AdminEditorProps) {
     tabRefs.current[nextTab.id]?.focus();
   };
 
+  const countByTab: Partial<Record<EditorTab, number>> = {
+    projects: draft.projects.length,
+    services: draft.services.length,
+    experience: draft.experience.length,
+  };
+
+  const targetLabel =
+    lastSavedMode === 'disk' || !hasLocalOverrides
+      ? 'src/data/portfolio.json'
+      : 'Browser storage override';
+
   return (
-    <div className="min-h-screen bg-[#FCFCFB] text-[#09090B]">
+    <div className="min-h-screen bg-[#FCFCFB] text-zinc-950 dark:bg-[#09090B] dark:text-zinc-50">
       <AdminHeader
+        initials={draft.profile.initials}
         status={status}
         dirty={dirty}
         saving={saving}
         activeErrorCount={activeErrorCount}
-        secondaryBtnClass={SECONDARY_BTN_CLASS}
         statusRef={statusRef}
         fileInputRef={fileInputRef}
         onSave={() => {
@@ -97,76 +109,93 @@ export function AdminEditor({ onLock, onViewSite }: AdminEditorProps) {
         onLock={() => (dirty ? openDialog('leave-lock') : lockImmediate())}
       />
 
-      <div className="mx-auto grid max-w-6xl grid-cols-1 gap-6 px-4 py-6 sm:px-6 lg:grid-cols-12 lg:gap-8 lg:py-8">
-        <aside className="lg:col-span-3">
-          <div
-            role="tablist"
-            aria-label="Editor sections"
-            className="flex flex-wrap gap-1.5 p-0.5 lg:flex-col lg:gap-1.5 lg:p-0"
-          >
-            {TABS.map((tab, idx) => {
-              const active = activeTab === tab.id;
-              const errCount = errorCountsByTab[tab.id];
-              return (
-                <button
-                  key={tab.id}
-                  ref={(el) => {
-                    tabRefs.current[tab.id] = el;
-                  }}
-                  id={`tab-${tab.id}`}
-                  role="tab"
-                  type="button"
-                  aria-selected={active}
-                  aria-controls={`tabpanel-${tab.id}`}
-                  tabIndex={active ? 0 : -1}
-                  onClick={() => setActiveTab(tab.id)}
-                  onKeyDown={(e) => handleTabKeyDown(e, idx)}
-                  className={`flex min-h-[44px] shrink-0 items-center justify-between gap-2 rounded-md bg-white px-3.5 py-2 text-left text-xs transition-colors lg:w-full ${
-                    active
-                      ? 'font-semibold text-[#09090B] ring-1 ring-[#09090B]'
-                      : 'font-medium text-zinc-700 ring-1 ring-zinc-950/[0.08] hover:text-[#09090B] hover:ring-zinc-950/25'
-                  }`}
-                >
-                  <span className="inline-flex items-center gap-2 whitespace-nowrap">
-                    <span className="font-mono text-[11px] tabular-nums text-zinc-600">
-                      {tab.num}.
+      <div className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-6 sm:px-6 lg:flex-row lg:items-start lg:gap-10 lg:py-8">
+        <aside className="lg:sticky lg:top-24 lg:w-56 lg:shrink-0">
+          <p className="mb-2.5 hidden px-2.5 font-mono text-[10px] uppercase tracking-[0.08em] text-zinc-500 dark:text-zinc-400 lg:block">
+            Content Sections
+          </p>
+
+          <div className="-mx-4 overflow-x-auto px-4 no-scrollbar sm:-mx-6 sm:px-6 lg:mx-0 lg:overflow-visible lg:px-0">
+            <div
+              role="tablist"
+              aria-label="Editor sections"
+              className="flex flex-nowrap gap-1 border-b border-zinc-950/[0.08] pb-2 dark:border-white/[0.09] lg:flex-col lg:gap-0.5 lg:border-b-0 lg:pb-0"
+            >
+              {TABS.map((tab, idx) => {
+                const active = activeTab === tab.id;
+                const errCount = errorCountsByTab[tab.id];
+                const itemCount = countByTab[tab.id];
+
+                return (
+                  <button
+                    key={tab.id}
+                    ref={(el) => {
+                      tabRefs.current[tab.id] = el;
+                    }}
+                    id={`tab-${tab.id}`}
+                    role="tab"
+                    type="button"
+                    aria-selected={active}
+                    aria-controls={`tabpanel-${tab.id}`}
+                    tabIndex={active ? 0 : -1}
+                    onClick={() => setActiveTab(tab.id)}
+                    onKeyDown={(e) => handleTabKeyDown(e, idx)}
+                    className={`relative flex min-h-[44px] shrink-0 items-center justify-between gap-2.5 rounded-md px-3 py-2 text-left text-xs transition-colors motion-reduce:transition-none sm:min-h-[42px] lg:w-full ${
+                      active
+                        ? 'bg-zinc-950/[0.06] font-medium text-zinc-950 dark:bg-white/[0.08] dark:text-zinc-50'
+                        : 'font-medium text-zinc-600 hover:bg-zinc-950/[0.03] hover:text-zinc-950 dark:text-zinc-400 dark:hover:bg-white/[0.04] dark:hover:text-zinc-100'
+                    }`}
+                  >
+                    {active && (
+                      <span
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-x-2.5 bottom-0 h-[2px] rounded-none bg-zinc-950 dark:bg-zinc-100 lg:inset-x-auto lg:top-2 lg:bottom-2 lg:left-0 lg:h-auto lg:w-[2px]"
+                      />
+                    )}
+                    <span className="inline-flex items-center gap-2 whitespace-nowrap">
+                      <span
+                        className={`font-mono text-[11px] tabular-nums ${
+                          active
+                            ? 'text-zinc-950 dark:text-zinc-100'
+                            : 'text-zinc-500 dark:text-zinc-400'
+                        }`}
+                      >
+                        {tab.num}
+                      </span>
+                      <span>{tab.label}</span>
                     </span>
-                    <span>{tab.label}</span>
-                  </span>
-                  {errCount > 0 && (
-                    <span
-                      aria-label={`${errCount} error${errCount === 1 ? '' : 's'}`}
-                      className="rounded bg-red-50 px-1.5 py-0.5 font-mono text-[11px] font-semibold tabular-nums text-red-700 ring-1 ring-red-700/20"
-                    >
-                      {errCount}
-                    </span>
-                  )}
-                </button>
-              );
-            })}
+
+                    {errCount > 0 ? (
+                      <span
+                        aria-label={`${errCount} error${errCount === 1 ? '' : 's'}`}
+                        className="rounded bg-red-50 px-1.5 py-0.5 font-mono text-[10px] font-semibold tabular-nums text-red-700 ring-1 ring-red-700/20 dark:bg-red-950/50 dark:text-red-400 dark:ring-red-500/30"
+                      >
+                        {errCount}
+                      </span>
+                    ) : (
+                      itemCount !== undefined && (
+                        <span className="font-mono text-[11px] tabular-nums text-zinc-500 dark:text-zinc-400">
+                          {itemCount}
+                        </span>
+                      )
+                    )}
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
-          <div className="mt-4 hidden rounded-lg bg-white p-4 text-xs leading-relaxed text-zinc-600 ring-1 ring-zinc-950/[0.08] lg:block">
-            <p className="font-semibold text-[#09090B]">How saving works</p>
-            <p className="mt-1.5">
-              Locally under <code className="font-mono text-[11px]">npm run dev</code>,{' '}
-              <strong className="font-semibold text-[#09090B]">Save Changes</strong>{' '}
-              writes directly to{' '}
-              <code className="font-mono text-[11px]">src/data/portfolio.json</code>.
-              If disk write is unavailable, edits save to browser storage instead.
+          <div className="mt-5 hidden border-t border-zinc-950/[0.08] px-2.5 pt-4 dark:border-white/[0.09] lg:block">
+            <p className="font-mono text-[10px] uppercase tracking-[0.08em] text-zinc-500 dark:text-zinc-400">
+              Storage Target
             </p>
-            {(lastSavedMode || hasLocalOverrides) && (
-              <p className="mt-2 font-mono text-[11px] text-zinc-700">
-                Target:{' '}
-                {lastSavedMode === 'disk'
-                  ? 'portfolio.json (disk)'
-                  : 'browser storage (local override)'}
-              </p>
-            )}
+            <p className="mt-1 font-mono text-[11px] text-zinc-700 dark:text-zinc-300">
+              {targetLabel}
+            </p>
           </div>
         </aside>
 
-        <main className="rounded-lg bg-white p-4 ring-1 ring-zinc-950/[0.08] sm:p-6 lg:col-span-9 lg:p-8">
+        <main className="min-w-0 flex-1 rounded-lg bg-white p-5 ring-1 ring-zinc-950/[0.08] dark:bg-[#111113] dark:ring-white/[0.1] sm:p-7 lg:p-8">
           <div
             role="tabpanel"
             id={`tabpanel-${activeTab}`}
@@ -230,7 +259,7 @@ export function AdminEditor({ onLock, onViewSite }: AdminEditorProps) {
         dialogRef={dialogRef}
         dialogKind={dialogKind}
         saving={saving}
-        secondaryBtnClass={SECONDARY_BTN_CLASS}
+        secondaryBtnClass={ADMIN_SECONDARY_BTN_CLASS}
         onCancel={() => closeDialog(true, true)}
         onConfirmReset={executeReset}
         onDiscardLeave={handleDiscardLeave}

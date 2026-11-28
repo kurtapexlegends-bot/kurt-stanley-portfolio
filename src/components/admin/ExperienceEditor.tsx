@@ -1,7 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import type { ExperienceItem, SkillGroup } from '../../data/portfolio';
-import { AdminFieldError, getAdminInputClass } from './adminShared';
+import {
+  ADMIN_DELETE_BTN_CLASS,
+  ADMIN_PRIMARY_BTN_CLASS,
+  ADMIN_SECONDARY_BTN_CLASS,
+  AdminFieldError,
+  AdminSectionHeader,
+  getAdminInputClass,
+} from './adminShared';
+import { ExperienceCardEditor } from './ExperienceCardEditor';
 import { ListTextarea } from './ListTextarea';
 
 interface ExperienceEditorProps {
@@ -12,14 +20,25 @@ interface ExperienceEditorProps {
   errors?: Record<string, string>;
 }
 
-const DELETE_BTN_CLASS =
-  'inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md border border-zinc-950/[0.14] bg-white text-zinc-700 transition-colors hover:border-red-700 hover:bg-red-700 hover:text-white sm:min-h-[34px] sm:min-w-[34px]';
+const LABEL_CLASS = 'block text-xs font-medium text-zinc-950 dark:text-zinc-200';
+const REQUIRED_STAR = (
+  <span className="text-red-700 dark:text-red-400" aria-hidden="true">
+    *
+  </span>
+);
 
 let entryKeyCounter = 0;
 
 function createStableKey(prefix: 'exp' | 'skill'): string {
   entryKeyCounter += 1;
   return `${prefix}-key-${entryKeyCounter}`;
+}
+
+function countPrefixedErrors(
+  prefix: string,
+  errors: Record<string, string>
+): number {
+  return Object.keys(errors).filter((k) => k.startsWith(prefix)).length;
 }
 
 export function ExperienceEditor({
@@ -36,6 +55,7 @@ export function ExperienceEditor({
   const [skillKeys, setSkillKeys] = useState<string[]>(() =>
     skills.map(() => createStableKey('skill'))
   );
+  const [expandedExpKeys, setExpandedExpKeys] = useState<Record<string, boolean>>({});
   const addExpBtnRef = useRef<HTMLButtonElement>(null);
   const addSkillBtnRef = useRef<HTMLButtonElement>(null);
   const pendingExpFocusRef = useRef<
@@ -115,6 +135,7 @@ export function ExperienceEditor({
     const newKey = createStableKey('exp');
     pendingExpFocusRef.current = { kind: 'add', key: newKey };
     setExpKeys((prev) => [newKey, ...prev]);
+    setExpandedExpKeys((prev) => ({ ...prev, [newKey]: true }));
     setAnnouncement('Added new experience entry.');
     onChangeExperience([
       {
@@ -130,10 +151,18 @@ export function ExperienceEditor({
   };
 
   const removeExp = (idx: number) => {
+    const removedKey = expKeys[idx];
     const label = experience[idx]?.role || `Entry #${idx + 1}`;
     const nextKeys = expKeys.filter((_, i) => i !== idx);
     const targetKey =
       nextKeys.length > 0 ? nextKeys[Math.min(idx, nextKeys.length - 1)] : null;
+    if (removedKey) {
+      setExpandedExpKeys((prev) => {
+        const next = { ...prev };
+        delete next[removedKey];
+        return next;
+      });
+    }
     pendingExpFocusRef.current = { kind: 'remove', targetKey };
     setExpKeys(nextKeys);
     setAnnouncement(`Removed experience entry ${label}.`);
@@ -149,7 +178,10 @@ export function ExperienceEditor({
     pendingSkillFocusRef.current = { kind: 'add', key: newKey };
     setSkillKeys((prev) => [...prev, newKey]);
     setAnnouncement('Added new skill group.');
-    onChangeSkills([...skills, { category: 'New Category', items: ['Skill 1', 'Skill 2'] }]);
+    onChangeSkills([
+      ...skills,
+      { category: 'New Category', items: ['Skill 1', 'Skill 2'] },
+    ]);
   };
 
   const removeSkillGroup = (idx: number) => {
@@ -169,161 +201,79 @@ export function ExperienceEditor({
         {announcement}
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-950/[0.08] pb-4">
-        <div>
-          <h2 className="text-lg font-semibold tracking-tight text-[#09090B]">
-            Experience &amp; Skills
-          </h2>
-          <p className="mt-1 text-xs text-zinc-600">
-            Manage your work/education timeline and categorized technical stack.
-          </p>
-        </div>
-        <button
-          ref={addExpBtnRef}
-          type="button"
-          onClick={addExp}
-          className="inline-flex min-h-[44px] items-center gap-1.5 rounded-md bg-[#09090B] px-3.5 py-2 text-xs font-medium text-white transition-colors hover:bg-zinc-800 sm:min-h-[36px]"
-        >
-          <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-          <span>Add Experience</span>
-        </button>
-      </div>
+      <AdminSectionHeader
+        overline="04 / Background"
+        title="Experience & Skills"
+        count={experience.length}
+        description="Manage your work and education timeline alongside technical skill groups."
+        actions={
+          <button
+            ref={addExpBtnRef}
+            type="button"
+            onClick={addExp}
+            className={ADMIN_PRIMARY_BTN_CLASS}
+          >
+            <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Add Experience</span>
+          </button>
+        }
+      />
 
       {experience.length === 0 ? (
-        <div className="rounded-lg bg-[#FCFCFB] p-6 text-center ring-1 ring-zinc-950/[0.08]">
-          <p className="text-sm font-medium text-[#09090B]">No experience entries added</p>
-          <p className="mt-1 text-xs text-zinc-600">
+        <div className="rounded-lg bg-[#FCFCFB] p-8 text-center ring-1 ring-zinc-950/[0.08] dark:bg-[#09090B] dark:ring-white/[0.09]">
+          <p className="text-sm font-medium text-zinc-950 dark:text-zinc-50">
+            No experience entries added
+          </p>
+          <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
             Use Add Experience above to create your first timeline entry.
           </p>
         </div>
       ) : (
-        <div className="space-y-5">
+        <div className="divide-y divide-zinc-950/[0.08] overflow-hidden rounded-lg border border-zinc-950/[0.08] dark:divide-white/[0.09] dark:border-white/[0.09]">
           {experience.map((item, idx) => {
             const stableKey = expKeys[idx] ?? `exp-fallback-${idx}`;
             const pre = `experience.${idx}`;
+            const errorCount = countPrefixedErrors(`${pre}.`, errors);
+            const isExpanded = Boolean(expandedExpKeys[stableKey]) || errorCount > 0;
+
             return (
-              <div
+              <ExperienceCardEditor
                 key={stableKey}
-                className="space-y-4 rounded-lg bg-[#FCFCFB] p-4 ring-1 ring-zinc-950/[0.08] sm:p-5"
-              >
-                <div className="flex items-center justify-between gap-2 border-b border-zinc-950/[0.08] pb-2.5">
-                  <span className="font-mono text-xs font-semibold tabular-nums text-[#09090B]">
-                    Entry #{idx + 1} — {item.role || 'Untitled Role'}
-                  </span>
-                  <button
-                    id={`${stableKey}-delete`}
-                    type="button"
-                    onClick={() => removeExp(idx)}
-                    aria-label={`Delete experience entry ${idx + 1} (${item.role})`}
-                    className={DELETE_BTN_CLASS}
-                  >
-                    <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                  </button>
-                </div>
-
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  <div>
-                    <label htmlFor={`${stableKey}-period`} className="block text-xs font-medium text-[#09090B]">
-                      Period <span className="text-red-700">*</span>
-                    </label>
-                    <input
-                      id={`${stableKey}-period`}
-                      type="text"
-                      required
-                      value={item.period}
-                      onChange={(e) => updateExp(idx, { period: e.target.value })}
-                      aria-invalid={Boolean(errors[`${pre}.period`])}
-                      aria-describedby={errors[`${pre}.period`] ? `${stableKey}-period-error` : undefined}
-                      className={getAdminInputClass(Boolean(errors[`${pre}.period`]), 'font-mono tabular-nums')}
-                    />
-                    <AdminFieldError error={errors[`${pre}.period`]} inputId={`${stableKey}-period`} />
-                  </div>
-                  <div>
-                    <label htmlFor={`${stableKey}-location`} className="block text-xs font-medium text-[#09090B]">
-                      Location
-                    </label>
-                    <input
-                      id={`${stableKey}-location`}
-                      type="text"
-                      value={item.location}
-                      onChange={(e) => updateExp(idx, { location: e.target.value })}
-                      className={getAdminInputClass(false)}
-                    />
-                  </div>
-                  <div>
-                    <label htmlFor={`${stableKey}-role`} className="block text-xs font-medium text-[#09090B]">
-                      Role / Degree <span className="text-red-700">*</span>
-                    </label>
-                    <input
-                      id={`${stableKey}-role`}
-                      type="text"
-                      required
-                      value={item.role}
-                      onChange={(e) => updateExp(idx, { role: e.target.value })}
-                      aria-invalid={Boolean(errors[`${pre}.role`])}
-                      aria-describedby={errors[`${pre}.role`] ? `${stableKey}-role-error` : undefined}
-                      className={getAdminInputClass(Boolean(errors[`${pre}.role`]))}
-                    />
-                    <AdminFieldError error={errors[`${pre}.role`]} inputId={`${stableKey}-role`} />
-                  </div>
-                  <div>
-                    <label htmlFor={`${stableKey}-org`} className="block text-xs font-medium text-[#09090B]">
-                      Organization <span className="text-red-700">*</span>
-                    </label>
-                    <input
-                      id={`${stableKey}-org`}
-                      type="text"
-                      required
-                      value={item.organization}
-                      onChange={(e) => updateExp(idx, { organization: e.target.value })}
-                      aria-invalid={Boolean(errors[`${pre}.organization`])}
-                      aria-describedby={errors[`${pre}.organization`] ? `${stableKey}-org-error` : undefined}
-                      className={getAdminInputClass(Boolean(errors[`${pre}.organization`]))}
-                    />
-                    <AdminFieldError error={errors[`${pre}.organization`]} inputId={`${stableKey}-org`} />
-                  </div>
-                </div>
-
-                <div>
-                  <label htmlFor={`${stableKey}-summary`} className="block text-xs font-medium text-[#09090B]">
-                    Summary
-                  </label>
-                  <textarea
-                    id={`${stableKey}-summary`}
-                    rows={2}
-                    value={item.summary}
-                    onChange={(e) => updateExp(idx, { summary: e.target.value })}
-                    className={getAdminInputClass(false)}
-                  />
-                </div>
-
-                <div>
-                  <label htmlFor={`${stableKey}-achievements`} className="block text-xs font-medium text-[#09090B]">
-                    Achievements (one per line)
-                  </label>
-                  <ListTextarea
-                    id={`${stableKey}-achievements`}
-                    rows={3}
-                    separator="newline"
-                    items={item.achievements}
-                    onChange={(achievements) => updateExp(idx, { achievements })}
-                    className={getAdminInputClass(false)}
-                  />
-                </div>
-              </div>
+                item={item}
+                index={idx}
+                stableKey={stableKey}
+                expanded={isExpanded}
+                errorCount={errorCount}
+                errors={errors}
+                onToggleExpand={() =>
+                  setExpandedExpKeys((prev) => ({
+                    ...prev,
+                    [stableKey]: !isExpanded,
+                  }))
+                }
+                onUpdate={(patch) => updateExp(idx, patch)}
+                onRemove={() => removeExp(idx)}
+              />
             );
           })}
         </div>
       )}
 
-      <div className="border-t border-zinc-950/[0.08] pt-6">
+      <div className="border-t border-zinc-950/[0.08] pt-6 dark:border-white/[0.09]">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h3 className="text-sm font-semibold text-[#09090B]">Skill Groups</h3>
+          <div className="flex items-baseline gap-2">
+            <h3 className="text-sm font-medium text-zinc-950 dark:text-zinc-50">
+              Skill Groups
+            </h3>
+            <span className="font-mono text-[11px] tabular-nums text-zinc-500 dark:text-zinc-400">
+              {String(skills.length).padStart(2, '0')}
+            </span>
+          </div>
           <button
             ref={addSkillBtnRef}
             type="button"
             onClick={addSkillGroup}
-            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-md bg-white px-3.5 py-1.5 text-xs font-medium text-[#09090B] ring-1 ring-zinc-950/[0.14] transition-colors hover:ring-[#09090B] sm:min-h-[36px]"
+            className={ADMIN_SECONDARY_BTN_CLASS}
           >
             <Plus className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Add Group</span>
@@ -337,18 +287,23 @@ export function ExperienceEditor({
             return (
               <div
                 key={stableKey}
-                className="space-y-3 rounded-lg bg-[#FCFCFB] p-4 ring-1 ring-zinc-950/[0.08]"
+                className="space-y-3 rounded-lg bg-[#FCFCFB] p-4 ring-1 ring-zinc-950/[0.08] dark:bg-[#09090B] dark:ring-white/[0.09]"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <label htmlFor={`${stableKey}-cat`} className="text-xs font-medium text-[#09090B]">
-                    Category Name <span className="text-red-700">*</span>
-                  </label>
+                  <div className="flex items-baseline gap-2">
+                    <label htmlFor={`${stableKey}-cat`} className={LABEL_CLASS}>
+                      Category Name {REQUIRED_STAR}
+                    </label>
+                    <span className="font-mono text-[10px] tabular-nums text-zinc-500 dark:text-zinc-400">
+                      {group.items.length} items
+                    </span>
+                  </div>
                   <button
                     id={`${stableKey}-delete`}
                     type="button"
                     onClick={() => removeSkillGroup(idx)}
                     aria-label={`Delete skill group ${idx + 1} (${group.category})`}
-                    className={DELETE_BTN_CLASS}
+                    className={ADMIN_DELETE_BTN_CLASS}
                   >
                     <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                   </button>
@@ -361,13 +316,18 @@ export function ExperienceEditor({
                     value={group.category}
                     onChange={(e) => updateSkillGroup(idx, { category: e.target.value })}
                     aria-invalid={Boolean(errors[`${pre}.category`])}
-                    aria-describedby={errors[`${pre}.category`] ? `${stableKey}-cat-error` : undefined}
+                    aria-describedby={
+                      errors[`${pre}.category`] ? `${stableKey}-cat-error` : undefined
+                    }
                     className={getAdminInputClass(Boolean(errors[`${pre}.category`]))}
                   />
-                  <AdminFieldError error={errors[`${pre}.category`]} inputId={`${stableKey}-cat`} />
+                  <AdminFieldError
+                    error={errors[`${pre}.category`]}
+                    inputId={`${stableKey}-cat`}
+                  />
                 </div>
                 <div>
-                  <label htmlFor={`${stableKey}-items`} className="block text-xs font-medium text-[#09090B]">
+                  <label htmlFor={`${stableKey}-items`} className={LABEL_CLASS}>
                     Skills (comma-separated)
                   </label>
                   <ListTextarea

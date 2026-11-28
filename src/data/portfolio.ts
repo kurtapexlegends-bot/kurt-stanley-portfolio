@@ -47,8 +47,39 @@ function validateDefaultPortfolio(raw: unknown): PortfolioData {
   return result.data;
 }
 
-export const defaultPortfolio: PortfolioData =
+export let defaultPortfolio: PortfolioData =
   validateDefaultPortfolio(rawDefaultPortfolio);
+
+const defaultPortfolioListeners = new Set<(next: PortfolioData) => void>();
+
+export function subscribeDefaultPortfolio(
+  listener: (next: PortfolioData) => void
+): () => void {
+  if (!import.meta.hot) {
+    return () => {};
+  }
+  defaultPortfolioListeners.add(listener);
+  return () => {
+    defaultPortfolioListeners.delete(listener);
+  };
+}
+
+if (import.meta.hot) {
+  import.meta.hot.accept('./portfolio.json', (nextModule) => {
+    if (!nextModule || typeof nextModule !== 'object' || !('default' in nextModule)) {
+      return;
+    }
+    try {
+      const next = validateDefaultPortfolio(nextModule.default);
+      defaultPortfolio = next;
+      for (const listener of defaultPortfolioListeners) {
+        listener(next);
+      }
+    } catch (err) {
+      console.error('Failed to hot-update portfolio.json:', err);
+    }
+  });
+}
 
 export function loadPortfolioData(): PortfolioData {
   try {

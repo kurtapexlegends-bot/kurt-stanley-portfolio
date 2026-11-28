@@ -1,4 +1,11 @@
-import { useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
+import {
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ChangeEvent,
+} from 'react';
 import { usePortfolio } from '../../context/PortfolioContext';
 import { defaultPortfolio, type PortfolioData } from '../../data/portfolio';
 import type { EditorStatus } from './AdminHeader';
@@ -81,6 +88,8 @@ export function useAdminDraft({
     if (dialogKind && !dialog.open) dialog.showModal();
     else if (!dialogKind && dialog.open) dialog.close();
   }, [dialogKind]);
+
+  const saveShortcutRef = useRef<() => void>(() => {});
 
   const closeDialog = (restoreFocus = true, cancelInFlightSave = false) => {
     if (cancelInFlightSave) {
@@ -293,6 +302,24 @@ export function useAdminDraft({
     clearSessionHash();
     onLock();
   };
+
+  useLayoutEffect(() => {
+    saveShortcutRef.current = () => {
+      if (saving || dialogKind !== null) return;
+      void handleSave();
+    };
+  });
+
+  useEffect(() => {
+    const onKeyDown = (e: globalThis.KeyboardEvent) => {
+      if (!(e.metaKey || e.ctrlKey) || e.altKey || e.shiftKey) return;
+      if (e.key.toLowerCase() !== 's') return;
+      e.preventDefault();
+      saveShortcutRef.current();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
 
   const handleDiscardLeave = (action: 'leave-view' | 'leave-lock') => {
     setDirty(false);
