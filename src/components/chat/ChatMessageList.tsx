@@ -2,6 +2,7 @@ import { memo } from 'react';
 import {
   ArrowDownToLine,
   ArrowRight,
+  ArrowUpRight,
   Check,
   Copy,
   FolderKanban,
@@ -49,6 +50,24 @@ export const ChatMessageList = memo(function ChatMessageList({
               <div className="mt-2 flex max-w-[92%] flex-wrap gap-1.5">
                 {message.actions.map((action, idx) => {
                   const actionKey = `${message.id}-${action.type}-${idx}`;
+                  if (action.type === 'external') {
+                    return (
+                      <a
+                        key={actionKey}
+                        href={action.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex min-h-[44px] items-center gap-1.5 rounded-md bg-white px-2.5 py-1.5 text-xs font-medium text-zinc-900 ring-1 ring-zinc-950/[0.1] transition-[background-color,color,transform] duration-150 hover:bg-zinc-100 active:scale-[0.98] sm:min-h-[36px]"
+                      >
+                        <span>{action.label}</span>
+                        <ArrowUpRight
+                          className="h-3.5 w-3.5 text-zinc-500"
+                          aria-hidden="true"
+                        />
+                      </a>
+                    );
+                  }
+
                   const isCopied = copiedActionKey === actionKey;
                   const isCopyError = copiedActionKey === `${actionKey}:error`;
 
