@@ -5,7 +5,11 @@ import {
 import { ArrowUp, RotateCcw, X } from 'lucide-react';
 import { usePortfolio } from '../context/PortfolioContext';
 import type { ProjectItem } from '../data/portfolio';
-import { generateChatReply, type ChatAction } from '../utils/chatEngine';
+import {
+  generateChatReply,
+  type ChatAction,
+  type ChatConversationContext,
+} from '../utils/chatEngine';
 import { copyTextToClipboard } from '../utils/clipboard';
 import { isExternalHttpUrl, safeHref } from '../utils/url';
 import { ChatMessageList, type ChatMessage } from './chat/ChatMessageList';
@@ -121,6 +125,7 @@ function PortfolioChatbotImpl({
   const copyTimerRef = useRef<number | undefined>(undefined);
   const announceTimerRef = useRef<number | undefined>(undefined);
   const replyGenRef = useRef(0);
+  const contextRef = useRef<ChatConversationContext>({});
   const wasOpenRef = useRef(false);
   const previousFocusRef = useRef<HTMLElement | null>(null);
   const skipFocusRestoreRef = useRef(false);
@@ -147,7 +152,10 @@ function PortfolioChatbotImpl({
       const gen = ++replyGenRef.current;
       clearTimer(typingTimerRef);
       const userMessage: ChatMessage = { id: `user-${Date.now()}-${gen}`, role: 'user', text: trimmed };
-      const reply = generateChatReply(trimmed, data);
+      const reply = generateChatReply(trimmed, data, contextRef.current);
+      if (reply.nextContext !== undefined) {
+        contextRef.current = reply.nextContext;
+      }
 
       const appendAssistantReply = () => {
         if (gen !== replyGenRef.current) return;
@@ -254,6 +262,7 @@ function PortfolioChatbotImpl({
     replyGenRef.current += 1;
     clearTimer(typingTimerRef);
     clearTimer(announceTimerRef);
+    contextRef.current = {};
     setIsTyping(false);
     setLiveAnnouncement('');
     setInput('');
