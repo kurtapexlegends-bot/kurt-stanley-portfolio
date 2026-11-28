@@ -13,60 +13,13 @@ import {
   type ChatResponse,
 } from './chatTypes';
 
-export function formatSingleProjectReply(
-  project: ProjectItem,
-  data: PortfolioData
-): ChatResponse {
-  const shortTitle = shortProjectTitle(project.title);
-  const lines = [
-    `${project.title} (${project.category} · ${project.year})`,
-    `${project.summary}`,
-  ];
-
-  if (project.problem.trim()) {
-    lines.push(`Problem: ${project.problem.trim()}`);
-  }
-  if (project.approach.trim()) {
-    lines.push(`Approach: ${project.approach.trim()}`);
-  }
-
-  lines.push(
-    `Role & timeline: ${project.role}, ${project.timeline}.`,
-    `Outcome: ${project.outcome}.`,
-    `Stack: ${project.stack.join(', ')}.`
-  );
-
-  if (project.highlights.length > 0) {
-    lines.push(`Key highlight: ${project.highlights[0]}.`);
-  }
-
-  const actions: ChatAction[] = [
-    { type: 'project', projectId: project.id, label: `Open ${shortTitle}` },
-  ];
-
-  if (data.services.length > 0) {
-    actions.push({
-      type: 'inquire',
-      serviceTitle: `Role or project similar to ${shortTitle}`,
-      label: 'Inquire about similar work',
-    });
-  }
-
-  return { text: lines.join('\n\n'), actions };
-}
-
-export interface AvailabilityQueryFlags {
-  asksNotice?: boolean;
-  asksCompensation?: boolean;
-  asksOverlap?: boolean;
-  asksFullTimeOrContract?: boolean;
-}
+export type ProjectReplyAspect = 'overview' | 'stack' | 'details' | 'links';
 
 const OVERLAP_WINDOW_TEXT =
-  'Core APAC/EU overlap (9am–7pm UTC+8), plus evening flexibility for US East mornings (8am–11am EST / 9pm–12am PHT)';
+  '9am–7pm UTC+8 (APAC/EU) with evening flexibility for US East mornings.';
 
 const PRICING_SUMMARY_TEXT =
-  'Open to OJT / Internship opportunities as well as scope-based freelance and remote project engagements.';
+  'Open to OJT / Internship opportunities and scope-based freelance or remote builds.';
 
 function buildContactActions(data: PortfolioData): ChatAction[] {
   const actions: ChatAction[] = [];
@@ -80,55 +33,129 @@ function buildContactActions(data: PortfolioData): ChatAction[] {
   return actions;
 }
 
-export function formatBioAvailabilityReply(
-  data: PortfolioData,
-  flags: AvailabilityQueryFlags = {}
-): ChatResponse {
-  const { profile } = data;
-  const lines = [
-    `${profile.name} is a ${profile.role} and 4th-year BSIT student based in ${profile.location} (${profile.timezone}).`,
-    `Availability: ${profile.availabilityLabel}.`,
-    `Timezone overlap (${profile.timezone}): ${OVERLAP_WINDOW_TEXT}.`,
-  ];
-
-  if (flags.asksNotice) {
-    lines.push(
-      `Start date: Currently completing 4th-year BSIT coursework at NCST and available to begin OJT / Internship or remote project onboarding immediately.`
-    );
-  }
-
-  if (flags.asksCompensation) {
-    lines.push(
-      `OJT & freelance terms: ${PRICING_SUMMARY_TEXT} Rates or internship allowances are discussed transparently based on schedule and scope.`
-    );
-  }
-
-  if (!flags.asksNotice && !flags.asksCompensation && !flags.asksOverlap) {
-    lines.push(
-      `${profile.headline} ${profile.intro}`,
-      `Core focus: ${profile.focusSummary}.`
-    );
-  } else if (flags.asksFullTimeOrContract && !flags.asksNotice && !flags.asksCompensation) {
-    lines.push(`Core focus: ${profile.focusSummary}.`);
-  }
-
+export function formatGreetingReply(data: PortfolioData): ChatResponse {
+  const firstName = getFirstName(data.profile.name);
   return {
-    text: lines.join('\n\n'),
-    actions: buildContactActions(data),
+    text: `Hey — ask me anything about ${firstName}'s projects, tech stack, experience, or OJT availability.`,
+    nextContext: {},
   };
 }
 
-export function formatRemoteReadinessReply(data: PortfolioData): ChatResponse {
-  const { profile } = data;
-  const firstName = getFirstName(profile.name);
-  const lines = [
-    `Remote & OJT readiness: ${firstName} is based in ${profile.location} (${profile.timezone}) and works seamlessly with local Cavite/Manila teams (hybrid/on-site for OJT) or async remote engineering teams.`,
-    `Collaboration & overlap: Fluent in written and spoken English for PR reviews, technical docs, and standups. ${OVERLAP_WINDOW_TEXT}.`,
+export function formatThanksReply(data: PortfolioData): ChatResponse {
+  const firstName = getFirstName(data.profile.name);
+  return {
+    text: `Anytime! Let me know if you'd like to inspect another build or reach out to ${firstName} directly.`,
+    actions: [
+      { type: 'copy-email', label: 'Copy Email' },
+      { type: 'scroll', sectionId: 'contact', label: 'Go to Contact' },
+    ],
+  };
+}
+
+export function formatSingleProjectReply(
+  project: ProjectItem,
+  data: PortfolioData,
+  aspect: ProjectReplyAspect = 'overview'
+): ChatResponse {
+  const shortTitle = shortProjectTitle(project.title);
+  const liveHref = safeHref(project.liveUrl);
+  const repoHref = safeHref(project.repoUrl);
+
+  const actions: ChatAction[] = [
+    { type: 'project', projectId: project.id, label: `Open ${shortTitle}` },
   ];
+  if (liveHref) {
+    actions.push({ type: 'external', url: liveHref, label: 'Live Demo' });
+  }
+  if (repoHref) {
+    actions.push({ type: 'external', url: repoHref, label: 'GitHub' });
+  }
+  if (aspect === 'details' && data.services.length > 0) {
+    actions.push({
+      type: 'inquire',
+      serviceTitle: `Role or project similar to ${shortTitle}`,
+      label: 'Inquire Similar Work',
+    });
+  }
+
+  if (aspect === 'stack') {
+    return {
+      text: `${shortTitle} (${project.category} · ${project.year}) uses ${project.stack.length} technologies:\n${project.stack.join(', ')}.`,
+      actions,
+      nextContext: { lastProjectId: project.id, lastTopic: 'project' },
+    };
+  }
+
+  if (aspect === 'details') {
+    const lines: string[] = [`${shortTitle} architecture & build notes:`];
+    if (project.problem.trim()) {
+      lines.push(`Problem: ${project.problem.trim()}`);
+    }
+    if (project.approach.trim()) {
+      lines.push(`Approach: ${project.approach.trim()}`);
+    }
+    if (project.highlights[0]) {
+      lines.push(`Highlight: ${project.highlights[0]}.`);
+    }
+    return {
+      text: lines.join('\n\n'),
+      actions,
+      nextContext: { lastProjectId: project.id, lastTopic: 'project' },
+    };
+  }
+
+  if (aspect === 'links') {
+    const lines: string[] = [
+      liveHref
+        ? `${shortTitle} is deployed live.`
+        : `Links & source details for ${shortTitle}:`,
+      `Live Site: ${liveHref || 'Private / local showcase'}`,
+      `Repository: ${repoHref || 'Available on request'}`,
+    ];
+    return {
+      text: lines.join('\n'),
+      actions,
+      nextContext: { lastProjectId: project.id, lastTopic: 'project' },
+    };
+  }
 
   return {
-    text: lines.join('\n\n'),
-    actions: buildContactActions(data),
+    text: [
+      `${project.title} (${project.category} · ${project.year})`,
+      project.summary,
+      `Role: ${project.role} (${project.timeline})\nOutcome: ${project.outcome}\nStack: ${project.stack.join(', ')}`,
+    ].join('\n\n'),
+    actions,
+    nextContext: { lastProjectId: project.id, lastTopic: 'project' },
+  };
+}
+
+export function formatProjectsOverviewReply(
+  data: PortfolioData,
+  excludeProjectId?: string
+): ChatResponse {
+  const firstName = getFirstName(data.profile.name);
+  const pool = excludeProjectId
+    ? data.projects.filter((p) => p.id !== excludeProjectId)
+    : data.projects;
+  const featured = pool.slice(0, 4);
+  const listText = featured
+    .map((p) => `• ${p.title} (${p.category}, ${p.year}) — ${p.outcome}.`)
+    .join('\n');
+
+  const actions: ChatAction[] = featured.map((p) => ({
+    type: 'project',
+    projectId: p.id,
+    label: shortProjectTitle(p.title),
+  }));
+  actions.push({ type: 'scroll', sectionId: 'work', label: 'Browse Work' });
+
+  return {
+    text: excludeProjectId
+      ? `Here are ${firstName}'s other featured builds:\n\n${listText}`
+      : `Here are ${firstName}'s featured builds:\n\n${listText}`,
+    actions,
+    nextContext: { lastTopic: 'project' },
   };
 }
 
@@ -136,11 +163,6 @@ export function formatTechStackReply(data: PortfolioData): ChatResponse {
   const groupsText = data.skills
     .map((group) => `• ${group.category}: ${group.items.join(', ')}`)
     .join('\n');
-
-  const text = [
-    `Core focus: ${data.profile.focusSummary}.`,
-    groupsText,
-  ].join('\n\n');
 
   const actions: ChatAction[] = [];
   if (safeHref(data.profile.resumeUrl, { httpsOrRootOnly: true })) {
@@ -152,7 +174,70 @@ export function formatTechStackReply(data: PortfolioData): ChatResponse {
     label: 'View Skills & Experience',
   });
 
-  return { text, actions };
+  return {
+    text: `Core focus: ${data.profile.focusSummary}.\n\n${groupsText}`,
+    actions,
+    nextContext: { lastTopic: 'stack' },
+  };
+}
+
+export function formatSkillGapReply(
+  missingTech: string,
+  data: PortfolioData
+): ChatResponse {
+  const firstName = getFirstName(data.profile.name);
+  return {
+    text: `${missingTech} isn't listed in ${firstName}'s current portfolio stack.\n\nHis production work centers on ${data.profile.focusSummary} (Laravel 12, React/Next.js, TypeScript, Node.js, PostgreSQL, and Supabase).`,
+    actions: buildContactActions(data),
+  };
+}
+
+export interface AvailabilityQueryFlags {
+  asksNotice?: boolean;
+  asksCompensation?: boolean;
+  asksOverlap?: boolean;
+  asksFullTimeOrContract?: boolean;
+}
+
+export function formatBioAvailabilityReply(
+  data: PortfolioData,
+  flags: AvailabilityQueryFlags = {}
+): ChatResponse {
+  const { profile } = data;
+  const lines = [
+    `${profile.name} is a ${profile.role} and 4th-year BSIT student based in ${profile.location} (${profile.timezone}).`,
+    `Status: ${profile.availabilityLabel}\nOverlap (${profile.timezone}): ${OVERLAP_WINDOW_TEXT}`,
+  ];
+
+  if (flags.asksNotice) {
+    lines.push(
+      'Start date: Completing 4th-year BSIT coursework at NCST and ready to start OJT / internship or remote project onboarding immediately.'
+    );
+  }
+  if (flags.asksCompensation) {
+    lines.push(
+      `Terms: ${PRICING_SUMMARY_TEXT} Rates or internship allowances depend on schedule and scope.`
+    );
+  }
+  if (flags.asksFullTimeOrContract && !flags.asksNotice && !flags.asksCompensation) {
+    lines.push(`Core focus: ${profile.focusSummary}.`);
+  }
+
+  return {
+    text: lines.join('\n\n'),
+    actions: buildContactActions(data),
+    nextContext: { lastTopic: 'availability' },
+  };
+}
+
+export function formatRemoteReadinessReply(data: PortfolioData): ChatResponse {
+  const { profile } = data;
+  const firstName = getFirstName(profile.name);
+  return {
+    text: `${firstName} is based in ${profile.location} (${profile.timezone}) — available on-site/hybrid in Cavite & Metro Manila for OJT or remotely for async teams.\n\nCommunication & overlap: Fluent written/spoken English, ${OVERLAP_WINDOW_TEXT}`,
+    actions: buildContactActions(data),
+    nextContext: { lastTopic: 'availability' },
+  };
 }
 
 export function formatExperienceReply(
@@ -177,7 +262,7 @@ export function formatExperienceReply(
       const topAchievement = item.achievements[0]
         ? ` — ${item.achievements[0]}`
         : '';
-      return `• ${item.role} at ${item.organization} (${item.period}, ${item.location}): ${item.summary}${topAchievement}`;
+      return `• ${item.role} at ${item.organization} (${item.period}): ${item.summary}${topAchievement}`;
     })
     .join('\n\n');
 
@@ -185,7 +270,7 @@ export function formatExperienceReply(
     ? `Matching background for ${firstName}:`
     : educationOnly
       ? `${firstName}'s academic background:`
-      : `${firstName}'s ${data.profile.role} experience (${data.profile.focusSummary}) — ${data.profile.intro}`;
+      : `${firstName}'s ${data.profile.role} experience (${data.profile.focusSummary}):`;
 
   const resumeAvailable = Boolean(
     safeHref(data.profile.resumeUrl, { httpsOrRootOnly: true })
@@ -201,30 +286,9 @@ export function formatExperienceReply(
       ];
 
   return {
-    text: resumeAvailable
-      ? `${heading}\n\n${formattedEntries}`
-      : `${heading}\n\n${formattedEntries}\n\nResume PDF is available on request via ${data.contact.email}.`,
+    text: `${heading}\n\n${formattedEntries}`,
     actions,
-  };
-}
-
-export function formatProjectsOverviewReply(data: PortfolioData): ChatResponse {
-  const firstName = getFirstName(data.profile.name);
-  const featured = data.projects.slice(0, 4);
-  const listText = featured
-    .map((p) => `• ${p.title} (${p.category}, ${p.year}) — ${p.outcome}.`)
-    .join('\n');
-
-  const actions: ChatAction[] = featured.map((p) => ({
-    type: 'project',
-    projectId: p.id,
-    label: shortProjectTitle(p.title),
-  }));
-  actions.push({ type: 'scroll', sectionId: 'work', label: 'Scroll to Work' });
-
-  return {
-    text: `Here are ${firstName}'s featured case studies:\n\n${listText}`,
-    actions,
+    nextContext: { lastTopic: 'experience' },
   };
 }
 
@@ -248,26 +312,27 @@ export function formatServicesReply(
 
   const sections: string[] = [];
   if (asksPricing) {
-    sections.push(`Pricing & contracts: ${PRICING_SUMMARY_TEXT}`);
+    sections.push(`Terms: ${PRICING_SUMMARY_TEXT}`);
   }
   if (!asksProcess || asksPricing || matchedServices) {
-    sections.push(`Services & typical timelines:\n${servicesText}`);
+    sections.push(`Services & timelines:\n${servicesText}`);
   }
-  if (!matchedServices && (asksProcess || data.process.length > 0)) {
-    sections.push(`How projects run:\n${processText}`);
+  if (!matchedServices && asksProcess && data.process.length > 0) {
+    sections.push(`Workflow:\n${processText}`);
   }
-  sections.push(
-    `Availability & overlap (${data.profile.timezone}): ${data.profile.availabilityLabel}. ${OVERLAP_WINDOW_TEXT}.`
-  );
 
-  const actions: ChatAction[] = serviceList.slice(0, 3).map((s) => ({
+  const actions: ChatAction[] = serviceList.slice(0, 2).map((s) => ({
     type: 'inquire',
     serviceTitle: s.title,
     label: `Inquire: ${s.title}`,
   }));
   actions.push({ type: 'scroll', sectionId: 'services', label: 'View Services' });
 
-  return { text: sections.join('\n\n'), actions };
+  return {
+    text: sections.join('\n\n'),
+    actions,
+    nextContext: { lastTopic: 'services' },
+  };
 }
 
 export function formatContactReply(data: PortfolioData): ChatResponse {
@@ -279,17 +344,13 @@ export function formatContactReply(data: PortfolioData): ChatResponse {
   if (githubHref) linkLines.push(`GitHub: ${githubHref}`);
   if (linkedinHref) linkLines.push(`LinkedIn: ${linkedinHref}`);
 
-  const resumeAvailable = Boolean(
-    safeHref(data.profile.resumeUrl, { httpsOrRootOnly: true })
-  );
-  const text = [
-    `${profile.availabilityLabel}. ${contact.subtext}`,
-    linkLines.join('\n'),
-    ...(resumeAvailable ? [] : ['Resume PDF: Available on request via email or LinkedIn.']),
-  ].join('\n\n');
+  const actions = buildContactActions(data);
+  if (githubHref) actions.push({ type: 'external', url: githubHref, label: 'GitHub' });
+  if (linkedinHref) actions.push({ type: 'external', url: linkedinHref, label: 'LinkedIn' });
 
   return {
-    text,
-    actions: buildContactActions(data),
+    text: `${profile.availabilityLabel}. ${contact.subtext}\n\n${linkLines.join('\n')}`,
+    actions,
+    nextContext: { lastTopic: 'contact' },
   };
 }
