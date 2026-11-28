@@ -111,7 +111,11 @@ export function ContactDirectInfo({
         aria-labelledby={isMobileTabs ? 'contact-tab-direct' : undefined}
         className={mobileTab === 'form' ? 'hidden lg:block' : 'block'}
       >
-        <div className="rounded-lg bg-white p-4 ring-1 ring-zinc-950/[0.08] dark:bg-[#111113] dark:ring-white/[0.1] lg:rounded-none lg:border-t lg:border-zinc-950/[0.08] lg:bg-transparent lg:p-0 lg:pt-5 lg:ring-0 lg:dark:border-white/[0.09] lg:dark:bg-transparent">
+        <div
+          aria-hidden="true"
+          className="hairline-draw mb-5 hidden h-px bg-zinc-950/[0.08] dark:bg-white/[0.09] lg:block"
+        />
+        <div className="rounded-lg bg-white p-4 ring-1 ring-zinc-950/[0.08] dark:bg-[#111113] dark:ring-white/[0.1] lg:rounded-none lg:bg-transparent lg:p-0 lg:ring-0 lg:dark:bg-transparent">
           <div className="flex items-center justify-between gap-2.5 sm:gap-3 lg:gap-2">
             <p className="min-w-0 break-all font-mono text-[12px] font-medium tracking-[-0.02em] text-zinc-950 dark:text-zinc-50 sm:text-sm sm:tracking-normal lg:text-[11.5px] lg:tracking-[-0.025em] xl:text-[12.5px]">
               {email}
@@ -128,24 +132,24 @@ export function ContactDirectInfo({
             >
               <span className="relative h-3.5 w-3.5 shrink-0" aria-hidden="true">
                 <Copy
-                  className={`absolute inset-0 h-3.5 w-3.5 transition-[transform,opacity] duration-150 motion-reduce:transition-none ${
+                  className={`absolute inset-0 h-3.5 w-3.5 transition-[transform,opacity,filter] duration-[180ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
                     emailCopyState === 'idle'
-                      ? 'scale-100 opacity-100'
-                      : 'scale-75 opacity-0'
+                      ? 'scale-100 blur-0 opacity-100'
+                      : 'scale-[0.88] blur-[2px] opacity-0'
                   }`}
                 />
                 <Check
-                  className={`absolute inset-0 h-3.5 w-3.5 transition-[transform,opacity] duration-150 motion-reduce:transition-none ${
+                  className={`absolute inset-0 h-3.5 w-3.5 transition-[transform,opacity,filter] duration-[180ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
                     emailCopyState === 'copied'
-                      ? 'scale-100 opacity-100'
-                      : 'scale-75 opacity-0'
+                      ? 'scale-100 blur-0 opacity-100'
+                      : 'scale-[0.88] blur-[2px] opacity-0'
                   }`}
                 />
                 <AlertCircle
-                  className={`absolute inset-0 h-3.5 w-3.5 text-red-700 transition-[transform,opacity] duration-150 motion-reduce:transition-none dark:text-red-400 ${
+                  className={`absolute inset-0 h-3.5 w-3.5 text-red-700 transition-[transform,opacity,filter] duration-[180ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none dark:text-red-400 ${
                     emailCopyState === 'failed'
-                      ? 'scale-100 opacity-100'
-                      : 'scale-75 opacity-0'
+                      ? 'scale-100 blur-0 opacity-100'
+                      : 'scale-[0.88] blur-[2px] opacity-0'
                   }`}
                 />
               </span>
@@ -174,11 +178,14 @@ export function ContactDirectInfo({
                   href={githubHref}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-md bg-[#FCFCFB] px-3 py-2 text-xs font-medium text-zinc-900 ring-1 ring-zinc-950/[0.08] transition-[color,background-color,box-shadow,transform] duration-150 ease-out hover:bg-zinc-50 hover:ring-zinc-950/25 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none dark:bg-[#09090B] dark:text-zinc-100 dark:ring-white/[0.12] dark:hover:bg-zinc-900 dark:hover:ring-white/25 sm:min-h-[42px] lg:bg-white lg:dark:bg-[#111113]"
+                  className="group inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-md bg-[#FCFCFB] px-3 py-2 text-xs font-medium text-zinc-900 ring-1 ring-zinc-950/[0.08] transition-[color,background-color,box-shadow,transform] duration-150 ease-out hover:bg-zinc-50 hover:ring-zinc-950/25 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none dark:bg-[#09090B] dark:text-zinc-100 dark:ring-white/[0.12] dark:hover:bg-zinc-900 dark:hover:ring-white/25 sm:min-h-[42px] lg:bg-white lg:dark:bg-[#111113]"
                 >
                   <Github className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>GitHub</span>
-                  <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
+                  <ArrowUpRight
+                    className="h-3 w-3 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 motion-reduce:transition-none motion-reduce:transform-none"
+                    aria-hidden="true"
+                  />
                 </a>
               )}
               {linkedinHref && (
@@ -186,11 +193,14 @@ export function ContactDirectInfo({
                   href={linkedinHref}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-md bg-[#FCFCFB] px-3 py-2 text-xs font-medium text-zinc-900 ring-1 ring-zinc-950/[0.08] transition-[color,background-color,box-shadow,transform] duration-150 ease-out hover:bg-zinc-50 hover:ring-zinc-950/25 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none dark:bg-[#09090B] dark:text-zinc-100 dark:ring-white/[0.12] dark:hover:bg-zinc-900 dark:hover:ring-white/25 sm:min-h-[42px] lg:bg-white lg:dark:bg-[#111113]"
+                  className="group inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-md bg-[#FCFCFB] px-3 py-2 text-xs font-medium text-zinc-900 ring-1 ring-zinc-950/[0.08] transition-[color,background-color,box-shadow,transform] duration-150 ease-out hover:bg-zinc-50 hover:ring-zinc-950/25 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none dark:bg-[#09090B] dark:text-zinc-100 dark:ring-white/[0.12] dark:hover:bg-zinc-900 dark:hover:ring-white/25 sm:min-h-[42px] lg:bg-white lg:dark:bg-[#111113]"
                 >
                   <Linkedin className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>LinkedIn</span>
-                  <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
+                  <ArrowUpRight
+                    className="h-3 w-3 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 motion-reduce:transition-none motion-reduce:transform-none"
+                    aria-hidden="true"
+                  />
                 </a>
               )}
             </div>

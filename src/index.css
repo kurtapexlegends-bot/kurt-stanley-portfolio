@@ -217,6 +217,20 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
+html[data-theme-transition='true']::view-transition-old(root),
+html[data-theme-transition='true']::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+html[data-theme-transition='true']::view-transition-old(root) {
+  z-index: 1;
+}
+
+html[data-theme-transition='true']::view-transition-new(root) {
+  z-index: 2;
+}
+
 @keyframes hero-enter {
   from {
     opacity: 0;
@@ -228,12 +242,61 @@ body {
   }
 }
 
+@keyframes hero-headline-lcp {
+  from {
+    transform: translateY(10px);
+    clip-path: inset(0 0 24% 0);
+  }
+  to {
+    transform: translateY(0);
+    clip-path: inset(0 0 -0.08em 0);
+  }
+}
+
 @keyframes hero-enter-lcp {
   from {
     transform: translateY(6px);
   }
   to {
     transform: translateY(0);
+  }
+}
+
+@keyframes hero-availability-pulse {
+  0% {
+    transform: scale(1);
+    opacity: 0.55;
+  }
+  70%,
+  100% {
+    transform: scale(2.8);
+    opacity: 0;
+  }
+}
+
+@keyframes hero-slide-enter-next {
+  from {
+    opacity: 0.35;
+    transform: translateX(18px) scale(1.01);
+    clip-path: inset(0 0 0 12%);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+@keyframes hero-slide-enter-prev {
+  from {
+    opacity: 0.35;
+    transform: translateX(-18px) scale(1.01);
+    clip-path: inset(0 12% 0 0);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+    clip-path: inset(0 0 0 0);
   }
 }
 
@@ -248,20 +311,87 @@ body {
   }
 }
 
+@keyframes drawer-content-slide-next {
+  from {
+    opacity: 0;
+    transform: translateX(16px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes drawer-content-slide-prev {
+  from {
+    opacity: 0;
+    transform: translateX(-16px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes filter-row-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes contact-status-enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes contact-check-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.86);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
 .hero-stagger-1 {
   animation: hero-enter 360ms var(--ease-out) 0ms both;
 }
 
 .hero-stagger-2 {
-  animation: hero-enter-lcp 380ms var(--ease-out) 0ms both;
+  animation: hero-headline-lcp 440ms var(--ease-out) 0ms backwards;
 }
 
 .hero-stagger-3 {
-  animation: hero-enter-lcp 380ms var(--ease-out) 70ms both;
+  animation: hero-enter-lcp 380ms var(--ease-out) 70ms backwards;
 }
 
 .hero-stagger-4 {
   animation: hero-enter 380ms var(--ease-out) 150ms both;
+}
+
+.hero-availability-pulse {
+  animation: hero-availability-pulse 2.8s var(--ease-out) infinite;
+}
+
+.hero-slide-enter-next {
+  animation: hero-slide-enter-next 380ms var(--ease-drawer) both;
+}
+
+.hero-slide-enter-prev {
+  animation: hero-slide-enter-prev 380ms var(--ease-drawer) both;
 }
 
 @keyframes hero-showcase-fill {
@@ -280,6 +410,80 @@ body {
 
 .drawer-content-fade {
   animation: drawer-content-fade 180ms var(--ease-out) both;
+}
+
+.drawer-content-slide-next {
+  animation: drawer-content-slide-next 220ms var(--ease-out) both;
+}
+
+.drawer-content-slide-prev {
+  animation: drawer-content-slide-prev 220ms var(--ease-out) both;
+}
+
+.project-filter-stagger > * {
+  animation: filter-row-enter 220ms var(--ease-out) both;
+}
+
+.project-filter-stagger > *:nth-child(1) {
+  animation-delay: 0ms;
+}
+
+.project-filter-stagger > *:nth-child(2) {
+  animation-delay: 25ms;
+}
+
+.project-filter-stagger > *:nth-child(3) {
+  animation-delay: 50ms;
+}
+
+.project-filter-stagger > *:nth-child(4) {
+  animation-delay: 75ms;
+}
+
+.project-filter-stagger > *:nth-child(n + 5) {
+  animation-delay: 95ms;
+}
+
+.contact-status-enter {
+  animation: contact-status-enter 240ms var(--ease-out) both;
+}
+
+.contact-check-pop {
+  animation: contact-check-pop 220ms var(--ease-out) both;
+}
+
+.hairline-draw {
+  transform-origin: left center;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports ((animation-timeline: view()) and (animation-range: entry)) {
+    @keyframes hairline-draw-in {
+      from {
+        transform: scaleX(0);
+      }
+      to {
+        transform: scaleX(1);
+      }
+    }
+
+    .hairline-draw {
+      animation: hairline-draw-in auto linear both;
+      animation-timeline: view(block);
+      animation-range: entry 0% entry 60%;
+    }
+  }
+
+  @supports not ((animation-timeline: view()) and (animation-range: entry)) {
+    .hairline-draw {
+      transform: scaleX(0);
+      transition: transform 520ms var(--ease-out);
+    }
+
+    .reveal-visible .hairline-draw {
+      transform: scaleX(1);
+    }
+  }
 }
 
 /* Once-only scroll reveal for below-the-fold sections (never applied to Hero LCP) */
@@ -701,6 +905,12 @@ dialog.command-palette[open]::backdrop {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+
   html {
     scroll-behavior: auto;
   }
@@ -722,8 +932,25 @@ dialog.command-palette[open]::backdrop {
   .hero-stagger-2,
   .hero-stagger-3,
   .hero-stagger-4,
-  .drawer-content-fade {
+  .hero-slide-enter-next,
+  .hero-slide-enter-prev,
+  .drawer-content-fade,
+  .drawer-content-slide-next,
+  .drawer-content-slide-prev,
+  .project-filter-stagger > *,
+  .contact-status-enter,
+  .contact-check-pop {
     animation: none;
+  }
+
+  .hero-availability-pulse {
+    display: none;
+  }
+
+  .hairline-draw {
+    animation: none;
+    transform: none;
+    transition: none;
   }
 
   .hero-showcase-bar {

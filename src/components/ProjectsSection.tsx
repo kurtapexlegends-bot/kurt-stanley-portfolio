@@ -34,6 +34,7 @@ export function ProjectsSection({ onSelectProject }: ProjectsSectionProps) {
   const [activeCategory, setActiveCategory] = useState<'All' | ProjectCategory>(
     'All'
   );
+  const [filterChangeCount, setFilterChangeCount] = useState(0);
   const [pill, setPill] = useState<{
     top: number;
     right: number;
@@ -194,7 +195,10 @@ export function ProjectsSection({ onSelectProject }: ProjectsSectionProps) {
   const handleCategorySelect = (category: 'All' | ProjectCategory) => {
     handleRowHoverClear();
     setFocusedRowId(null);
-    setActiveCategory(category);
+    if (category !== activeCategory) {
+      setFilterChangeCount((count) => count + 1);
+      setActiveCategory(category);
+    }
   };
 
   const registerRowRef = useCallback((id: string, el: HTMLElement | null) => {
@@ -317,8 +321,11 @@ export function ProjectsSection({ onSelectProject }: ProjectsSectionProps) {
                 }}
               />
               <div
-                className={`reveal-stagger relative divide-y divide-zinc-950/[0.08] dark:divide-white/[0.09] ${
-                  isVisible ? 'reveal-visible' : ''
+                key={activeCategory}
+                className={`focus-dim-list relative divide-y divide-zinc-950/[0.08] dark:divide-white/[0.09] ${
+                  filterChangeCount > 0
+                    ? 'project-filter-stagger'
+                    : `reveal-stagger ${isVisible ? 'reveal-visible' : ''}`
                 }`}
               >
                 {visibleProjects.map((project) => (
@@ -343,6 +350,7 @@ export function ProjectsSection({ onSelectProject }: ProjectsSectionProps) {
       {canShowFloatingPreview && hoveredProject && (
         <ProjectHoverPreview
           project={hoveredProject}
+          projects={visibleProjects}
           previewCardRef={previewCardRef}
           failedImages={failedImages}
           onImageError={handlePreviewImageError}

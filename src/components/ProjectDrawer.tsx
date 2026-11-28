@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import type { ProjectItem } from '../data/portfolio';
 import { useDialogBackdropClose } from '../hooks/useDialogBackdropClose';
+import { useDrawerSwipeDismiss } from '../hooks/useDrawerSwipeDismiss';
 import { safeHref } from '../utils/url';
 import { ProjectSchematicPreview } from './projects/ProjectSchematicPreview';
 import {
@@ -40,6 +41,9 @@ export function ProjectDrawer({
   const wasOpenRef = useRef(false);
   const [renderedProject, setRenderedProject] = useState<ProjectItem | null>(
     project
+  );
+  const [navDirection, setNavDirection] = useState<'none' | 'next' | 'prev'>(
+    'none'
   );
   const failedImages = useSharedFailedImages();
 
@@ -89,7 +93,13 @@ export function ProjectDrawer({
     const isOpening = !wasOpenRef.current && Boolean(project);
     wasOpenRef.current = Boolean(project);
 
-    if (!project) return;
+    if (!project) {
+      setNavDirection('none');
+      return;
+    }
+    if (isOpening) {
+      setNavDirection('none');
+    }
     if (scrollRef.current) {
       scrollRef.current.scrollTop = 0;
     }
@@ -121,9 +131,11 @@ export function ProjectDrawer({
       }
       if (e.key === 'ArrowLeft') {
         e.preventDefault();
+        setNavDirection('prev');
         onSelectProject(prevProject);
       } else if (e.key === 'ArrowRight') {
         e.preventDefault();
+        setNavDirection('next');
         onSelectProject(nextProject);
       }
     };
@@ -133,6 +145,12 @@ export function ProjectDrawer({
   }, [project, prevProject, nextProject, onSelectProject]);
 
   useDialogBackdropClose(dialogRef);
+  useDrawerSwipeDismiss({
+    dialogRef,
+    scrollRef,
+    enabled: Boolean(project),
+    onDismiss: () => dialogRef.current?.close(),
+  });
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -189,71 +207,96 @@ export function ProjectDrawer({
               : ''}
           </p>
 
-          <div className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-zinc-950/[0.08] bg-white/95 px-4 py-3.5 backdrop-blur-md dark:border-white/[0.09] dark:bg-[#111113]/95 sm:px-6 sm:py-4">
-            <span className="truncate font-mono text-xs tabular-nums text-zinc-600 dark:text-zinc-400">
-              {renderedProject.category} · {renderedProject.year}
-            </span>
+          <div
+            data-drawer-drag-handle="true"
+            className="sticky top-0 z-10 border-b border-zinc-950/[0.08] bg-white/95 backdrop-blur-md dark:border-white/[0.09] dark:bg-[#111113]/95"
+          >
+            <div
+              aria-hidden="true"
+              data-drawer-drag-handle="true"
+              className="flex justify-center pt-2 pb-1 sm:hidden"
+            >
+              <span className="h-1 w-9 rounded-full bg-zinc-300 dark:bg-zinc-700" />
+            </div>
 
-            <div className="flex shrink-0 items-center gap-2">
-              {hasMultipleProjects && prevProject && nextProject && (
-                <>
-                  <span
-                    aria-hidden="true"
-                    className="hidden font-mono text-[11px] tabular-nums text-zinc-600 dark:text-zinc-400 min-[440px]:inline sm:text-xs"
-                  >
-                    {String(currentIndex + 1).padStart(2, '0')} /{' '}
-                    {String(projects.length).padStart(2, '0')}
-                  </span>
+            <div className="flex items-center justify-between gap-3 px-4 py-3 sm:px-6 sm:py-4">
+              <span className="truncate font-mono text-xs tabular-nums text-zinc-600 dark:text-zinc-400">
+                {renderedProject.category} · {renderedProject.year}
+              </span>
 
-                  <div
-                    role="group"
-                    aria-label="Project navigation"
-                    className="flex items-center gap-1"
-                  >
-                    <button
-                      type="button"
-                      onClick={() => onSelectProject(prevProject)}
-                      title={`Previous project: ${prevProject.title} (Left Arrow)`}
-                      aria-label={`Previous project: ${prevProject.title} (Left Arrow)`}
-                      className="inline-flex h-11 w-11 items-center justify-center rounded-md bg-white text-zinc-700 ring-1 ring-zinc-950/[0.1] transition-[color,background-color,box-shadow,transform] duration-150 ease-out hover:bg-zinc-50 hover:text-zinc-950 hover:ring-zinc-950/25 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none dark:bg-[#141417] dark:text-zinc-200 dark:ring-white/[0.12] dark:hover:bg-zinc-800 dark:hover:text-zinc-50 dark:hover:ring-white/25"
+              <div className="flex shrink-0 items-center gap-2">
+                {hasMultipleProjects && prevProject && nextProject && (
+                  <>
+                    <span
+                      aria-hidden="true"
+                      className="hidden font-mono text-[11px] tabular-nums text-zinc-600 dark:text-zinc-400 min-[440px]:inline sm:text-xs"
                     >
-                      <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => onSelectProject(nextProject)}
-                      title={`Next project: ${nextProject.title} (Right Arrow)`}
-                      aria-label={`Next project: ${nextProject.title} (Right Arrow)`}
-                      className="inline-flex h-11 w-11 items-center justify-center rounded-md bg-white text-zinc-700 ring-1 ring-zinc-950/[0.1] transition-[color,background-color,box-shadow,transform] duration-150 ease-out hover:bg-zinc-50 hover:text-zinc-950 hover:ring-zinc-950/25 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none dark:bg-[#141417] dark:text-zinc-200 dark:ring-white/[0.12] dark:hover:bg-zinc-800 dark:hover:text-zinc-50 dark:hover:ring-white/25"
+                      {String(currentIndex + 1).padStart(2, '0')} /{' '}
+                      {String(projects.length).padStart(2, '0')}
+                    </span>
+
+                    <div
+                      role="group"
+                      aria-label="Project navigation"
+                      className="flex items-center gap-1"
                     >
-                      <ChevronRight className="h-4 w-4" aria-hidden="true" />
-                    </button>
-                  </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setNavDirection('prev');
+                          onSelectProject(prevProject);
+                        }}
+                        title={`Previous project: ${prevProject.title} (Left Arrow)`}
+                        aria-label={`Previous project: ${prevProject.title} (Left Arrow)`}
+                        className="inline-flex h-11 w-11 items-center justify-center rounded-md bg-white text-zinc-700 ring-1 ring-zinc-950/[0.1] transition-[color,background-color,box-shadow,transform] duration-150 ease-out hover:bg-zinc-50 hover:text-zinc-950 hover:ring-zinc-950/25 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none dark:bg-[#141417] dark:text-zinc-200 dark:ring-white/[0.12] dark:hover:bg-zinc-800 dark:hover:text-zinc-50 dark:hover:ring-white/25"
+                      >
+                        <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setNavDirection('next');
+                          onSelectProject(nextProject);
+                        }}
+                        title={`Next project: ${nextProject.title} (Right Arrow)`}
+                        aria-label={`Next project: ${nextProject.title} (Right Arrow)`}
+                        className="inline-flex h-11 w-11 items-center justify-center rounded-md bg-white text-zinc-700 ring-1 ring-zinc-950/[0.1] transition-[color,background-color,box-shadow,transform] duration-150 ease-out hover:bg-zinc-50 hover:text-zinc-950 hover:ring-zinc-950/25 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none dark:bg-[#141417] dark:text-zinc-200 dark:ring-white/[0.12] dark:hover:bg-zinc-800 dark:hover:text-zinc-50 dark:hover:ring-white/25"
+                      >
+                        <ChevronRight className="h-4 w-4" aria-hidden="true" />
+                      </button>
+                    </div>
 
-                  <span
-                    aria-hidden="true"
-                    className="h-5 w-px bg-zinc-950/[0.08] dark:bg-white/[0.1]"
-                  />
-                </>
-              )}
+                    <span
+                      aria-hidden="true"
+                      className="h-5 w-px bg-zinc-950/[0.08] dark:bg-white/[0.1]"
+                    />
+                  </>
+                )}
 
-              <button
-                ref={closeBtnRef}
-                type="button"
-                autoFocus
-                onClick={() => dialogRef.current?.close()}
-                title="Close case study (Esc)"
-                aria-label="Close case study"
-                className="inline-flex h-11 w-11 items-center justify-center rounded-md bg-white text-zinc-950 ring-1 ring-zinc-950/[0.1] transition-[color,background-color,box-shadow,transform] duration-150 ease-out hover:bg-zinc-50 hover:ring-zinc-950/25 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none dark:bg-[#141417] dark:text-zinc-200 dark:ring-white/[0.12] dark:hover:bg-zinc-800 dark:hover:text-zinc-50 dark:hover:ring-white/25"
-              >
-                <X className="h-4 w-4" aria-hidden="true" />
-              </button>
+                <button
+                  ref={closeBtnRef}
+                  type="button"
+                  autoFocus
+                  onClick={() => dialogRef.current?.close()}
+                  title="Close case study (Esc)"
+                  aria-label="Close case study"
+                  className="inline-flex h-11 w-11 items-center justify-center rounded-md bg-white text-zinc-950 ring-1 ring-zinc-950/[0.1] transition-[color,background-color,box-shadow,transform] duration-150 ease-out hover:bg-zinc-50 hover:ring-zinc-950/25 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none dark:bg-[#141417] dark:text-zinc-200 dark:ring-white/[0.12] dark:hover:bg-zinc-800 dark:hover:text-zinc-50 dark:hover:ring-white/25"
+                >
+                  <X className="h-4 w-4" aria-hidden="true" />
+                </button>
+              </div>
             </div>
           </div>
 
           <div
             key={renderedProject.id}
-            className="drawer-content-fade flex-1 space-y-6 px-4 py-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:space-y-7 sm:px-6 sm:py-7"
+            className={`${
+              navDirection === 'next'
+                ? 'drawer-content-slide-next'
+                : navDirection === 'prev'
+                  ? 'drawer-content-slide-prev'
+                  : 'drawer-content-fade'
+            } flex-1 space-y-6 px-4 py-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:space-y-7 sm:px-6 sm:py-7`}
           >
             <div>
               <h2
