@@ -250,6 +250,65 @@ function kurtaccessSavePlugin(expectedHash: string): Plugin {
   };
 }
 
+const MAX_DEV_CONTACT_BYTES = 17 * 1024;
+
+function contactDevPlugin(env: Record<string, string>): Plugin {
+  return {
+    name: 'contact-api-dev',
+    apply: 'serve',
+    configureServer(server) {
+      server.middlewares.use('/api/contact', async (req, res) => {
+        if (env.SUPABASE_URL && !process.env.SUPABASE_URL) {
+          process.env.SUPABASE_URL = env.SUPABASE_URL;
+        }
+        if (env.SUPABASE_PUBLISHABLE_KEY && !process.env.SUPABASE_PUBLISHABLE_KEY) {
+          process.env.SUPABASE_PUBLISHABLE_KEY = env.SUPABASE_PUBLISHABLE_KEY;
+        }
+
+        const method = (req.method ?? 'GET').toUpperCase();
+        const mod = await import('./api/contact.ts');
+
+        const chunks: Buffer[] = [];
+        let totalBytes = 0;
+        for await (const chunk of req) {
+          const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+          totalBytes += buf.length;
+          if (totalBytes > MAX_DEV_CONTACT_BYTES) {
+            sendJson(res, 413, { ok: false, error: 'Request payload too large.' });
+            req.destroy();
+            return;
+          }
+          chunks.push(buf);
+        }
+
+        const headers = new Headers();
+        for (const [k, v] of Object.entries(req.headers)) {
+          if (typeof v === 'string') headers.set(k, v);
+          else if (Array.isArray(v)) headers.set(k, v.join(', '));
+        }
+
+        const hasBody = method !== 'GET' && method !== 'HEAD';
+        const webReq = new Request(
+          `http://${req.headers.host ?? 'localhost'}${req.url ?? '/api/contact'}`,
+          {
+            method,
+            headers,
+            body: hasBody ? Buffer.concat(chunks) : undefined,
+          }
+        );
+
+        const response = await mod.default.fetch(webReq);
+        res.statusCode = response.status;
+        response.headers.forEach((value, key) => {
+          res.setHeader(key, value);
+        });
+        const text = await response.text();
+        res.end(text);
+      });
+    },
+  };
+}
+
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
   return {
@@ -257,6 +316,7 @@ export default defineConfig(({ mode }) => {
       react(),
       tailwindcss(),
       kurtaccessSavePlugin(env.VITE_ADMIN_KEY_HASH ?? ''),
+      contactDevPlugin(env),
     ],
     build: {
       rollupOptions: {
