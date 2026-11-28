@@ -3,6 +3,7 @@ import { ArrowDownToLine, ArrowRight, Github, Linkedin } from 'lucide-react';
 import { usePortfolio } from '../context/PortfolioContext';
 import type { ProjectItem } from '../data/portfolio';
 import { isExternalHttpUrl, safeHref } from '../utils/url';
+import { HeroMobileFeaturedRow } from './hero/HeroMobileFeaturedRow';
 import { HeroShowcase } from './hero/HeroShowcase';
 
 export interface HeroProps {
@@ -259,30 +260,30 @@ export function Hero({ onSelectProject }: HeroProps) {
   return (
     <section
       id="top"
-      className="border-b border-zinc-950/[0.08] bg-[#FCFCFB] pt-6 pb-8 sm:pt-11 sm:pb-12 lg:pt-14 lg:pb-14"
+      className="border-b border-zinc-950/[0.08] bg-[#FCFCFB] pt-6 pb-8 dark:border-white/[0.09] dark:bg-[#09090B] sm:pt-11 sm:pb-12 lg:pt-14 lg:pb-14"
     >
       <div className="mx-auto max-w-5xl px-5 sm:px-6">
         <div
           className={
-            hasProjects ? 'grid gap-7 lg:grid-cols-12 lg:items-center lg:gap-10' : ''
+            hasProjects ? 'grid gap-5 sm:gap-6 lg:grid-cols-12 lg:items-center lg:gap-10' : ''
           }
         >
-          <div className={hasProjects ? 'lg:col-span-7' : ''}>
+          <div className={hasProjects ? 'min-w-0 lg:col-span-7' : ''}>
             <div className="hero-stagger-1 inline-flex items-center gap-2">
               <span
-                className="mt-[5px] h-1.5 w-1.5 shrink-0 self-start rounded-full bg-emerald-600"
+                className="mt-[5px] h-1.5 w-1.5 shrink-0 self-start rounded-full bg-emerald-600 dark:bg-emerald-400"
                 aria-hidden="true"
               />
-              <span className="font-mono text-xs text-zinc-600">
+              <span className="font-mono text-xs text-zinc-600 dark:text-zinc-400">
                 {profile.availabilityLabel}
               </span>
             </div>
 
-            <h1 className="hero-stagger-2 mt-3 max-w-[19ch] text-balance text-[1.8rem] leading-[1.13] font-medium tracking-[-0.035em] text-zinc-950 sm:mt-4 sm:text-[2.65rem] sm:leading-[1.08] lg:text-[2.9rem] lg:leading-[1.07]">
+            <h1 className="hero-stagger-2 mt-3 max-w-[19ch] text-balance text-[1.8rem] leading-[1.13] font-medium tracking-[-0.035em] text-zinc-950 dark:text-zinc-50 sm:mt-4 sm:text-[2.65rem] sm:leading-[1.08] lg:text-[2.9rem] lg:leading-[1.07]">
               {profile.headline}
             </h1>
 
-            <p className="hero-stagger-3 mt-3 max-w-[48ch] text-[15px] leading-relaxed text-zinc-600 sm:mt-4 sm:text-[16.5px] sm:leading-relaxed">
+            <p className="hero-stagger-3 mt-3 max-w-[48ch] text-[15px] leading-relaxed text-zinc-600 dark:text-zinc-400 sm:mt-4 sm:text-[16.5px] sm:leading-relaxed">
               {profile.intro}
             </p>
 
@@ -295,7 +296,7 @@ export function Hero({ onSelectProject }: HeroProps) {
                 onPointerDown={handleCtaPointerDown}
                 onPointerLeave={handleCtaPointerLeave}
                 onTransitionEnd={handleCtaTransitionEnd}
-                className="group inline-flex min-h-[44px] items-center justify-center gap-2 rounded-md bg-zinc-950 px-4 py-2.5 text-sm font-medium text-white transition-[color,background-color,box-shadow,transform] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-zinc-800 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none sm:px-5"
+                className="group inline-flex min-h-[44px] items-center justify-center gap-2 rounded-md bg-zinc-950 px-4 py-2.5 text-sm font-medium text-white transition-[color,background-color,box-shadow,transform] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-zinc-800 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-white sm:px-5"
               >
                 <span className="sm:hidden">View Work</span>
                 <span className="hidden sm:inline">View Selected Work</span>
@@ -307,7 +308,7 @@ export function Hero({ onSelectProject }: HeroProps) {
 
               <a
                 href="#contact"
-                className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-md bg-white px-4 py-2.5 text-sm font-medium text-zinc-950 ring-1 ring-zinc-950/[0.12] transition-[color,background-color,box-shadow,transform] duration-150 ease-out hover:bg-zinc-50 hover:ring-zinc-950/25 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none sm:px-5"
+                className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-md bg-white px-4 py-2.5 text-sm font-medium text-zinc-950 ring-1 ring-zinc-950/[0.12] transition-[color,background-color,box-shadow,transform] duration-150 ease-out hover:bg-zinc-50 hover:ring-zinc-950/25 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none dark:bg-[#111113] dark:text-zinc-100 dark:ring-white/[0.12] dark:hover:bg-zinc-900 dark:hover:ring-white/25 sm:px-5"
               >
                 <span>Get in Touch</span>
               </a>
@@ -319,7 +320,7 @@ export function Hero({ onSelectProject }: HeroProps) {
                   target={isExternalResume ? '_blank' : undefined}
                   rel={isExternalResume ? 'noopener noreferrer' : undefined}
                   aria-label="Download Resume PDF"
-                  className="col-span-2 inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-md bg-white px-3.5 py-2.5 text-sm font-medium text-zinc-950 ring-1 ring-zinc-950/[0.12] transition-[color,background-color,box-shadow,transform] duration-150 ease-out hover:bg-zinc-50 hover:ring-zinc-950/25 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none sm:col-span-1 sm:px-4"
+                  className="col-span-2 inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-md bg-white px-3.5 py-2.5 text-sm font-medium text-zinc-950 ring-1 ring-zinc-950/[0.12] transition-[color,background-color,box-shadow,transform] duration-150 ease-out hover:bg-zinc-50 hover:ring-zinc-950/25 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none dark:bg-[#111113] dark:text-zinc-100 dark:ring-white/[0.12] dark:hover:bg-zinc-900 dark:hover:ring-white/25 sm:col-span-1 sm:px-4"
                 >
                   <ArrowDownToLine className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                   <span>Resume PDF</span>
@@ -333,7 +334,7 @@ export function Hero({ onSelectProject }: HeroProps) {
                     target="_blank"
                     rel="noopener noreferrer"
                     aria-label="GitHub profile"
-                    className="inline-flex h-11 w-11 items-center justify-center rounded-md bg-white text-zinc-700 ring-1 ring-zinc-950/[0.1] transition-[color,background-color,box-shadow,transform] duration-150 ease-out hover:text-zinc-950 hover:ring-zinc-950/25 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none"
+                    className="inline-flex h-11 w-11 items-center justify-center rounded-md bg-white text-zinc-700 ring-1 ring-zinc-950/[0.1] transition-[color,background-color,box-shadow,transform] duration-150 ease-out hover:text-zinc-950 hover:ring-zinc-950/25 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none dark:bg-[#111113] dark:text-zinc-400 dark:ring-white/[0.12] dark:hover:bg-zinc-900 dark:hover:text-zinc-50 dark:hover:ring-white/25"
                   >
                     <Github className="h-4 w-4" aria-hidden="true" />
                   </a>
@@ -344,7 +345,7 @@ export function Hero({ onSelectProject }: HeroProps) {
                     target="_blank"
                     rel="noopener noreferrer"
                     aria-label="LinkedIn profile"
-                    className="inline-flex h-11 w-11 items-center justify-center rounded-md bg-white text-zinc-700 ring-1 ring-zinc-950/[0.1] transition-[color,background-color,box-shadow,transform] duration-150 ease-out hover:text-zinc-950 hover:ring-zinc-950/25 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none"
+                    className="inline-flex h-11 w-11 items-center justify-center rounded-md bg-white text-zinc-700 ring-1 ring-zinc-950/[0.1] transition-[color,background-color,box-shadow,transform] duration-150 ease-out hover:text-zinc-950 hover:ring-zinc-950/25 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none dark:bg-[#111113] dark:text-zinc-400 dark:ring-white/[0.12] dark:hover:bg-zinc-900 dark:hover:text-zinc-50 dark:hover:ring-white/25"
                   >
                     <Linkedin className="h-4 w-4" aria-hidden="true" />
                   </a>
@@ -354,20 +355,28 @@ export function Hero({ onSelectProject }: HeroProps) {
           </div>
 
           {hasProjects && (
-            <div className="hero-stagger-4 lg:col-span-5">
-              <HeroShowcase projects={projects} onSelectProject={onSelectProject} />
+            <div className="hero-stagger-4 min-w-0 lg:col-span-5">
+              <div className="lg:hidden">
+                <HeroMobileFeaturedRow
+                  project={projects[0]}
+                  onSelectProject={onSelectProject}
+                />
+              </div>
+              <div className="hidden lg:block">
+                <HeroShowcase projects={projects} onSelectProject={onSelectProject} />
+              </div>
             </div>
           )}
         </div>
 
-        <div className="hero-stagger-4 mt-6 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-zinc-950/[0.08] pt-3.5 font-mono text-xs tabular-nums text-zinc-500 sm:mt-8 sm:justify-start lg:mt-10 lg:pt-4">
+        <div className="hero-stagger-4 mt-6 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-zinc-950/[0.08] pt-3.5 font-mono text-xs tabular-nums text-zinc-500 dark:border-white/[0.09] dark:text-zinc-400 sm:mt-8 sm:justify-start lg:mt-10 lg:pt-4">
           <span>
             {localTime
               ? `${profile.location} · ${localTime} ${profile.timezone}`
               : `${profile.location} · ${profile.timezone}`}
           </span>
           {profile.focusSummary && (
-            <span className="hidden text-zinc-400 sm:inline" aria-hidden="true">
+            <span className="hidden text-zinc-400 dark:text-zinc-600 sm:inline" aria-hidden="true">
               /
             </span>
           )}
@@ -375,13 +384,13 @@ export function Hero({ onSelectProject }: HeroProps) {
             <span className="hidden sm:inline">{profile.focusSummary}</span>
           )}
           {(githubHref || linkedinHref) && (
-            <div className="flex items-center gap-3 sm:hidden">
+            <div className="flex items-center gap-2 sm:hidden">
               {githubHref && (
                 <a
                   href={githubHref}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-zinc-700 underline decoration-zinc-300 underline-offset-4 hover:text-zinc-950"
+                  className="inline-flex min-h-[44px] items-center px-1.5 text-zinc-700 underline decoration-zinc-300 underline-offset-4 hover:text-zinc-950 dark:text-zinc-300 dark:decoration-zinc-700 dark:hover:text-zinc-50 sm:min-h-0"
                 >
                   GitHub
                 </a>
@@ -391,7 +400,7 @@ export function Hero({ onSelectProject }: HeroProps) {
                   href={linkedinHref}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-zinc-700 underline decoration-zinc-300 underline-offset-4 hover:text-zinc-950"
+                  className="inline-flex min-h-[44px] items-center px-1.5 text-zinc-700 underline decoration-zinc-300 underline-offset-4 hover:text-zinc-950 dark:text-zinc-300 dark:decoration-zinc-700 dark:hover:text-zinc-50 sm:min-h-0"
                 >
                   LinkedIn
                 </a>

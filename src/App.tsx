@@ -13,6 +13,7 @@ import { ContactSection, type PrefillInquiry } from './components/ContactSection
 import { Footer } from './components/Footer';
 import { ChatLauncherButton } from './components/chat/ChatLauncherButton';
 import { scrollToContactMessage } from './utils/scrollToSection';
+import { useColorScheme } from './utils/theme';
 
 const loadProjectDrawer = () =>
   import('./components/ProjectDrawer').then((m) => ({ default: m.ProjectDrawer }));
@@ -91,6 +92,7 @@ function mapServiceToInquiryType(serviceTitle: string): string {
 }
 
 export default function App() {
+  useColorScheme();
   const { data } = usePortfolio();
   const [pathname, setPathname] = useState(() => window.location.pathname);
   const [unlocked, setUnlocked] = useState(false);
@@ -161,8 +163,18 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [mobileMenuOpen]);
+
+  useEffect(() => {
     syncUnlockState();
     const onPopState = () => {
+      setMobileMenuOpen(false);
       setPathname(window.location.pathname);
       const state = window.history.state as { projectDrawer?: boolean } | null;
       pushedDrawerRef.current = Boolean(state?.projectDrawer);
@@ -181,6 +193,7 @@ export default function App() {
   }, [syncUnlockState]);
 
   const navigate = useCallback((to: string) => {
+    setMobileMenuOpen(false);
     if (window.location.pathname !== to) {
       window.history.pushState({}, '', to);
       setPathname(to);
@@ -345,7 +358,7 @@ export default function App() {
     return (
       <Suspense
         fallback={
-          <div className="flex min-h-screen items-center justify-center bg-[#FCFCFB] font-mono text-xs text-zinc-600">
+          <div className="flex min-h-screen items-center justify-center bg-[#FCFCFB] font-mono text-xs text-zinc-600 dark:bg-[#09090B] dark:text-zinc-400">
             Loading editor...
           </div>
         }
@@ -366,12 +379,12 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen bg-[#FCFCFB] text-zinc-950 antialiased selection:bg-zinc-950 selection:text-white">
+    <div className="min-h-screen bg-[#FCFCFB] text-zinc-950 antialiased selection:bg-zinc-950 selection:text-white dark:bg-[#09090B] dark:text-zinc-50 dark:selection:bg-zinc-100 dark:selection:text-zinc-950">
       <a
         href="#main-content"
         tabIndex={mobileMenuOpen ? -1 : undefined}
         aria-hidden={mobileMenuOpen || undefined}
-        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-md focus:border focus:border-zinc-950 focus:bg-white focus:px-4 focus:py-2 focus:text-xs focus:font-medium focus:text-zinc-950"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-md focus:border focus:border-zinc-950 focus:bg-white focus:px-4 focus:py-2 focus:text-xs focus:font-medium focus:text-zinc-950 dark:focus:border-zinc-100 dark:focus:bg-[#111113] dark:focus:text-zinc-50"
       >
         Skip to main content
       </a>

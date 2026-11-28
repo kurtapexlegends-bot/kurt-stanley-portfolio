@@ -277,10 +277,10 @@ export function CommandPalette({
       className="command-palette"
       {...({ closedby: 'any' } as Record<string, string>)}
     >
-      <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-white text-zinc-950">
-        <div className="flex shrink-0 items-center gap-3 border-b border-zinc-950/[0.08] px-4 py-3 transition-colors focus-within:border-zinc-950/30">
+      <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-white text-zinc-950 dark:bg-[#111113] dark:text-zinc-50">
+        <div className="flex shrink-0 items-center gap-2 border-b border-zinc-950/[0.08] px-4 py-2.5 transition-colors focus-within:border-zinc-950/30 dark:border-white/[0.09] dark:focus-within:border-white/30 sm:gap-3 sm:py-3">
           <Search
-            className="h-4 w-4 shrink-0 text-zinc-400"
+            className="h-4 w-4 shrink-0 text-zinc-500 dark:text-zinc-400"
             aria-hidden="true"
           />
           <input
@@ -303,7 +303,7 @@ export function CommandPalette({
               setActiveIndex(0);
             }}
             placeholder="Search work, skills, or actions..."
-            className="w-full bg-transparent text-base text-zinc-950 placeholder:text-zinc-400 focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-transparent sm:text-sm"
+            className="w-full bg-transparent text-base text-zinc-950 placeholder:text-zinc-500 focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-transparent dark:text-zinc-50 dark:placeholder:text-zinc-400 sm:text-sm"
           />
           {query.length > 0 && (
             <button
@@ -314,7 +314,7 @@ export function CommandPalette({
                 inputRef.current?.focus();
               }}
               aria-label="Clear search"
-              className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-zinc-400 transition-colors hover:bg-zinc-100 hover:text-zinc-950 motion-reduce:transition-none"
+              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-zinc-950 motion-reduce:transition-none dark:text-zinc-400 dark:hover:bg-white/[0.08] dark:hover:text-zinc-50 sm:h-6 sm:w-6"
             >
               <X className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
@@ -323,7 +323,7 @@ export function CommandPalette({
             type="button"
             onClick={() => closeDialog(false)}
             aria-label="Close command menu"
-            className="hidden shrink-0 rounded-md border border-zinc-950/[0.1] bg-[#FCFCFB] px-1.5 py-0.5 font-mono text-[10px] font-medium text-zinc-500 transition-colors hover:border-zinc-950/25 hover:text-zinc-950 sm:inline-block"
+            className="hidden shrink-0 rounded-md border border-zinc-950/[0.1] bg-[#FCFCFB] px-1.5 py-0.5 font-mono text-[10px] font-medium text-zinc-500 transition-colors hover:border-zinc-950/25 hover:text-zinc-950 dark:border-white/[0.12] dark:bg-[#09090B] dark:text-zinc-400 dark:hover:border-white/30 dark:hover:text-zinc-50 sm:inline-block"
           >
             ESC
           </button>
@@ -331,7 +331,7 @@ export function CommandPalette({
             type="button"
             onClick={() => closeDialog(false)}
             aria-label="Close command menu"
-            className="inline-flex min-h-[40px] min-w-[40px] shrink-0 items-center justify-center rounded-md text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-zinc-950 motion-reduce:transition-none sm:hidden"
+            className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-md text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-zinc-950 motion-reduce:transition-none dark:text-zinc-400 dark:hover:bg-white/[0.08] dark:hover:text-zinc-50 sm:hidden"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -347,28 +347,28 @@ export function CommandPalette({
           onItemPointerMove={handleItemPointerMove}
         />
 
-        <div className="hidden shrink-0 flex-wrap items-center justify-between gap-3 border-t border-zinc-950/[0.08] bg-[#FCFCFB] px-4 py-2.5 text-[11px] text-zinc-500 sm:flex">
+        <div className="hidden shrink-0 flex-wrap items-center justify-between gap-3 border-t border-zinc-950/[0.08] bg-[#FCFCFB] px-4 py-2.5 text-[11px] text-zinc-500 dark:border-white/[0.09] dark:bg-[#09090B] dark:text-zinc-400 sm:flex">
           <div className="flex items-center gap-3.5">
             <span className="inline-flex items-center gap-1.5">
-              <kbd className="rounded border border-zinc-950/[0.08] bg-white px-1.5 py-0.5 font-mono text-[10px] font-medium text-zinc-600">
+              <kbd className="rounded border border-zinc-950/[0.08] bg-white px-1.5 py-0.5 font-mono text-[10px] font-medium text-zinc-600 dark:border-white/[0.12] dark:bg-[#111113] dark:text-zinc-300">
                 ↑↓
               </kbd>
               <span>Navigate</span>
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <kbd className="rounded border border-zinc-950/[0.08] bg-white px-1.5 py-0.5 font-mono text-[10px] font-medium text-zinc-600">
+              <kbd className="rounded border border-zinc-950/[0.08] bg-white px-1.5 py-0.5 font-mono text-[10px] font-medium text-zinc-600 dark:border-white/[0.12] dark:bg-[#111113] dark:text-zinc-300">
                 ↵
               </kbd>
               <span>Open</span>
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <kbd className="rounded border border-zinc-950/[0.08] bg-white px-1.5 py-0.5 font-mono text-[10px] font-medium text-zinc-600">
+              <kbd className="rounded border border-zinc-950/[0.08] bg-white px-1.5 py-0.5 font-mono text-[10px] font-medium text-zinc-600 dark:border-white/[0.12] dark:bg-[#111113] dark:text-zinc-300">
                 ESC
               </kbd>
               <span>Close</span>
             </span>
           </div>
-          <span className="font-mono text-[11px] tabular-nums text-zinc-400">
+          <span className="font-mono text-[11px] tabular-nums text-zinc-500 dark:text-zinc-400">
             {countLabel}
           </span>
         </div>

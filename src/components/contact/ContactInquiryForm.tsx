@@ -43,7 +43,7 @@ export function ContactInquiryForm({
         <div>
           <label
             htmlFor="contact-name"
-            className="block text-xs font-medium text-zinc-950"
+            className="block text-xs font-medium text-zinc-950 dark:text-zinc-100"
           >
             Your Name
           </label>
@@ -59,11 +59,11 @@ export function ContactInquiryForm({
             onChange={(e) => onNameChange(e.target.value)}
             data-error="contact-name-error"
             placeholder="Jordan Santos"
-            className="portfolio-field mt-1.5 block min-h-[44px] w-full rounded-md border border-zinc-950/[0.12] bg-white px-3 py-2 text-base text-zinc-950 placeholder:text-zinc-500 transition-[color,background-color,border-color] duration-150 motion-reduce:transition-none hover:border-zinc-950/25 sm:text-sm"
+            className="portfolio-field mt-1.5 block min-h-[44px] w-full rounded-md border border-zinc-950/[0.12] bg-white px-3 py-2 text-base text-zinc-950 placeholder:text-zinc-500 aria-[invalid=true]:placeholder:text-zinc-600 transition-[color,background-color,border-color] duration-150 motion-reduce:transition-none hover:border-zinc-950/25 dark:border-white/[0.14] dark:bg-[#09090B] dark:text-zinc-100 dark:placeholder:text-zinc-400 dark:aria-[invalid=true]:placeholder:text-zinc-400 dark:hover:border-white/30 sm:text-sm"
           />
           <div
             id="contact-name-error"
-            className="field-error mt-1.5 items-center gap-1.5 text-xs text-red-700"
+            className="field-error mt-1.5 items-center gap-1.5 text-xs text-red-700 dark:text-red-400"
           >
             <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <span>Please enter your name (at least 2 characters).</span>
@@ -73,7 +73,7 @@ export function ContactInquiryForm({
         <div>
           <label
             htmlFor="contact-email"
-            className="block text-xs font-medium text-zinc-950"
+            className="block text-xs font-medium text-zinc-950 dark:text-zinc-100"
           >
             Email Address
           </label>
@@ -87,11 +87,11 @@ export function ContactInquiryForm({
             onChange={(e) => onEmailChange(e.target.value)}
             data-error="contact-email-error"
             placeholder="jordan@company.com"
-            className="portfolio-field mt-1.5 block min-h-[44px] w-full rounded-md border border-zinc-950/[0.12] bg-white px-3 py-2 text-base text-zinc-950 placeholder:text-zinc-500 transition-[color,background-color,border-color] duration-150 motion-reduce:transition-none hover:border-zinc-950/25 sm:text-sm"
+            className="portfolio-field mt-1.5 block min-h-[44px] w-full rounded-md border border-zinc-950/[0.12] bg-white px-3 py-2 text-base text-zinc-950 placeholder:text-zinc-500 aria-[invalid=true]:placeholder:text-zinc-600 transition-[color,background-color,border-color] duration-150 motion-reduce:transition-none hover:border-zinc-950/25 dark:border-white/[0.14] dark:bg-[#09090B] dark:text-zinc-100 dark:placeholder:text-zinc-400 dark:aria-[invalid=true]:placeholder:text-zinc-400 dark:hover:border-white/30 sm:text-sm"
           />
           <div
             id="contact-email-error"
-            className="field-error mt-1.5 items-center gap-1.5 text-xs text-red-700"
+            className="field-error mt-1.5 items-center gap-1.5 text-xs text-red-700 dark:text-red-400"
           >
             <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <span>Enter a valid email address such as you@company.com.</span>
@@ -102,7 +102,7 @@ export function ContactInquiryForm({
       <div>
         <label
           htmlFor="contact-type"
-          className="block text-xs font-medium text-zinc-950"
+          className="block text-xs font-medium text-zinc-950 dark:text-zinc-100"
         >
           What are you reaching out about?
         </label>
@@ -112,16 +112,20 @@ export function ContactInquiryForm({
             name="inquiryType"
             value={inquiryType}
             onChange={(e) => onInquiryTypeChange(e.target.value)}
-            className="block min-h-[44px] w-full appearance-none rounded-md border border-zinc-950/[0.12] bg-white py-2 pr-9 pl-3 text-base text-zinc-950 transition-[color,background-color,border-color] duration-150 motion-reduce:transition-none hover:border-zinc-950/25 sm:text-sm"
+            className="block min-h-[44px] w-full appearance-none rounded-md border border-zinc-950/[0.12] bg-white py-2 pr-9 pl-3 text-base text-zinc-950 transition-[color,background-color,border-color] duration-150 motion-reduce:transition-none hover:border-zinc-950/25 dark:border-white/[0.14] dark:bg-[#09090B] dark:text-zinc-100 dark:hover:border-white/30 sm:text-sm"
           >
             {INQUIRY_OPTIONS.map((option) => (
-              <option key={option} value={option}>
+              <option
+                key={option}
+                value={option}
+                className="bg-white text-zinc-950 dark:bg-[#111113] dark:text-zinc-100"
+              >
                 {option}
               </option>
             ))}
           </select>
           <ChevronDown
-            className="pointer-events-none absolute top-1/2 right-3 h-4 w-4 -translate-y-1/2 text-zinc-600"
+            className="pointer-events-none absolute top-1/2 right-3 h-4 w-4 -translate-y-1/2 text-zinc-600 dark:text-zinc-400"
             aria-hidden="true"
           />
         </div>
@@ -130,7 +134,7 @@ export function ContactInquiryForm({
       <div>
         <label
           htmlFor="contact-message"
-          className="block text-xs font-medium text-zinc-950"
+          className="block text-xs font-medium text-zinc-950 dark:text-zinc-100"
         >
           Message
         </label>
@@ -145,11 +149,11 @@ export function ContactInquiryForm({
           onChange={(e) => onMessageChange(e.target.value)}
           data-error="contact-message-error"
           placeholder={`Hi ${firstName}, we are looking for...`}
-          className="portfolio-field mt-1.5 block w-full resize-y rounded-md border border-zinc-950/[0.12] bg-white px-3 py-2 text-base text-zinc-950 placeholder:text-zinc-500 transition-[color,background-color,border-color] duration-150 hover:border-zinc-950/25 sm:text-sm"
+          className="portfolio-field mt-1.5 block w-full resize-y rounded-md border border-zinc-950/[0.12] bg-white px-3 py-2 text-base text-zinc-950 placeholder:text-zinc-500 aria-[invalid=true]:placeholder:text-zinc-600 transition-[color,background-color,border-color] duration-150 motion-reduce:transition-none hover:border-zinc-950/25 dark:border-white/[0.14] dark:bg-[#09090B] dark:text-zinc-100 dark:placeholder:text-zinc-400 dark:aria-[invalid=true]:placeholder:text-zinc-400 dark:hover:border-white/30 sm:text-sm"
         />
         <div
           id="contact-message-error"
-          className="field-error mt-1.5 items-center gap-1.5 text-xs text-red-700"
+          className="field-error mt-1.5 items-center gap-1.5 text-xs text-red-700 dark:text-red-400"
         >
           <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
           <span>Please include a short message (at least 10 characters).</span>
@@ -160,7 +164,7 @@ export function ContactInquiryForm({
         <button
           type="submit"
           disabled={isSubmitting}
-          className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-md bg-zinc-950 px-5 py-2.5 text-sm font-medium text-white transition-[color,background-color,box-shadow,transform] duration-150 ease-out hover:bg-zinc-800 disabled:opacity-60 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none sm:w-auto"
+          className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-md bg-zinc-950 px-5 py-2.5 text-sm font-medium text-white transition-[color,background-color,box-shadow,transform] duration-150 ease-out hover:bg-zinc-800 disabled:opacity-60 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-white sm:w-auto"
         >
           {hasDirectEndpoint ? (
             <Send className="h-4 w-4" aria-hidden="true" />

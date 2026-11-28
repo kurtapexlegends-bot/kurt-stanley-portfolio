@@ -59,14 +59,14 @@ export function ExperienceSection({ onAskSkill }: ExperienceSectionProps) {
   return (
     <section
       id="experience"
-      className="border-b border-zinc-950/[0.08] bg-[#FCFCFB] py-12 sm:py-20"
+      className="border-b border-zinc-950/[0.08] bg-[#FCFCFB] py-12 dark:border-white/[0.09] dark:bg-[#09090B] sm:py-20"
     >
       <div
         ref={revealRef}
         className={`reveal mx-auto max-w-5xl px-5 sm:px-6 ${isVisible ? 'reveal-visible' : ''}`}
       >
         <div className="flex flex-col justify-between gap-4 pb-6 sm:flex-row sm:items-end sm:gap-6 sm:pb-8">
-          <h2 className="text-2xl font-medium tracking-[-0.025em] text-zinc-950 sm:text-3xl">
+          <h2 className="text-2xl font-medium tracking-[-0.025em] text-zinc-950 dark:text-zinc-50 sm:text-3xl">
             Experience
           </h2>
 
@@ -77,7 +77,7 @@ export function ExperienceSection({ onAskSkill }: ExperienceSectionProps) {
               target={isExternalResume ? '_blank' : undefined}
               rel={isExternalResume ? 'noopener noreferrer' : undefined}
               aria-label="Download Resume PDF"
-              className="inline-flex min-h-[44px] w-fit items-center gap-2 rounded-md bg-zinc-950 px-4 py-2 text-xs font-medium text-white transition-[color,background-color,box-shadow,transform] duration-150 ease-out hover:bg-zinc-800 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none"
+              className="inline-flex min-h-[44px] w-fit items-center gap-2 rounded-md bg-zinc-950 px-4 py-2 text-xs font-medium text-white transition-[color,background-color,box-shadow,transform] duration-150 ease-out hover:bg-zinc-800 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-white"
             >
               <ArrowDownToLine className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Resume PDF</span>
@@ -88,16 +88,16 @@ export function ExperienceSection({ onAskSkill }: ExperienceSectionProps) {
         <div ref={containerRef} className="relative pl-7 sm:pl-10">
           <span
             aria-hidden="true"
-            className="pointer-events-none absolute top-6 bottom-6 left-[7px] w-px bg-zinc-950/[0.1] sm:left-[9px]"
+            className="pointer-events-none absolute top-6 bottom-6 left-[7px] w-px bg-zinc-950/[0.1] dark:bg-white/[0.12] sm:left-[9px]"
           />
           <span
             ref={fillRef}
             aria-hidden="true"
-            className="pointer-events-none absolute top-6 bottom-6 left-[6.75px] w-[1.5px] origin-top bg-zinc-950 will-change-transform motion-reduce:transform-none sm:left-[8.75px]"
+            className="pointer-events-none absolute top-6 bottom-6 left-[6.75px] w-[1.5px] origin-top bg-zinc-950 will-change-transform motion-reduce:transform-none dark:bg-zinc-100 sm:left-[8.75px]"
             style={{ transform: 'scaleY(0)' }}
           />
 
-          <div className="divide-y divide-zinc-950/[0.08] border-y border-zinc-950/[0.08]">
+          <div className="divide-y divide-zinc-950/[0.08] border-y border-zinc-950/[0.08] dark:divide-white/[0.09] dark:border-white/[0.09]">
             {entries.map(({ item, kind, isPresent, stateKey }, idx) => {
               const panelId = `experience-panel-${stateKey
                 .toLowerCase()
@@ -112,7 +112,7 @@ export function ExperienceSection({ onAskSkill }: ExperienceSectionProps) {
                     aria-hidden="true"
                     data-reached="false"
                     data-present={isPresent ? 'true' : undefined}
-                    className="pointer-events-none absolute top-[22px] -left-[25px] h-[9px] w-[9px] rounded-[2px] bg-[#FCFCFB] ring-1 ring-zinc-950/25 transition-[background-color,box-shadow,transform] duration-200 data-[reached=true]:bg-zinc-950 data-[reached=true]:ring-zinc-950 data-[present=true]:data-[reached=true]:outline-1 data-[present=true]:data-[reached=true]:outline-zinc-950/25 data-[present=true]:data-[reached=true]:outline-offset-2 sm:top-[26px] sm:-left-[35px]"
+                    className="pointer-events-none absolute top-[22px] -left-[25px] h-[9px] w-[9px] rounded-[2px] bg-[#FCFCFB] ring-1 ring-zinc-950/25 transition-[background-color,box-shadow,transform] duration-200 data-[reached=true]:bg-zinc-950 data-[reached=true]:ring-zinc-950 data-[present=true]:data-[reached=true]:outline-1 data-[present=true]:data-[reached=true]:outline-zinc-950/25 data-[present=true]:data-[reached=true]:outline-offset-2 dark:bg-[#09090B] dark:ring-white/30 dark:data-[reached=true]:bg-zinc-100 dark:data-[reached=true]:ring-zinc-100 dark:data-[present=true]:data-[reached=true]:outline-white/30 sm:top-[26px] sm:-left-[35px]"
                   />
 
                   <button
@@ -120,32 +120,32 @@ export function ExperienceSection({ onAskSkill }: ExperienceSectionProps) {
                     aria-expanded={isOpen}
                     aria-controls={panelId}
                     onClick={() => toggleEntry(stateKey)}
-                    className="group grid w-full min-h-[44px] grid-cols-1 gap-1.5 py-4 pr-2 pl-2 text-left transition-colors motion-reduce:transition-none hover:bg-zinc-950/[0.02] sm:grid-cols-12 sm:items-start sm:gap-6 sm:px-3 sm:py-5"
+                    className="group grid w-full min-h-[44px] grid-cols-1 gap-1.5 py-4 pr-2 pl-2 text-left transition-colors motion-reduce:transition-none hover:bg-zinc-950/[0.02] dark:hover:bg-white/[0.03] sm:grid-cols-12 sm:items-start sm:gap-6 sm:px-3 sm:py-5"
                   >
                     <span className="flex items-center justify-between gap-2 sm:col-span-3 sm:block">
                       <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5 sm:block">
-                        <span className="font-mono text-xs tabular-nums text-zinc-500">
+                        <span className="font-mono text-xs tabular-nums text-zinc-500 dark:text-zinc-400">
                           {item.period}
                         </span>
-                        <span className="font-mono text-[10px] uppercase tracking-[0.08em] text-zinc-400 sm:mt-1 sm:block">
+                        <span className="font-mono text-[10px] uppercase tracking-[0.08em] text-zinc-500 dark:text-zinc-400 sm:mt-1 sm:block">
                           {kind}
                         </span>
                       </span>
                       <Plus
                         aria-hidden="true"
-                        className={`h-4 w-4 shrink-0 text-zinc-500 transition-transform duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:text-zinc-950 motion-reduce:transition-none sm:hidden ${
-                          isOpen ? 'rotate-45 text-zinc-950' : 'rotate-0'
+                        className={`h-4 w-4 shrink-0 text-zinc-500 transition-transform duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:text-zinc-950 motion-reduce:transition-none dark:text-zinc-400 dark:group-hover:text-zinc-50 sm:hidden ${
+                          isOpen ? 'rotate-45 text-zinc-950 dark:text-zinc-50' : 'rotate-0'
                         }`}
                       />
                     </span>
 
                     <span className="sm:col-span-6">
-                      <span className="block text-base font-medium tracking-[-0.02em] text-zinc-950 sm:text-lg">
+                      <span className="block text-base font-medium tracking-[-0.02em] text-zinc-950 dark:text-zinc-50 sm:text-lg">
                         {item.role}
                       </span>
-                      <span className="mt-0.5 block text-sm text-zinc-600">
+                      <span className="mt-0.5 block text-sm text-zinc-600 dark:text-zinc-400">
                         {item.organization}
-                        <span className="font-mono text-xs text-zinc-400 sm:hidden">
+                        <span className="font-mono text-xs text-zinc-500 dark:text-zinc-400 sm:hidden">
                           {' · '}
                           {item.location}
                         </span>
@@ -153,13 +153,13 @@ export function ExperienceSection({ onAskSkill }: ExperienceSectionProps) {
                     </span>
 
                     <span className="hidden items-center justify-end gap-3 pt-0.5 sm:col-span-3 sm:flex">
-                      <span className="font-mono text-xs text-zinc-500">
+                      <span className="font-mono text-xs text-zinc-500 dark:text-zinc-400">
                         {item.location}
                       </span>
                       <Plus
                         aria-hidden="true"
-                        className={`h-4 w-4 shrink-0 text-zinc-500 transition-transform duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:text-zinc-950 motion-reduce:transition-none ${
-                          isOpen ? 'rotate-45 text-zinc-950' : 'rotate-0'
+                        className={`h-4 w-4 shrink-0 text-zinc-500 transition-transform duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:text-zinc-950 motion-reduce:transition-none dark:text-zinc-400 dark:group-hover:text-zinc-50 ${
+                          isOpen ? 'rotate-45 text-zinc-950 dark:text-zinc-50' : 'rotate-0'
                         }`}
                       />
                     </span>
@@ -181,7 +181,7 @@ export function ExperienceSection({ onAskSkill }: ExperienceSectionProps) {
                       >
                         <div className="sm:col-span-6 sm:col-start-4">
                           {item.summary && (
-                            <p className="text-sm leading-relaxed text-zinc-600">
+                            <p className="text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
                               {item.summary}
                             </p>
                           )}
@@ -191,10 +191,10 @@ export function ExperienceSection({ onAskSkill }: ExperienceSectionProps) {
                               {item.achievements.map((ach, achIdx) => (
                                 <li
                                   key={`${ach}-${achIdx}`}
-                                  className="flex items-start gap-2.5 text-sm leading-relaxed text-zinc-700"
+                                  className="flex items-start gap-2.5 text-sm leading-relaxed text-zinc-700 dark:text-zinc-300"
                                 >
                                   <span
-                                    className="mt-2.5 h-1 w-1 shrink-0 rounded-full bg-zinc-950"
+                                    className="mt-2.5 h-1 w-1 shrink-0 rounded-full bg-zinc-950 dark:bg-zinc-100"
                                     aria-hidden="true"
                                   />
                                   <span>{ach}</span>

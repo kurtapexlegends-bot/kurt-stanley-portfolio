@@ -7,9 +7,13 @@ import {
   Hash,
   Linkedin,
   MessageSquare,
+  Monitor,
+  Moon,
+  Sun,
 } from 'lucide-react';
 import type { PortfolioData, ProjectItem } from '../../data/portfolio';
 import { copyTextToClipboard } from '../../utils/clipboard';
+import { useColorScheme } from '../../utils/theme';
 import { isExternalHttpUrl, safeHref } from '../../utils/url';
 
 export type CommandGroup = 'Sections' | 'Case Studies' | 'Quick Actions';
@@ -90,6 +94,8 @@ export function useCommandItems({
   clearCopyTimer,
   setCopyState,
 }: UseCommandItemsOptions): CommandItem[] {
+  const { override, system, resolved, toggle, setPreference } = useColorScheme();
+
   return useMemo<CommandItem[]>(() => {
     const items: CommandItem[] = [];
     const allSkillsKeywords = portfolio.skills
@@ -160,6 +166,34 @@ export function useCommandItems({
         run: () => {
           closeDialog(true);
           onOpenChat();
+        },
+      });
+    }
+
+    items.push({
+      id: 'action-toggle-theme',
+      group: 'Quick Actions',
+      label: resolved === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode',
+      subtitle: override ? 'Manual override' : 'Following system',
+      keywords: 'theme dark mode light appearance color scheme toggle',
+      icon: resolved === 'dark' ? Sun : Moon,
+      run: () => {
+        toggle();
+        closeDialog(false);
+      },
+    });
+
+    if (override !== null) {
+      items.push({
+        id: 'action-system-theme',
+        group: 'Quick Actions',
+        label: 'Use System Theme',
+        subtitle: `Currently ${system}`,
+        keywords: 'system default auto theme color scheme reset',
+        icon: Monitor,
+        run: () => {
+          setPreference('system');
+          closeDialog(false);
         },
       });
     }
@@ -276,5 +310,10 @@ export function useCommandItems({
     copyTimerRef,
     clearCopyTimer,
     setCopyState,
+    override,
+    system,
+    resolved,
+    toggle,
+    setPreference,
   ]);
 }

@@ -1,4 +1,5 @@
 import type { ExperienceItem, PortfolioData } from '../data/portfolio';
+import { safeHref } from './url';
 import {
   formatBioAvailabilityReply,
   formatContactReply,
@@ -472,7 +473,7 @@ export function generateChatReply(
     { type: 'scroll', sectionId: 'work', label: 'Browse Work' },
     { type: 'scroll', sectionId: 'contact', label: 'Contact' },
   ];
-  if (data.profile.resumeUrl.trim()) {
+  if (safeHref(data.profile.resumeUrl, { httpsOrRootOnly: true })) {
     fallbackActions.push({ type: 'resume', label: 'Download Resume' });
   }
   return {

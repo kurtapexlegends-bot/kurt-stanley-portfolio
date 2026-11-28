@@ -52,6 +52,7 @@ export function ContactSection({ prefillInquiry }: ContactSectionProps) {
   const [emailCopyState, setEmailCopyState] = useState<CopyState>('idle');
   const [inquiryCopyState, setInquiryCopyState] = useState<CopyState>('idle');
   const [mobileTab, setMobileTab] = useState<'direct' | 'form'>('direct');
+  const [isMobileTabs, setIsMobileTabs] = useState(false);
   const [status, setStatus] = useState<FormStatus>('idle');
   useLayoutEffect(() => {
     statusRef.current = status;
@@ -79,6 +80,15 @@ export function ContactSection({ prefillInquiry }: ContactSectionProps) {
     window.clearTimeout(timeoutRef.current);
     timeoutRef.current = undefined;
   };
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return;
+    const mq = window.matchMedia('(max-width: 1023px)');
+    const sync = () => setIsMobileTabs(mq.matches);
+    sync();
+    mq.addEventListener('change', sync);
+    return () => mq.removeEventListener('change', sync);
+  }, []);
 
   useEffect(() => {
     if (!prefillInquiry) return;
@@ -321,7 +331,7 @@ export function ContactSection({ prefillInquiry }: ContactSectionProps) {
     : directMailHref;
 
   return (
-    <section id="contact" className="bg-[#FCFCFB] py-12 sm:py-20">
+    <section id="contact" className="bg-[#FCFCFB] py-12 dark:bg-[#09090B] sm:py-20">
       <div
         ref={revealRef}
         className={`reveal mx-auto max-w-5xl px-5 sm:px-6 ${isVisible ? 'reveal-visible' : ''}`}
@@ -338,12 +348,16 @@ export function ContactSection({ prefillInquiry }: ContactSectionProps) {
             onCopyEmail={handleCopyEmail}
             mobileTab={mobileTab}
             onMobileTabChange={setMobileTab}
+            isMobileTabs={isMobileTabs}
           />
 
           <div
+            id="contact-panel-form"
+            role={isMobileTabs ? 'tabpanel' : undefined}
+            aria-labelledby={isMobileTabs ? 'contact-tab-form' : undefined}
             className={`${
               mobileTab === 'direct' ? 'hidden lg:block' : 'block'
-            } rounded-lg bg-white p-5 ring-1 ring-zinc-950/[0.07] sm:p-8 lg:col-span-8`}
+            } rounded-lg bg-white p-5 ring-1 ring-zinc-950/[0.07] dark:bg-[#111113] dark:ring-white/[0.1] sm:p-8 lg:col-span-8`}
           >
             <div aria-live="polite" className="sr-only">
               {announcement}

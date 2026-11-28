@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { ArrowDownToLine, Menu, Search, X } from 'lucide-react';
+import { ArrowDownToLine, Menu, Moon, Search, Sun, X } from 'lucide-react';
 import { usePortfolio } from '../context/PortfolioContext';
 import { getShortcutLabel } from '../utils/platform';
+import { toggleColorScheme } from '../utils/theme';
 import { safeHref, isExternalHttpUrl } from '../utils/url';
 import { MobileNavMenu, type NavLinkItem } from './MobileNavMenu';
 import { useNavbarScrollSpy } from './useNavbarScrollSpy';
@@ -172,18 +173,18 @@ export function Navbar({
   return (
     <header
       ref={headerRef}
-      className={`sticky top-0 z-30 border-b border-zinc-950/[0.08] transition-colors duration-200 motion-reduce:transition-none ${
+      className={`sticky top-0 z-30 border-b border-zinc-950/[0.08] transition-colors duration-200 motion-reduce:transition-none dark:border-white/[0.09] ${
         isScrolled
-          ? 'bg-[#FCFCFB]/95 backdrop-blur-md'
-          : 'bg-[#FCFCFB]/80 backdrop-blur-sm'
+          ? 'bg-[#FCFCFB]/95 backdrop-blur-md dark:bg-[#09090B]/95'
+          : 'bg-[#FCFCFB]/80 backdrop-blur-sm dark:bg-[#09090B]/80'
       }`}
     >
       <div className="mx-auto flex h-14 max-w-5xl items-center justify-between px-5 sm:h-16 sm:px-6">
         <a
           href="#top"
-          className="inline-flex min-h-[44px] items-center gap-2.5 text-sm font-medium tracking-[-0.015em] text-zinc-950 transition-opacity hover:opacity-75 motion-reduce:transition-none"
+          className="inline-flex min-h-[44px] items-center gap-2.5 text-sm font-medium tracking-[-0.015em] text-zinc-950 transition-opacity hover:opacity-75 motion-reduce:transition-none dark:text-zinc-50"
         >
-          <span className="inline-flex h-7 min-w-7 items-center justify-center rounded-md bg-zinc-950 px-1.5 font-mono text-[11px] font-medium text-white">
+          <span className="inline-flex h-7 min-w-7 items-center justify-center rounded-md bg-zinc-950 px-1.5 font-mono text-[11px] font-medium text-white dark:bg-zinc-100 dark:text-zinc-950">
             {portfolio.profile.initials}
           </span>
           <span>{portfolio.profile.name}</span>
@@ -202,7 +203,7 @@ export function Navbar({
         >
           <span
             aria-hidden="true"
-            className={`pointer-events-none absolute inset-0 bg-zinc-950/[0.04] motion-reduce:transition-none ${
+            className={`pointer-events-none absolute inset-0 bg-zinc-950/[0.04] motion-reduce:transition-none dark:bg-white/[0.06] ${
               hoverPill.animateMove
                 ? 'transition-[clip-path,opacity] duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)]'
                 : 'transition-opacity duration-150 ease-out'
@@ -215,7 +216,7 @@ export function Navbar({
 
           <span
             aria-hidden="true"
-            className={`pointer-events-none absolute inset-0 bg-zinc-950/[0.06] motion-reduce:transition-none ${
+            className={`pointer-events-none absolute inset-0 bg-zinc-950/[0.06] motion-reduce:transition-none dark:bg-white/[0.09] ${
               pillStyle.animateMove
                 ? 'transition-[clip-path,opacity] duration-[240ms] ease-[cubic-bezier(0.22,1,0.36,1)]'
                 : 'transition-opacity duration-150 ease-out'
@@ -241,8 +242,8 @@ export function Navbar({
                 onClick={() => lockActiveSection(link.href)}
                 className={`relative z-10 inline-flex min-h-[44px] items-center rounded-md py-2 text-sm font-medium transition-colors duration-150 motion-reduce:transition-none md:px-2.5 lg:px-3.5 ${
                   isActive
-                    ? 'text-zinc-950'
-                    : 'text-zinc-600 hover:text-zinc-950'
+                    ? 'text-zinc-950 dark:text-zinc-50'
+                    : 'text-zinc-600 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-zinc-50'
                 }`}
               >
                 {link.label}
@@ -254,12 +255,28 @@ export function Navbar({
         <div className="flex items-center gap-2">
           <button
             type="button"
+            onClick={toggleColorScheme}
+            data-theme-toggle="true"
+            className="inline-flex h-11 w-11 items-center justify-center rounded-md bg-white text-zinc-600 ring-1 ring-zinc-950/[0.1] transition-[color,background-color,box-shadow,transform] duration-150 ease-out hover:text-zinc-950 hover:ring-zinc-950/25 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none dark:bg-[#111113] dark:text-zinc-400 dark:ring-white/[0.12] dark:hover:bg-zinc-900 dark:hover:text-zinc-50 dark:hover:ring-white/25 sm:h-10 sm:w-10"
+          >
+            <span className="inline-flex items-center justify-center dark:hidden">
+              <Moon className="h-4 w-4" aria-hidden="true" />
+              <span className="sr-only">Switch to dark theme</span>
+            </span>
+            <span className="hidden items-center justify-center dark:inline-flex">
+              <Sun className="h-4 w-4" aria-hidden="true" />
+              <span className="sr-only">Switch to light theme</span>
+            </span>
+          </button>
+
+          <button
+            type="button"
             onClick={handleOpenCommandMenu}
             aria-label="Open command menu"
-            className="inline-flex h-10 w-10 items-center justify-center gap-2 rounded-md bg-white p-0 text-xs font-medium text-zinc-600 ring-1 ring-zinc-950/[0.1] transition-[color,background-color,box-shadow,transform] duration-150 ease-out hover:text-zinc-950 hover:ring-zinc-950/25 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none sm:h-auto sm:min-h-[40px] sm:w-auto sm:px-3"
+            className="inline-flex h-11 w-11 items-center justify-center gap-2 rounded-md bg-white p-0 text-xs font-medium text-zinc-600 ring-1 ring-zinc-950/[0.1] transition-[color,background-color,box-shadow,transform] duration-150 ease-out hover:text-zinc-950 hover:ring-zinc-950/25 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none dark:bg-[#111113] dark:text-zinc-400 dark:ring-white/[0.12] dark:hover:bg-zinc-900 dark:hover:text-zinc-50 dark:hover:ring-white/25 sm:h-auto sm:min-h-[40px] sm:w-auto sm:px-3"
           >
-            <Search className="h-4 w-4 text-zinc-600 sm:h-3.5 sm:w-3.5 sm:text-zinc-500" aria-hidden="true" />
-            <kbd className="hidden font-mono text-[11px] font-normal text-zinc-600 sm:inline-flex">
+            <Search className="h-4 w-4 text-zinc-600 dark:text-zinc-400 sm:h-3.5 sm:w-3.5 sm:text-zinc-500 dark:sm:text-zinc-400" aria-hidden="true" />
+            <kbd className="hidden font-mono text-[11px] font-normal text-zinc-600 dark:text-zinc-400 sm:inline-flex">
               {shortcutLabel}
             </kbd>
           </button>
@@ -271,7 +288,7 @@ export function Navbar({
               target={isExternalResume ? '_blank' : undefined}
               rel={isExternalResume ? 'noopener noreferrer' : undefined}
               aria-label="Download Resume PDF"
-              className="hidden min-h-[40px] items-center gap-1.5 rounded-md bg-white px-3.5 py-1.5 text-xs font-medium text-zinc-950 ring-1 ring-zinc-950/[0.1] transition-[color,background-color,box-shadow,transform] duration-150 ease-out hover:bg-zinc-50 hover:ring-zinc-950/25 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none sm:inline-flex"
+              className="hidden min-h-[40px] items-center gap-1.5 rounded-md bg-white px-3.5 py-1.5 text-xs font-medium text-zinc-950 ring-1 ring-zinc-950/[0.1] transition-[color,background-color,box-shadow,transform] duration-150 ease-out hover:bg-zinc-50 hover:ring-zinc-950/25 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none dark:bg-[#111113] dark:text-zinc-100 dark:ring-white/[0.12] dark:hover:bg-zinc-900 dark:hover:ring-white/25 sm:inline-flex"
             >
               <ArrowDownToLine className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Resume PDF</span>
@@ -287,7 +304,7 @@ export function Navbar({
             aria-label={
               mobileOpen ? 'Close navigation menu' : 'Open navigation menu'
             }
-            className="inline-flex h-10 w-10 items-center justify-center rounded-md bg-white text-zinc-950 ring-1 ring-zinc-950/[0.1] transition-[color,background-color,box-shadow,transform] duration-150 ease-out hover:ring-zinc-950/25 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none md:hidden"
+            className="inline-flex h-11 w-11 items-center justify-center rounded-md bg-white text-zinc-950 ring-1 ring-zinc-950/[0.1] transition-[color,background-color,box-shadow,transform] duration-150 ease-out hover:ring-zinc-950/25 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none dark:bg-[#111113] dark:text-zinc-100 dark:ring-white/[0.12] dark:hover:bg-zinc-900 dark:hover:ring-white/25 md:hidden"
           >
             <span className="relative h-4 w-4" aria-hidden="true">
               <Menu
@@ -321,7 +338,7 @@ export function Navbar({
       <div
         ref={progressBarRef}
         aria-hidden="true"
-        className="pointer-events-none absolute right-0 bottom-0 left-0 h-[1.5px] origin-left bg-[#09090B] will-change-transform motion-reduce:transition-none"
+        className="pointer-events-none absolute right-0 bottom-0 left-0 h-[1.5px] origin-left bg-[#09090B] will-change-transform motion-reduce:transition-none dark:bg-zinc-100"
         style={{ transform: 'scaleX(0)' }}
       />
     </header>
