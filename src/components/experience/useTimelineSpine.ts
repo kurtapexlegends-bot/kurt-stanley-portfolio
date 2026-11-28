@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef } from 'react';
 
 const TRIGGER_VIEWPORT_RATIO = 0.68;
 
@@ -10,7 +10,10 @@ export function useTimelineSpine(itemCount: number) {
   const containerRef = useRef<HTMLDivElement>(null);
   const fillRef = useRef<HTMLSpanElement>(null);
   const nodeRefs = useRef<Array<HTMLSpanElement | null>>([]);
-  nodeRefs.current.length = itemCount;
+
+  useLayoutEffect(() => {
+    nodeRefs.current.length = itemCount;
+  }, [itemCount]);
 
   const setNodeRef = useCallback(
     (index: number, el: HTMLSpanElement | null) => {

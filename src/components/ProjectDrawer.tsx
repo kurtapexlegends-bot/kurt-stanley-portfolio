@@ -189,8 +189,8 @@ export function ProjectDrawer({
               : ''}
           </p>
 
-          <div className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-zinc-950/[0.08] bg-white/95 px-4 py-3.5 backdrop-blur-md sm:px-6 sm:py-4">
-            <span className="truncate font-mono text-xs tabular-nums text-zinc-600">
+          <div className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-zinc-950/[0.08] bg-white/95 px-4 py-3.5 backdrop-blur-md dark:border-white/[0.09] dark:bg-[#111113]/95 sm:px-6 sm:py-4">
+            <span className="truncate font-mono text-xs tabular-nums text-zinc-600 dark:text-zinc-400">
               {renderedProject.category} · {renderedProject.year}
             </span>
 
@@ -199,7 +199,7 @@ export function ProjectDrawer({
                 <>
                   <span
                     aria-hidden="true"
-                    className="hidden font-mono text-[11px] tabular-nums text-zinc-600 min-[440px]:inline sm:text-xs"
+                    className="hidden font-mono text-[11px] tabular-nums text-zinc-600 dark:text-zinc-400 min-[440px]:inline sm:text-xs"
                   >
                     {String(currentIndex + 1).padStart(2, '0')} /{' '}
                     {String(projects.length).padStart(2, '0')}
@@ -215,7 +215,7 @@ export function ProjectDrawer({
                       onClick={() => onSelectProject(prevProject)}
                       title={`Previous project: ${prevProject.title} (Left Arrow)`}
                       aria-label={`Previous project: ${prevProject.title} (Left Arrow)`}
-                      className="inline-flex h-11 w-11 items-center justify-center rounded-md bg-white text-zinc-700 ring-1 ring-zinc-950/[0.1] transition-[color,background-color,box-shadow,transform] duration-150 ease-out hover:bg-zinc-50 hover:text-zinc-950 hover:ring-zinc-950/25 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none"
+                      className="inline-flex h-11 w-11 items-center justify-center rounded-md bg-white text-zinc-700 ring-1 ring-zinc-950/[0.1] transition-[color,background-color,box-shadow,transform] duration-150 ease-out hover:bg-zinc-50 hover:text-zinc-950 hover:ring-zinc-950/25 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none dark:bg-[#141417] dark:text-zinc-200 dark:ring-white/[0.12] dark:hover:bg-zinc-800 dark:hover:text-zinc-50 dark:hover:ring-white/25"
                     >
                       <ChevronLeft className="h-4 w-4" aria-hidden="true" />
                     </button>
@@ -224,7 +224,7 @@ export function ProjectDrawer({
                       onClick={() => onSelectProject(nextProject)}
                       title={`Next project: ${nextProject.title} (Right Arrow)`}
                       aria-label={`Next project: ${nextProject.title} (Right Arrow)`}
-                      className="inline-flex h-11 w-11 items-center justify-center rounded-md bg-white text-zinc-700 ring-1 ring-zinc-950/[0.1] transition-[color,background-color,box-shadow,transform] duration-150 ease-out hover:bg-zinc-50 hover:text-zinc-950 hover:ring-zinc-950/25 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none"
+                      className="inline-flex h-11 w-11 items-center justify-center rounded-md bg-white text-zinc-700 ring-1 ring-zinc-950/[0.1] transition-[color,background-color,box-shadow,transform] duration-150 ease-out hover:bg-zinc-50 hover:text-zinc-950 hover:ring-zinc-950/25 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none dark:bg-[#141417] dark:text-zinc-200 dark:ring-white/[0.12] dark:hover:bg-zinc-800 dark:hover:text-zinc-50 dark:hover:ring-white/25"
                     >
                       <ChevronRight className="h-4 w-4" aria-hidden="true" />
                     </button>
@@ -232,7 +232,7 @@ export function ProjectDrawer({
 
                   <span
                     aria-hidden="true"
-                    className="h-5 w-px bg-zinc-950/[0.08]"
+                    className="h-5 w-px bg-zinc-950/[0.08] dark:bg-white/[0.1]"
                   />
                 </>
               )}
@@ -244,7 +244,7 @@ export function ProjectDrawer({
                 onClick={() => dialogRef.current?.close()}
                 title="Close case study (Esc)"
                 aria-label="Close case study"
-                className="inline-flex h-11 w-11 items-center justify-center rounded-md bg-white text-zinc-950 ring-1 ring-zinc-950/[0.1] transition-[color,background-color,box-shadow,transform] duration-150 ease-out hover:bg-zinc-50 hover:ring-zinc-950/25 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none"
+                className="inline-flex h-11 w-11 items-center justify-center rounded-md bg-white text-zinc-950 ring-1 ring-zinc-950/[0.1] transition-[color,background-color,box-shadow,transform] duration-150 ease-out hover:bg-zinc-50 hover:ring-zinc-950/25 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none dark:bg-[#141417] dark:text-zinc-200 dark:ring-white/[0.12] dark:hover:bg-zinc-800 dark:hover:text-zinc-50 dark:hover:ring-white/25"
               >
                 <X className="h-4 w-4" aria-hidden="true" />
               </button>
@@ -258,17 +258,17 @@ export function ProjectDrawer({
             <div>
               <h2
                 id="project-drawer-title"
-                className="text-2xl font-medium tracking-[-0.025em] text-zinc-950"
+                className="text-2xl font-medium tracking-[-0.025em] text-zinc-950 dark:text-zinc-50"
               >
                 {renderedProject.title}
               </h2>
-              <p className="mt-2.5 max-w-[58ch] text-[15px] leading-7 text-zinc-600">
+              <p className="mt-2.5 max-w-[58ch] text-[15px] leading-7 text-zinc-600 dark:text-zinc-400">
                 {renderedProject.summary}
               </p>
             </div>
 
             {showImage ? (
-              <div className="aspect-[16/10] w-full overflow-hidden rounded-md bg-zinc-50 ring-1 ring-zinc-950/[0.08]">
+              <div className="aspect-[16/10] w-full overflow-hidden rounded-md bg-zinc-50 ring-1 ring-zinc-950/[0.08] dark:bg-zinc-900 dark:ring-white/[0.1]">
                 <img
                   src={imageSrc}
                   alt={`${renderedProject.title} screenshot`}
@@ -281,29 +281,29 @@ export function ProjectDrawer({
               <ProjectSchematicPreview previewType={renderedProject.previewType} />
             )}
 
-            <div className="rounded-r-md border-l-2 border-zinc-950 bg-[#FCFCFB] px-4 py-3.5">
-              <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-zinc-500">
+            <div className="rounded-r-md border-l-2 border-zinc-950 bg-[#FCFCFB] px-4 py-3.5 dark:border-zinc-100 dark:bg-[#09090B]">
+              <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-zinc-500 dark:text-zinc-400">
                 Outcome
               </p>
-              <p className="mt-1 max-w-[58ch] text-[15px] font-medium leading-7 text-zinc-950">
+              <p className="mt-1 max-w-[58ch] text-[15px] font-medium leading-7 text-zinc-950 dark:text-zinc-50">
                 {renderedProject.outcome}
               </p>
             </div>
 
-            <dl className="grid grid-cols-1 gap-4 border-y border-zinc-950/[0.08] py-4 sm:grid-cols-2">
+            <dl className="grid grid-cols-1 gap-4 border-y border-zinc-950/[0.08] py-4 dark:border-white/[0.09] sm:grid-cols-2">
               <div>
-                <dt className="font-mono text-[11px] uppercase tracking-[0.08em] text-zinc-500">
+                <dt className="font-mono text-[11px] uppercase tracking-[0.08em] text-zinc-500 dark:text-zinc-400">
                   Role
                 </dt>
-                <dd className="mt-1 text-sm font-medium text-zinc-950">
+                <dd className="mt-1 text-sm font-medium text-zinc-950 dark:text-zinc-100">
                   {renderedProject.role}
                 </dd>
               </div>
               <div>
-                <dt className="font-mono text-[11px] uppercase tracking-[0.08em] text-zinc-500">
+                <dt className="font-mono text-[11px] uppercase tracking-[0.08em] text-zinc-500 dark:text-zinc-400">
                   Timeline
                 </dt>
-                <dd className="mt-1 text-sm font-medium tabular-nums text-zinc-950">
+                <dd className="mt-1 text-sm font-medium tabular-nums text-zinc-950 dark:text-zinc-100">
                   {renderedProject.timeline}
                 </dd>
               </div>
@@ -311,35 +311,35 @@ export function ProjectDrawer({
 
             <div className="space-y-6">
               <div>
-                <h3 className="font-mono text-[11px] uppercase tracking-[0.08em] text-zinc-500">
+                <h3 className="font-mono text-[11px] uppercase tracking-[0.08em] text-zinc-500 dark:text-zinc-400">
                   The Problem
                 </h3>
-                <p className="mt-2 max-w-[58ch] text-[15px] leading-7 text-zinc-700">
+                <p className="mt-2 max-w-[58ch] text-[15px] leading-7 text-zinc-700 dark:text-zinc-300">
                   {renderedProject.problem}
                 </p>
               </div>
 
               <div>
-                <h3 className="font-mono text-[11px] uppercase tracking-[0.08em] text-zinc-500">
+                <h3 className="font-mono text-[11px] uppercase tracking-[0.08em] text-zinc-500 dark:text-zinc-400">
                   Engineering Approach
                 </h3>
-                <p className="mt-2 max-w-[58ch] text-[15px] leading-7 text-zinc-700">
+                <p className="mt-2 max-w-[58ch] text-[15px] leading-7 text-zinc-700 dark:text-zinc-300">
                   {renderedProject.approach}
                 </p>
               </div>
 
               <div>
-                <h3 className="font-mono text-[11px] uppercase tracking-[0.08em] text-zinc-500">
+                <h3 className="font-mono text-[11px] uppercase tracking-[0.08em] text-zinc-500 dark:text-zinc-400">
                   Key Highlights
                 </h3>
                 <ul className="mt-2.5 max-w-[58ch] space-y-2.5">
                   {renderedProject.highlights.map((item, idx) => (
                     <li
                       key={`${item}-${idx}`}
-                      className="flex items-start gap-2.5 text-[15px] leading-7 text-zinc-700"
+                      className="flex items-start gap-2.5 text-[15px] leading-7 text-zinc-700 dark:text-zinc-300"
                     >
                       <span
-                        className="mt-3 h-1 w-1 shrink-0 rounded-full bg-zinc-950"
+                        className="mt-3 h-1 w-1 shrink-0 rounded-full bg-zinc-950 dark:bg-zinc-100"
                         aria-hidden="true"
                       />
                       <span>{item}</span>
@@ -349,14 +349,14 @@ export function ProjectDrawer({
               </div>
 
               <div>
-                <h3 className="font-mono text-[11px] uppercase tracking-[0.08em] text-zinc-500">
+                <h3 className="font-mono text-[11px] uppercase tracking-[0.08em] text-zinc-500 dark:text-zinc-400">
                   Tech Stack
                 </h3>
                 <div className="mt-2.5 flex flex-wrap gap-1.5">
                   {renderedProject.stack.map((tech, idx) => (
                     <span
                       key={`${tech}-${idx}`}
-                      className="rounded-md bg-[#FCFCFB] px-2.5 py-1 font-mono text-xs text-zinc-800 ring-1 ring-zinc-950/[0.07]"
+                      className="rounded-md bg-[#FCFCFB] px-2.5 py-1 font-mono text-xs text-zinc-800 ring-1 ring-zinc-950/[0.07] dark:bg-[#09090B] dark:text-zinc-300 dark:ring-white/[0.1]"
                     >
                       {tech}
                     </span>
@@ -366,13 +366,13 @@ export function ProjectDrawer({
             </div>
           </div>
 
-          <div className="sticky bottom-0 z-10 flex items-center gap-2 border-t border-zinc-950/[0.08] bg-white/95 px-4 py-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] backdrop-blur-md sm:px-6 sm:py-3">
+          <div className="sticky bottom-0 z-10 flex items-center gap-2 border-t border-zinc-950/[0.08] bg-white/95 px-4 py-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] backdrop-blur-md dark:border-white/[0.09] dark:bg-[#111113]/95 sm:px-6 sm:py-3">
             {liveHref && (
               <a
                 href={liveHref}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-md bg-zinc-950 px-3 py-2 text-xs font-medium text-white transition-[color,background-color,box-shadow,transform] duration-150 ease-out hover:bg-zinc-800 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none sm:px-4"
+                className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-md bg-zinc-950 px-3 py-2 text-xs font-medium text-white transition-[color,background-color,box-shadow,transform] duration-150 ease-out hover:bg-zinc-800 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-white sm:px-4"
               >
                 <span>Live</span>
                 <span className="hidden sm:inline">Preview</span>
@@ -385,7 +385,7 @@ export function ProjectDrawer({
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="View source code"
-                className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-md bg-white px-3 py-2 text-xs font-medium text-zinc-950 ring-1 ring-zinc-950/[0.12] transition-[color,background-color,box-shadow,transform] duration-150 ease-out hover:bg-zinc-50 hover:ring-zinc-950/25 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none sm:px-4"
+                className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-md bg-white px-3 py-2 text-xs font-medium text-zinc-950 ring-1 ring-zinc-950/[0.12] transition-[color,background-color,box-shadow,transform] duration-150 ease-out hover:bg-zinc-50 hover:ring-zinc-950/25 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none dark:bg-[#141417] dark:text-zinc-100 dark:ring-white/[0.12] dark:hover:bg-zinc-800 dark:hover:ring-white/25 sm:px-4"
               >
                 <Github className="h-3.5 w-3.5" aria-hidden="true" />
                 <span className="hidden sm:inline">Source</span>
@@ -395,7 +395,7 @@ export function ProjectDrawer({
             <button
               type="button"
               onClick={() => onInquireProject(renderedProject)}
-              className="group ml-auto inline-flex min-h-[44px] items-center gap-1.5 rounded-md bg-[#FCFCFB] px-3 py-2 text-xs font-medium text-zinc-950 ring-1 ring-zinc-950/[0.1] transition-[color,background-color,box-shadow,transform] duration-150 ease-out hover:bg-white hover:ring-zinc-950/25 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none sm:px-4"
+              className="group ml-auto inline-flex min-h-[44px] items-center gap-1.5 rounded-md bg-[#FCFCFB] px-3 py-2 text-xs font-medium text-zinc-950 ring-1 ring-zinc-950/[0.1] transition-[color,background-color,box-shadow,transform] duration-150 ease-out hover:bg-white hover:ring-zinc-950/25 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none dark:bg-[#09090B] dark:text-zinc-100 dark:ring-white/[0.12] dark:hover:bg-zinc-900 dark:hover:ring-white/25 sm:px-4"
             >
               <span className="sm:hidden">Inquire</span>
               <span className="hidden sm:inline">Inquire about similar work</span>

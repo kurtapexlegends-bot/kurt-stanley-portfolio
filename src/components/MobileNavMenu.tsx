@@ -37,7 +37,7 @@ export function MobileNavMenu({
     <div
       ref={containerRef}
       aria-hidden={!open}
-      className={`absolute inset-x-0 top-full z-20 border-b border-zinc-950/[0.08] bg-[#FCFCFB] shadow-[0_16px_32px_-12px_rgba(9,9,11,0.12)] transition-[transform,opacity] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none md:hidden ${
+      className={`absolute inset-x-0 top-full z-20 max-h-[calc(100dvh-3.5rem)] overflow-y-auto overscroll-contain border-b border-zinc-950/[0.08] bg-[#FCFCFB] shadow-[0_16px_32px_-12px_rgba(9,9,11,0.12)] transition-[transform,opacity] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none dark:border-white/[0.09] dark:bg-[#09090B] dark:shadow-[0_16px_32px_-12px_rgba(0,0,0,0.65)] md:hidden ${
         open
           ? 'translate-y-0 opacity-100'
           : 'pointer-events-none -translate-y-1.5 opacity-0'
@@ -46,7 +46,7 @@ export function MobileNavMenu({
       <nav
         id="mobile-nav"
         aria-label="Mobile"
-        className="bg-[#FCFCFB] px-5 py-3"
+        className="bg-[#FCFCFB] px-5 py-3 dark:bg-[#09090B]"
       >
         <ul className="flex flex-col gap-1">
           {links.map((link) => {
@@ -60,8 +60,8 @@ export function MobileNavMenu({
                   onClick={onClose}
                   className={`flex min-h-[44px] items-center rounded-md px-3 text-sm font-medium transition-colors motion-reduce:transition-none ${
                     isActive
-                      ? 'bg-zinc-950/[0.06] text-zinc-950'
-                      : 'text-zinc-700 hover:bg-zinc-950/[0.04] hover:text-zinc-950'
+                      ? 'bg-zinc-950/[0.06] text-zinc-950 dark:bg-white/[0.09] dark:text-zinc-50'
+                      : 'text-zinc-700 hover:bg-zinc-950/[0.04] hover:text-zinc-950 dark:text-zinc-400 dark:hover:bg-white/[0.06] dark:hover:text-zinc-50'
                   }`}
                 >
                   {link.label}
@@ -70,7 +70,7 @@ export function MobileNavMenu({
             );
           })}
           {resumeHref && (
-            <li className="mt-2 border-t border-zinc-950/[0.08] pt-2">
+            <li className="mt-2 border-t border-zinc-950/[0.08] pt-2 dark:border-white/[0.09]">
               <a
                 href={resumeHref}
                 download={isExternalResume ? undefined : resumeFileName}
@@ -79,7 +79,7 @@ export function MobileNavMenu({
                 aria-label="Download Resume PDF"
                 tabIndex={open ? 0 : -1}
                 onClick={onClose}
-                className="inline-flex min-h-[44px] w-full items-center gap-2 rounded-md px-3 text-sm font-medium text-zinc-950 transition-colors hover:bg-zinc-950/[0.04] motion-reduce:transition-none"
+                className="inline-flex min-h-[44px] w-full items-center gap-2 rounded-md px-3 text-sm font-medium text-zinc-950 transition-colors hover:bg-zinc-950/[0.04] motion-reduce:transition-none dark:text-zinc-100 dark:hover:bg-white/[0.06]"
               >
                 <ArrowDownToLine className="h-4 w-4" aria-hidden="true" />
                 <span>Resume PDF</span>

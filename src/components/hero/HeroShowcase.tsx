@@ -101,7 +101,7 @@ export function HeroShowcase({
   return (
     <aside
       aria-label="Featured projects showcase"
-      className="overflow-hidden rounded-lg bg-white ring-1 ring-zinc-950/[0.08]"
+      className="overflow-hidden rounded-lg bg-white ring-1 ring-zinc-950/[0.08] dark:bg-[#111113] dark:ring-white/[0.1]"
       onPointerEnter={(e) => {
         if (e.pointerType === 'mouse') setIsPointerPaused(true);
       }}
@@ -115,21 +115,21 @@ export function HeroShowcase({
         }
       }}
     >
-      <div className="flex items-center justify-between border-b border-zinc-950/[0.08] bg-[#FCFCFB] px-3.5 py-2">
+      <div className="flex items-center justify-between border-b border-zinc-950/[0.08] bg-[#FCFCFB] px-3.5 py-2 dark:border-white/[0.09] dark:bg-[#0D0D10]">
         <div className="flex items-center gap-2 font-mono text-[11px] tabular-nums">
           <span>
-            <span className="font-medium text-zinc-950">
+            <span className="font-medium text-zinc-950 dark:text-zinc-50">
               {String(safeIndex + 1).padStart(2, '0')}
             </span>
-            <span className="text-zinc-400">
+            <span className="text-zinc-500 dark:text-zinc-400">
               {' '}
               / {String(count).padStart(2, '0')}
             </span>
           </span>
-          <span aria-hidden="true" className="text-zinc-300">
+          <span aria-hidden="true" className="text-zinc-300 dark:text-zinc-600">
             ·
           </span>
-          <span className="uppercase tracking-[0.08em] text-zinc-500">
+          <span className="uppercase tracking-[0.08em] text-zinc-500 dark:text-zinc-400">
             Featured Build
           </span>
         </div>
@@ -140,7 +140,7 @@ export function HeroShowcase({
               type="button"
               onClick={() => goTo(safeIndex - 1)}
               aria-label="Previous featured project"
-              className="inline-flex h-7 w-7 items-center justify-center rounded-md bg-white text-zinc-600 ring-1 ring-zinc-950/[0.08] transition-[color,background-color,box-shadow] duration-150 hover:text-zinc-950 hover:ring-zinc-950/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-950"
+              className="inline-flex h-11 w-11 items-center justify-center rounded-md bg-white text-zinc-600 ring-1 ring-zinc-950/[0.08] transition-[color,background-color,box-shadow] duration-150 hover:text-zinc-950 hover:ring-zinc-950/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-950 dark:bg-[#141417] dark:text-zinc-400 dark:ring-white/[0.12] dark:hover:bg-zinc-900 dark:hover:text-zinc-50 dark:hover:ring-white/25 dark:focus-visible:outline-zinc-100 sm:h-7 sm:w-7"
             >
               <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
@@ -148,7 +148,7 @@ export function HeroShowcase({
               type="button"
               onClick={() => goTo(safeIndex + 1)}
               aria-label="Next featured project"
-              className="inline-flex h-7 w-7 items-center justify-center rounded-md bg-white text-zinc-600 ring-1 ring-zinc-950/[0.08] transition-[color,background-color,box-shadow] duration-150 hover:text-zinc-950 hover:ring-zinc-950/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-950"
+              className="inline-flex h-11 w-11 items-center justify-center rounded-md bg-white text-zinc-600 ring-1 ring-zinc-950/[0.08] transition-[color,background-color,box-shadow] duration-150 hover:text-zinc-950 hover:ring-zinc-950/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-950 dark:bg-[#141417] dark:text-zinc-400 dark:ring-white/[0.12] dark:hover:bg-zinc-900 dark:hover:text-zinc-50 dark:hover:ring-white/25 dark:focus-visible:outline-zinc-100 sm:h-7 sm:w-7"
             >
               <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
@@ -160,9 +160,9 @@ export function HeroShowcase({
         type="button"
         onClick={handleOpenActive}
         aria-label={`Open ${shortTitle} case study`}
-        className="group block w-full text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-zinc-950"
+        className="group block w-full text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-zinc-950 dark:focus-visible:outline-zinc-100"
       >
-        <div className="relative aspect-[16/10] w-full overflow-hidden border-b border-zinc-950/[0.08] bg-zinc-50">
+        <div className="relative aspect-[16/10] w-full overflow-hidden border-b border-zinc-950/[0.08] bg-zinc-50 dark:border-white/[0.09] dark:bg-zinc-900">
           {projects.map((project, idx) => {
             const isActive = idx === safeIndex;
             const shouldEagerLoad =
@@ -203,24 +203,24 @@ export function HeroShowcase({
           })}
         </div>
 
-        <div className="bg-white px-3.5 pt-3 pb-2.5">
+        <div className="bg-white px-3.5 pt-3 pb-2.5 dark:bg-[#111113]">
           <div className="flex items-center justify-between gap-3">
-            <span className="truncate text-sm font-medium tracking-[-0.015em] text-zinc-950">
+            <span className="truncate text-sm font-medium tracking-[-0.015em] text-zinc-950 dark:text-zinc-50">
               {shortTitle}
             </span>
-            <span className="flex shrink-0 items-center gap-1.5 font-mono text-[11px] tabular-nums text-zinc-500">
+            <span className="flex shrink-0 items-center gap-1.5 font-mono text-[11px] tabular-nums text-zinc-500 dark:text-zinc-400">
               <span>{activeProject.category}</span>
-              <span aria-hidden="true" className="text-zinc-300">
+              <span aria-hidden="true" className="text-zinc-300 dark:text-zinc-600">
                 ·
               </span>
               <span>{activeProject.year}</span>
               <ArrowUpRight
-                className="ml-0.5 h-3.5 w-3.5 text-zinc-400 transition-[color,transform] duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-zinc-950 motion-reduce:transition-none motion-reduce:transform-none"
+                className="ml-0.5 h-3.5 w-3.5 text-zinc-500 transition-[color,transform] duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-zinc-950 motion-reduce:transition-none motion-reduce:transform-none dark:text-zinc-400 dark:group-hover:text-zinc-50"
                 aria-hidden="true"
               />
             </span>
           </div>
-          <p className="mt-0.5 truncate text-xs leading-relaxed text-zinc-500">
+          <p className="mt-0.5 truncate text-xs leading-relaxed text-zinc-500 dark:text-zinc-400">
             {subtitle || activeProject.summary}
           </p>
         </div>
@@ -228,7 +228,7 @@ export function HeroShowcase({
 
       {count > 1 && (
         <div
-          className="grid gap-1.5 border-t border-zinc-950/[0.06] bg-white px-3.5 py-2"
+          className="grid gap-1.5 border-t border-zinc-950/[0.06] bg-white px-3.5 py-0 dark:border-white/[0.08] dark:bg-[#111113] sm:py-2"
           style={{ gridTemplateColumns: `repeat(${count}, minmax(0, 1fr))` }}
         >
           {projects.map((project, idx) => {
@@ -242,9 +242,9 @@ export function HeroShowcase({
                 onClick={() => goTo(idx)}
                 aria-label={`Show ${itemTitle}`}
                 aria-pressed={isActive}
-                className="group/bar flex h-5 items-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-950"
+                className="group/bar flex min-h-[44px] items-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-950 dark:focus-visible:outline-zinc-100 sm:h-5 sm:min-h-0"
               >
-                <span className="relative h-[2px] w-full overflow-hidden rounded-[1px] bg-zinc-950/[0.1] transition-colors group-hover/bar:bg-zinc-950/25">
+                <span className="relative h-[2px] w-full overflow-hidden rounded-[1px] bg-zinc-950/[0.1] transition-colors group-hover/bar:bg-zinc-950/25 dark:bg-white/[0.14] dark:group-hover/bar:bg-white/30">
                   {isActive && (
                     <span
                       key={`${safeIndex}-${cycleNonce}`}
@@ -255,8 +255,8 @@ export function HeroShowcase({
                       }}
                       className={
                         prefersReducedMotion
-                          ? 'block h-full w-full bg-zinc-950'
-                          : 'hero-showcase-bar block h-full w-full bg-zinc-950'
+                          ? 'block h-full w-full bg-zinc-950 dark:bg-zinc-100'
+                          : 'hero-showcase-bar block h-full w-full bg-zinc-950 dark:bg-zinc-100'
                       }
                       style={
                         prefersReducedMotion

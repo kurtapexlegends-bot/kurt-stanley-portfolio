@@ -35,16 +35,16 @@ export function SkillsSection({
   if (bands.length === 0) return null;
 
   return (
-    <div className="mt-10 border-t border-zinc-950/[0.08] pt-8 sm:mt-12 sm:pt-10">
+    <div className="mt-10 border-t border-zinc-950/[0.08] pt-8 dark:border-white/[0.09] sm:mt-12 sm:pt-10">
       <h3
         id="skills-heading"
-        className="pb-4 font-mono text-[11px] uppercase tracking-[0.08em] text-zinc-500 sm:pb-5"
+        className="pb-4 font-mono text-[11px] uppercase tracking-[0.08em] text-zinc-500 dark:text-zinc-400 sm:pb-5"
       >
         Skills
       </h3>
 
       <div
-        className={`reveal divide-y divide-zinc-950/[0.08] border-y border-zinc-950/[0.08] ${
+        className={`reveal divide-y divide-zinc-950/[0.08] border-y border-zinc-950/[0.08] dark:divide-white/[0.09] dark:border-white/[0.09] ${
           isVisible ? 'reveal-visible' : ''
         }`}
       >
@@ -84,18 +84,18 @@ export function SkillsSection({
                               tabIndex={isDuplicate ? -1 : undefined}
                               onClick={() => onAskSkill(skill)}
                               aria-label={`Ask assistant about ${skill}`}
-                              className="skills-marquee-item inline-flex min-h-[40px] shrink-0 items-center whitespace-nowrap text-xl font-medium tracking-[-0.025em] text-zinc-950 transition-colors duration-200 active:opacity-60 sm:text-[28px] sm:leading-tight"
+                              className="skills-marquee-item inline-flex min-h-[44px] shrink-0 items-center whitespace-nowrap text-xl font-medium tracking-[-0.025em] text-zinc-950 transition-colors duration-200 active:opacity-60 dark:text-zinc-100 sm:min-h-[40px] sm:text-[28px] sm:leading-tight"
                             >
                               {skill}
                             </button>
                           ) : (
-                            <span className="skills-marquee-item inline-flex min-h-[40px] shrink-0 items-center whitespace-nowrap text-xl font-medium tracking-[-0.025em] text-zinc-950 transition-colors duration-200 sm:text-[28px] sm:leading-tight">
+                            <span className="skills-marquee-item inline-flex min-h-[44px] shrink-0 items-center whitespace-nowrap text-xl font-medium tracking-[-0.025em] text-zinc-950 transition-colors duration-200 dark:text-zinc-100 sm:min-h-[40px] sm:text-[28px] sm:leading-tight">
                               {skill}
                             </span>
                           )}
                           <span
                             aria-hidden="true"
-                            className="mx-4 select-none font-mono text-sm font-light text-zinc-300 sm:mx-6 sm:text-base"
+                            className="mx-4 select-none font-mono text-sm font-light text-zinc-300 dark:text-zinc-700 sm:mx-6 sm:text-base"
                           >
                             /
                           </span>

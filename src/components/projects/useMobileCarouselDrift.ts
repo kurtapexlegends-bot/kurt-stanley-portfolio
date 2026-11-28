@@ -1,11 +1,6 @@
 import {
-  useCallback,
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-  type FocusEvent,
-  type PointerEvent,
+  useCallback, useEffect, useLayoutEffect, useRef, useState,
+  type FocusEvent, type PointerEvent,
 } from 'react';
 
 const TARGET_SPEED_PX_PER_MS = 0.058;
@@ -25,15 +20,15 @@ export function useMobileCarouselDrift(projectCount: number, resetKey: string) {
   const driftRafRef = useRef(0);
   const scrollSyncRafRef = useRef(0);
   const resumeTimerRef = useRef<number | undefined>(undefined);
+  const smoothSettleTimerRef = useRef<number | undefined>(undefined);
+  const smoothTargetRef = useRef<{ left: number; expiresAt: number } | null>(null);
   const scrollPosRef = useRef(0);
   const lastProgrammaticLeftRef = useRef(0);
   const directionRef = useRef<1 | -1>(1);
   const velocityRef = useRef(0);
   const edgePauseUntilRef = useRef(0);
   const isDriftingRef = useRef(false);
-  const isInViewRef = useRef(
-    typeof IntersectionObserver === 'undefined' ? true : false
-  );
+  const isInViewRef = useRef(typeof IntersectionObserver === 'undefined');
   const isHoldingRef = useRef(false);
   const isHoveredRef = useRef(false);
   const isFocusedRef = useRef(false);
@@ -44,7 +39,10 @@ export function useMobileCarouselDrift(projectCount: number, resetKey: string) {
 
   const [activeIndex, setActiveIndex] = useState(0);
   const canAutoScroll = projectCount > 1;
-  cardRefs.current.length = projectCount;
+
+  useLayoutEffect(() => {
+    cardRefs.current.length = projectCount;
+  }, [projectCount]);
 
   const setCardRef = useCallback((index: number, el: HTMLElement | null) => {
     cardRefs.current[index] = el;
@@ -99,6 +97,14 @@ export function useMobileCarouselDrift(projectCount: number, resetKey: string) {
     }
     return !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   }, [canAutoScroll]);
+
+  const clearSmoothTarget = useCallback(() => {
+    smoothTargetRef.current = null;
+    if (smoothSettleTimerRef.current !== undefined) {
+      window.clearTimeout(smoothSettleTimerRef.current);
+      smoothSettleTimerRef.current = undefined;
+    }
+  }, []);
 
   const pauseAutoDrift = useCallback(() => {
     isDriftingRef.current = false;
@@ -223,19 +229,16 @@ export function useMobileCarouselDrift(projectCount: number, resetKey: string) {
   }, [measureLayout, projectCount, resetKey]);
 
   useEffect(() => {
+    clearSmoothTarget();
     setActiveIndex(0);
     scrollPosRef.current = 0;
     lastProgrammaticLeftRef.current = 0;
     directionRef.current = 1;
-    if (trackRef.current) {
-      trackRef.current.scrollLeft = 0;
-    }
+    if (trackRef.current) trackRef.current.scrollLeft = 0;
     measureLayout();
     pauseAutoDrift();
-    if (isInViewRef.current) {
-      startDriftLoop();
-    }
-  }, [resetKey, projectCount, measureLayout, pauseAutoDrift, startDriftLoop]);
+    if (isInViewRef.current) startDriftLoop();
+  }, [resetKey, projectCount, clearSmoothTarget, measureLayout, pauseAutoDrift, startDriftLoop]);
 
   useEffect(() => {
     const track = trackRef.current;
@@ -303,23 +306,41 @@ export function useMobileCarouselDrift(projectCount: number, resetKey: string) {
 
   useEffect(() => {
     return () => {
+      clearSmoothTarget();
       pauseAutoDrift();
       if (scrollSyncRafRef.current !== 0) {
         window.cancelAnimationFrame(scrollSyncRafRef.current);
         scrollSyncRafRef.current = 0;
       }
     };
-  }, [pauseAutoDrift]);
+  }, [clearSmoothTarget, pauseAutoDrift]);
+
+  const settleSmoothTarget = useCallback(() => {
+    clearSmoothTarget();
+    if (trackRef.current) {
+      scrollPosRef.current = trackRef.current.scrollLeft;
+    }
+    if (!isHoldingRef.current && !isHoveredRef.current && !isFocusedRef.current) {
+      scheduleAutoDriftResume();
+    }
+  }, [clearSmoothTarget, scheduleAutoDriftResume]);
 
   const handleScroll = useCallback(() => {
     const track = trackRef.current;
     if (!track) return;
 
+    const smoothTarget = smoothTargetRef.current;
+    if (smoothTarget) {
+      const arrived = Math.abs(track.scrollLeft - smoothTarget.left) <= 2;
+      if (arrived || Date.now() >= smoothTarget.expiresAt) {
+        settleSmoothTarget();
+      }
+      return;
+    }
+
     if (isDriftingRef.current) {
       const tolerance = Math.max(4, Math.abs(velocityRef.current) * 60 + 2);
-      if (Math.abs(track.scrollLeft - lastProgrammaticLeftRef.current) <= tolerance) {
-        return;
-      }
+      if (Math.abs(track.scrollLeft - lastProgrammaticLeftRef.current) <= tolerance) return;
       pauseAutoDrift();
     }
 
@@ -333,23 +354,21 @@ export function useMobileCarouselDrift(projectCount: number, resetKey: string) {
       scrollSyncRafRef.current = 0;
       const activeTrack = trackRef.current;
       if (!activeTrack) return;
-
       const currentLeft = activeTrack.scrollLeft;
       scrollPosRef.current = currentLeft;
       const closestIdx = findClosestIndex(currentLeft);
       setActiveIndex((prev) => (prev === closestIdx ? prev : closestIdx));
     });
-  }, [findClosestIndex, pauseAutoDrift, scheduleAutoDriftResume]);
+  }, [findClosestIndex, pauseAutoDrift, scheduleAutoDriftResume, settleSmoothTarget]);
 
   const scrollToIndex = useCallback(
     (index: number) => {
       const wrapped =
-        projectCount > 0
-          ? ((index % projectCount) + projectCount) % projectCount
-          : 0;
+        projectCount > 0 ? ((index % projectCount) + projectCount) % projectCount : 0;
       const track = trackRef.current;
       if (!track) return;
 
+      clearSmoothTarget();
       pauseAutoDrift();
       measureLayout();
       const target = layoutRef.current.cardTargets[wrapped] ?? 0;
@@ -358,19 +377,20 @@ export function useMobileCarouselDrift(projectCount: number, resetKey: string) {
         window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
       scrollPosRef.current = target;
-      if (target >= layoutRef.current.maxScroll - 1) {
-        directionRef.current = -1;
-      } else if (target <= 1) {
-        directionRef.current = 1;
-      }
+      if (target >= layoutRef.current.maxScroll - 1) directionRef.current = -1;
+      else if (target <= 1) directionRef.current = 1;
       setActiveIndex(wrapped);
-      track.scrollTo({
-        left: target,
-        behavior: prefersReduced ? 'auto' : 'smooth',
-      });
-      scheduleAutoDriftResume();
+
+      const needsSmoothWait = !prefersReduced && Math.abs(track.scrollLeft - target) > 2;
+      if (needsSmoothWait) {
+        smoothTargetRef.current = { left: target, expiresAt: Date.now() + 700 };
+        smoothSettleTimerRef.current = window.setTimeout(settleSmoothTarget, 720);
+      }
+
+      track.scrollTo({ left: target, behavior: prefersReduced ? 'auto' : 'smooth' });
+      if (!needsSmoothWait) scheduleAutoDriftResume();
     },
-    [measureLayout, pauseAutoDrift, projectCount, scheduleAutoDriftResume]
+    [clearSmoothTarget, measureLayout, pauseAutoDrift, projectCount, scheduleAutoDriftResume, settleSmoothTarget]
   );
 
   const handleWrapperPointerEnter = useCallback(
@@ -418,8 +438,9 @@ export function useMobileCarouselDrift(projectCount: number, resetKey: string) {
 
   const handleHoldStart = useCallback(() => {
     isHoldingRef.current = true;
+    clearSmoothTarget();
     pauseAutoDrift();
-  }, [pauseAutoDrift]);
+  }, [clearSmoothTarget, pauseAutoDrift]);
 
   const handleHoldEnd = useCallback(() => {
     isHoldingRef.current = false;
@@ -427,9 +448,10 @@ export function useMobileCarouselDrift(projectCount: number, resetKey: string) {
   }, [scheduleAutoDriftResume]);
 
   const handleWheel = useCallback(() => {
+    clearSmoothTarget();
     pauseAutoDrift();
     scheduleAutoDriftResume();
-  }, [pauseAutoDrift, scheduleAutoDriftResume]);
+  }, [clearSmoothTarget, pauseAutoDrift, scheduleAutoDriftResume]);
 
   return {
     trackRef,

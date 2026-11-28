@@ -65,9 +65,9 @@ export function ProjectHoverPreview({
       aria-hidden="true"
       className="pointer-events-none fixed top-0 left-0 z-30 w-80"
     >
-      <div className="floating-preview-enter rounded-lg bg-white p-2.5 shadow-[0_20px_50px_rgba(9,9,11,0.14)] ring-1 ring-zinc-950/[0.08]">
+      <div className="floating-preview-enter rounded-lg bg-white p-2.5 shadow-[0_20px_50px_rgba(9,9,11,0.14)] ring-1 ring-zinc-950/[0.08] dark:bg-[#141417] dark:shadow-[0_20px_50px_rgba(0,0,0,0.65)] dark:ring-white/[0.12]">
         {showPreviewImage ? (
-          <div className="aspect-[16/10] w-full overflow-hidden rounded-md bg-zinc-50 ring-1 ring-zinc-950/[0.06]">
+          <div className="aspect-[16/10] w-full overflow-hidden rounded-md bg-zinc-50 ring-1 ring-zinc-950/[0.06] dark:bg-zinc-900 dark:ring-white/[0.08]">
             <img
               src={previewImageSrc}
               alt=""
@@ -80,8 +80,8 @@ export function ProjectHoverPreview({
           <ProjectSchematicPreview previewType={project.previewType} />
         )}
 
-        <div className="mt-2.5 flex items-center justify-between gap-2 px-1 font-mono text-[11px] text-zinc-500">
-          <span className="truncate text-zinc-900">{project.role}</span>
+        <div className="mt-2.5 flex items-center justify-between gap-2 px-1 font-mono text-[11px] text-zinc-500 dark:text-zinc-400">
+          <span className="truncate text-zinc-900 dark:text-zinc-100">{project.role}</span>
           <span className="shrink-0 tabular-nums">{project.timeline}</span>
         </div>
       </div>
