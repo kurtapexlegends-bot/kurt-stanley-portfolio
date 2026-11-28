@@ -383,7 +383,7 @@ export default function App() {
       />
 
       <main id="main-content" inert={mobileMenuOpen}>
-        <MemoHero onSelectProject={handleSelectProject} />
+        <MemoHero />
         <MemoProjectsSection onSelectProject={handleSelectProject} />
         <MemoServicesSection onInquireService={handleInquireService} />
         <MemoExperienceSection onAskSkill={handleAskSkill} />
