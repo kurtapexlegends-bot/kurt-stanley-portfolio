@@ -90,7 +90,9 @@ export function ProjectHoverPreview({
                   <img
                     src={previewImageSrc}
                     alt=""
+                    loading={isActive ? 'eager' : 'lazy'}
                     decoding="async"
+                    fetchPriority={isActive ? undefined : 'low'}
                     onError={() => onImageError(item.id)}
                     className="h-full w-full object-cover object-top"
                   />

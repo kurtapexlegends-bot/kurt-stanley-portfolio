@@ -25,6 +25,12 @@ export interface PortfolioChatbotProps {
   triggerRef?: RefObject<HTMLButtonElement | null>;
 }
 
+const MAX_CHAT_MESSAGES = 60;
+
+function trimChatHistory(next: ChatMessage[]): ChatMessage[] {
+  return next.length > MAX_CHAT_MESSAGES ? next.slice(-MAX_CHAT_MESSAGES) : next;
+}
+
 function clearTimer(ref: { current: number | undefined }) {
   window.clearTimeout(ref.current);
   ref.current = undefined;
@@ -161,13 +167,15 @@ function PortfolioChatbotImpl({
         if (gen !== replyGenRef.current) return;
         setIsTyping(false);
         announce(reply.text);
-        setMessages((prev) => [
-          ...prev,
-          { id: `assistant-${Date.now()}-${gen}`, role: 'assistant', text: reply.text, actions: reply.actions },
-        ]);
+        setMessages((prev) =>
+          trimChatHistory([
+            ...prev,
+            { id: `assistant-${Date.now()}-${gen}`, role: 'assistant', text: reply.text, actions: reply.actions },
+          ])
+        );
       };
 
-      setMessages((prev) => [...prev, userMessage]);
+      setMessages((prev) => trimChatHistory([...prev, userMessage]));
       if (prefersReducedMotion()) {
         appendAssistantReply();
         return;

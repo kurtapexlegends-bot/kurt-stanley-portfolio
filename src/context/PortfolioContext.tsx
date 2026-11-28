@@ -93,7 +93,7 @@ async function trySaveToDevDisk(nextData: PortfolioData): Promise<DiskSaveRespon
 
 export function PortfolioProvider({ children }: { children: ReactNode }) {
   const [data, setData] = useState<PortfolioData>(() =>
-    import.meta.env.DEV ? loadPortfolioData() : structuredClone(defaultPortfolio)
+    import.meta.env.DEV ? loadPortfolioData() : defaultPortfolio
   );
   const [lastSavedMode, setLastSavedMode] = useState<SavedStorageMode | null>(null);
   const [hasLocalOverrides, setHasLocalOverrides] = useState<boolean>(() => {

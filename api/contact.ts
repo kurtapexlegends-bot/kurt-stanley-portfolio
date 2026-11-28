@@ -1,13 +1,74 @@
 const MAX_BODY_BYTES = 16 * 1024;
+const RATE_LIMIT_WINDOW_MS = 10 * 60 * 1000;
+const RATE_LIMIT_MAX_REQUESTS = 5;
+const MAX_RATE_LIMIT_KEYS = 500;
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const CONTROL_CHARS_INLINE_REGEX = /[\u0000-\u001f\u007f]/g;
 const CONTROL_CHARS_MULTILINE_REGEX = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g;
+const RATE_LIMIT_BUCKETS = new Map<string, number[]>();
 
 interface InquiryBody {
   name?: unknown;
   email?: unknown;
   inquiryType?: unknown;
   message?: unknown;
+  website?: unknown;
+}
+
+function jsonResponse(
+  payload: unknown,
+  status: number,
+  extraHeaders?: Record<string, string>
+): Response {
+  return Response.json(payload, {
+    status,
+    headers: {
+      'Cache-Control': 'no-store',
+      'X-Content-Type-Options': 'nosniff',
+      Vary: 'Sec-Fetch-Dest, Sec-Fetch-Mode, Sec-Fetch-Site',
+      ...extraHeaders,
+    },
+  });
+}
+
+function getClientIp(request: Request): string {
+  const forwarded = request.headers.get('x-forwarded-for');
+  if (forwarded) {
+    const first = forwarded.split(',')[0].trim();
+    if (first) return first.slice(0, 64);
+  }
+  const realIp = request.headers.get('x-real-ip')?.trim();
+  return realIp ? realIp.slice(0, 64) : 'unknown';
+}
+
+function checkRateLimit(clientKey: string): { allowed: true } | { allowed: false; retryAfterSeconds: number } {
+  const now = Date.now();
+  const windowStart = now - RATE_LIMIT_WINDOW_MS;
+
+  if (RATE_LIMIT_BUCKETS.size >= MAX_RATE_LIMIT_KEYS && !RATE_LIMIT_BUCKETS.has(clientKey)) {
+    for (const [key, timestamps] of RATE_LIMIT_BUCKETS) {
+      if (timestamps.length === 0 || timestamps[timestamps.length - 1] <= windowStart) {
+        RATE_LIMIT_BUCKETS.delete(key);
+      }
+    }
+    if (RATE_LIMIT_BUCKETS.size >= MAX_RATE_LIMIT_KEYS) {
+      const oldestKey = RATE_LIMIT_BUCKETS.keys().next().value;
+      if (oldestKey !== undefined) {
+        RATE_LIMIT_BUCKETS.delete(oldestKey);
+      }
+    }
+  }
+
+  const recent = (RATE_LIMIT_BUCKETS.get(clientKey) ?? []).filter((ts) => ts > windowStart);
+  if (recent.length >= RATE_LIMIT_MAX_REQUESTS) {
+    RATE_LIMIT_BUCKETS.set(clientKey, recent);
+    const retryAfterSeconds = Math.max(1, Math.ceil((recent[0] + RATE_LIMIT_WINDOW_MS - now) / 1000));
+    return { allowed: false, retryAfterSeconds };
+  }
+
+  recent.push(now);
+  RATE_LIMIT_BUCKETS.set(clientKey, recent);
+  return { allowed: true };
 }
 
 function cleanSingleLine(value: unknown): string {
@@ -24,12 +85,14 @@ function cleanMultiline(value: unknown): string {
 
 function isSameOriginRequest(request: Request): boolean {
   const secFetchSite = request.headers.get('sec-fetch-site')?.trim().toLowerCase();
-  if (secFetchSite === 'cross-site') {
+  if (secFetchSite && secFetchSite !== 'same-origin' && secFetchSite !== 'none') {
     return false;
   }
 
   const origin = request.headers.get('origin')?.trim();
-  if (!origin) return true;
+  if (!origin) {
+    return secFetchSite === 'same-origin';
+  }
 
   const rawHost =
     request.headers.get('x-forwarded-host') ?? request.headers.get('host') ?? '';
@@ -126,51 +189,62 @@ async function readRequestBodyWithLimit(request: Request): Promise<
 /** Handles contact form POST submissions and persists inquiries into Supabase. */
 async function handlePost(request: Request): Promise<Response> {
   if (!isSameOriginRequest(request)) {
-    return Response.json(
+    return jsonResponse(
       { ok: false, error: 'Cross-origin requests are not allowed.' },
-      { status: 403 }
+      403
+    );
+  }
+
+  const rate = checkRateLimit(getClientIp(request));
+  if (!rate.allowed) {
+    return jsonResponse(
+      { ok: false, error: `Too many inquiries. Please try again in ${rate.retryAfterSeconds}s.` },
+      429,
+      { 'Retry-After': String(rate.retryAfterSeconds) }
     );
   }
 
   const contentType = request.headers.get('content-type')?.toLowerCase() ?? '';
   if (!contentType.includes('application/json')) {
-    return Response.json(
+    return jsonResponse(
       { ok: false, error: 'Content-Type must be application/json.' },
-      { status: 415 }
+      415
     );
   }
 
   const bodyResult = await readRequestBodyWithLimit(request);
   if (!bodyResult.ok) {
-    return Response.json(
-      { ok: false, error: bodyResult.error },
-      { status: bodyResult.status }
-    );
+    return jsonResponse({ ok: false, error: bodyResult.error }, bodyResult.status);
   }
 
   let parsedBody: unknown;
   try {
     parsedBody = JSON.parse(bodyResult.text);
   } catch {
-    return Response.json({ ok: false, error: 'Invalid JSON payload.' }, { status: 400 });
+    return jsonResponse({ ok: false, error: 'Invalid JSON payload.' }, 400);
   }
 
   if (!parsedBody || typeof parsedBody !== 'object' || Array.isArray(parsedBody)) {
-    return Response.json({ ok: false, error: 'Invalid request object.' }, { status: 400 });
+    return jsonResponse({ ok: false, error: 'Invalid request object.' }, 400);
   }
 
-  const validation = validateInquiryPayload(parsedBody as InquiryBody);
+  const bodyObj = parsedBody as InquiryBody;
+  if (typeof bodyObj.website === 'string' && bodyObj.website.trim().length > 0) {
+    return jsonResponse({ ok: true }, 201);
+  }
+
+  const validation = validateInquiryPayload(bodyObj);
   if (!validation.ok) {
-    return Response.json({ ok: false, error: validation.error }, { status: 400 });
+    return jsonResponse({ ok: false, error: validation.error }, 400);
   }
 
   const supabaseUrl = process.env.SUPABASE_URL?.trim();
   const supabaseKey = process.env.SUPABASE_PUBLISHABLE_KEY?.trim();
   if (!supabaseUrl || !supabaseKey) {
     console.error('Contact handler missing SUPABASE_URL or SUPABASE_PUBLISHABLE_KEY');
-    return Response.json(
+    return jsonResponse(
       { ok: false, error: 'Contact service is not configured.' },
-      { status: 500 }
+      500
     );
   }
 
@@ -201,18 +275,18 @@ async function handlePost(request: Request): Promise<Response> {
     if (!upstream.ok) {
       const details = await upstream.text().catch(() => '');
       console.error(`Supabase contact insert failed (${upstream.status}): ${details}`);
-      return Response.json(
+      return jsonResponse(
         { ok: false, error: 'Unable to store inquiry right now.' },
-        { status: 502 }
+        502
       );
     }
 
-    return Response.json({ ok: true }, { status: 201 });
+    return jsonResponse({ ok: true }, 201);
   } catch (err) {
     console.error('Supabase contact request error:', err);
-    return Response.json(
+    return jsonResponse(
       { ok: false, error: 'Unable to store inquiry right now.' },
-      { status: 502 }
+      502
     );
   }
 }
@@ -220,9 +294,10 @@ async function handlePost(request: Request): Promise<Response> {
 export default {
   async fetch(request: Request): Promise<Response> {
     if (request.method.toUpperCase() !== 'POST') {
-      return Response.json(
+      return jsonResponse(
         { ok: false, error: 'Method not allowed.' },
-        { status: 405, headers: { Allow: 'POST' } }
+        405,
+        { Allow: 'POST' }
       );
     }
     return handlePost(request);
