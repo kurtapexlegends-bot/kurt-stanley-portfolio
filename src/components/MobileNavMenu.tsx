@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { ArrowDownToLine } from 'lucide-react';
+import { ArrowDownToLine, FileText } from 'lucide-react';
 import { isExternalHttpUrl } from '../utils/url';
 
 export interface NavLinkItem {
@@ -13,6 +13,7 @@ export interface MobileNavMenuProps {
   activeSection: string;
   resumeHref: string;
   resumeFileName?: string;
+  onOpenResume?: () => void;
   onClose: () => void;
 }
 
@@ -22,6 +23,7 @@ export function MobileNavMenu({
   activeSection,
   resumeHref,
   resumeFileName,
+  onOpenResume,
   onClose,
 }: MobileNavMenuProps) {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -71,19 +73,35 @@ export function MobileNavMenu({
           })}
           {resumeHref && (
             <li className="mt-2 border-t border-zinc-950/[0.08] pt-2 dark:border-white/[0.09]">
-              <a
-                href={resumeHref}
-                download={isExternalResume ? undefined : resumeFileName}
-                target={isExternalResume ? '_blank' : undefined}
-                rel={isExternalResume ? 'noopener noreferrer' : undefined}
-                aria-label="Download Resume PDF"
-                tabIndex={open ? 0 : -1}
-                onClick={onClose}
-                className="inline-flex min-h-[44px] w-full items-center gap-2 rounded-md px-3 text-sm font-medium text-zinc-950 transition-colors hover:bg-zinc-950/[0.04] motion-reduce:transition-none dark:text-zinc-100 dark:hover:bg-white/[0.06]"
-              >
-                <ArrowDownToLine className="h-4 w-4" aria-hidden="true" />
-                <span>Resume PDF</span>
-              </a>
+              {!isExternalResume && onOpenResume ? (
+                <button
+                  type="button"
+                  aria-label="Preview or download Resume PDF"
+                  tabIndex={open ? 0 : -1}
+                  onClick={() => {
+                    onClose();
+                    onOpenResume();
+                  }}
+                  className="inline-flex min-h-[44px] w-full items-center gap-2 rounded-md px-3 text-left text-sm font-medium text-zinc-950 transition-colors hover:bg-zinc-950/[0.04] motion-reduce:transition-none dark:text-zinc-100 dark:hover:bg-white/[0.06]"
+                >
+                  <FileText className="h-4 w-4" aria-hidden="true" />
+                  <span>Resume PDF</span>
+                </button>
+              ) : (
+                <a
+                  href={resumeHref}
+                  download={isExternalResume ? undefined : resumeFileName}
+                  target={isExternalResume ? '_blank' : undefined}
+                  rel={isExternalResume ? 'noopener noreferrer' : undefined}
+                  aria-label="Download Resume PDF"
+                  tabIndex={open ? 0 : -1}
+                  onClick={onClose}
+                  className="inline-flex min-h-[44px] w-full items-center gap-2 rounded-md px-3 text-sm font-medium text-zinc-950 transition-colors hover:bg-zinc-950/[0.04] motion-reduce:transition-none dark:text-zinc-100 dark:hover:bg-white/[0.06]"
+                >
+                  <ArrowDownToLine className="h-4 w-4" aria-hidden="true" />
+                  <span>Resume PDF</span>
+                </a>
+              )}
             </li>
           )}
         </ul>
