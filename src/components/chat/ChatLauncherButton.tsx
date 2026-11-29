@@ -1,4 +1,4 @@
-import { useEffect, useState, type RefObject } from 'react';
+import { type RefObject } from 'react';
 import { MessageSquare, X } from 'lucide-react';
 
 export interface ChatLauncherButtonProps {
@@ -20,23 +20,7 @@ export function ChatLauncherButton({
   buttonRef,
   inert = false,
 }: ChatLauncherButtonProps) {
-  const [mobileScrolled, setMobileScrolled] = useState(() =>
-    typeof window !== 'undefined' ? window.scrollY > 80 : false
-  );
-
-  useEffect(() => {
-    const syncVisibility = () => {
-      const next = window.scrollY > 80;
-      setMobileScrolled((prev) => (prev === next ? prev : next));
-    };
-
-    syncVisibility();
-    window.addEventListener('scroll', syncVisibility, { passive: true });
-    return () => window.removeEventListener('scroll', syncVisibility);
-  }, []);
-
-  const mobileVisibilityClass =
-    !open && mobileScrolled ? 'inline-flex' : 'hidden sm:inline-flex';
+  const mobileVisibilityClass = !open ? 'inline-flex' : 'hidden sm:inline-flex';
 
   return (
     <button

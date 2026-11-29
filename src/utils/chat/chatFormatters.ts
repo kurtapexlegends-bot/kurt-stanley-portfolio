@@ -24,7 +24,7 @@ const PRICING_SUMMARY_TEXT =
 function buildContactActions(data: PortfolioData): ChatAction[] {
   const actions: ChatAction[] = [];
   if (safeHref(data.profile.resumeUrl, { httpsOrRootOnly: true })) {
-    actions.push({ type: 'resume', label: 'Download Resume' });
+    actions.push({ type: 'resume', label: 'Preview Resume' });
   }
   actions.push(
     { type: 'copy-email', label: 'Copy Email' },
@@ -166,7 +166,7 @@ export function formatTechStackReply(data: PortfolioData): ChatResponse {
 
   const actions: ChatAction[] = [];
   if (safeHref(data.profile.resumeUrl, { httpsOrRootOnly: true })) {
-    actions.push({ type: 'resume', label: 'Download Resume' });
+    actions.push({ type: 'resume', label: 'Preview Resume' });
   }
   actions.push({
     type: 'scroll',
@@ -277,7 +277,7 @@ export function formatExperienceReply(
   );
   const actions: ChatAction[] = resumeAvailable
     ? [
-        { type: 'resume', label: 'Download Resume' },
+        { type: 'resume', label: 'Preview Resume' },
         { type: 'scroll', sectionId: 'experience', label: 'Go to Experience' },
       ]
     : [
@@ -352,5 +352,34 @@ export function formatContactReply(data: PortfolioData): ChatResponse {
     text: `${profile.availabilityLabel}. ${contact.subtext}\n\n${linkLines.join('\n')}`,
     actions,
     nextContext: { lastTopic: 'contact' },
+  };
+}
+
+export function formatResumeReply(data: PortfolioData): ChatResponse {
+  const { profile, projects } = data;
+  const topProject = projects[0];
+  const summaryLines = [
+    `${profile.name} — ${profile.role} based in ${profile.location} (${profile.timezone}).`,
+    `${profile.availabilityLabel}. Core stack: ${profile.focusSummary}.`,
+  ];
+  if (topProject) {
+    summaryLines.push(
+      `Featured build: ${shortProjectTitle(topProject.title)} — ${topProject.outcome}.`
+    );
+  }
+
+  const actions: ChatAction[] = [];
+  if (safeHref(profile.resumeUrl, { httpsOrRootOnly: true })) {
+    actions.push({ type: 'resume', label: 'Preview Resume' });
+  }
+  actions.push(
+    { type: 'copy-email', label: 'Copy Email' },
+    { type: 'scroll', sectionId: 'experience', label: 'View Experience' }
+  );
+
+  return {
+    text: summaryLines.join('\n\n'),
+    actions,
+    nextContext: { lastTopic: 'experience' },
   };
 }

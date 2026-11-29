@@ -21,6 +21,7 @@ export interface PortfolioChatbotProps {
   externalPrompt?: { text: string; nonce: number } | null;
   onSelectProject: (project: ProjectItem) => void;
   onInquireService: (serviceTitle: string) => void;
+  onOpenResume?: () => void;
   offsetBottom?: boolean;
   triggerRef?: RefObject<HTMLButtonElement | null>;
 }
@@ -99,6 +100,7 @@ function PortfolioChatbotImpl({
   externalPrompt,
   onSelectProject,
   onInquireService,
+  onOpenResume,
   offsetBottom = false,
   triggerRef,
 }: PortfolioChatbotProps) {
@@ -233,7 +235,8 @@ function PortfolioChatbotImpl({
       if (
         panelRef.current?.contains(target) ||
         triggerRef?.current?.contains(target) ||
-        element?.closest('[data-chat-trigger]')
+        element?.closest('[data-chat-trigger]') ||
+        element?.closest('dialog')
       ) {
         return;
       }
@@ -293,7 +296,13 @@ function PortfolioChatbotImpl({
       switch (action.type) {
         case 'project': {
           const project = data.projects.find((p) => p.id === action.projectId);
-          if (project) onSelectProject(project);
+          if (project) {
+            if (window.innerWidth < 640) {
+              skipFocusRestoreRef.current = true;
+              onOpenChange(false);
+            }
+            onSelectProject(project);
+          }
           break;
         }
         case 'inquire': {
@@ -328,6 +337,17 @@ function PortfolioChatbotImpl({
           break;
         }
         case 'resume': {
+          const resumeHref = safeHref(data.profile.resumeUrl, {
+            httpsOrRootOnly: true,
+          });
+          if (resumeHref && !isExternalHttpUrl(resumeHref) && onOpenResume) {
+            if (window.innerWidth < 640) {
+              skipFocusRestoreRef.current = true;
+              onOpenChange(false);
+            }
+            onOpenResume();
+            break;
+          }
           triggerResumeDownload(
             data.profile.resumeUrl,
             data.profile.resumeFileName
@@ -339,7 +359,7 @@ function PortfolioChatbotImpl({
     [
       data.projects, data.contact.email, data.profile.resumeUrl,
       data.profile.resumeFileName, onSelectProject, onOpenChange,
-      onInquireService, announce,
+      onInquireService, onOpenResume, announce,
     ]
   );
 

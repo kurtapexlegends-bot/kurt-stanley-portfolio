@@ -1,10 +1,10 @@
 import { memo } from 'react';
 import {
-  ArrowDownToLine,
   ArrowRight,
   ArrowUpRight,
   Check,
   Copy,
+  FileText,
   FolderKanban,
 } from 'lucide-react';
 import type { ChatAction } from '../../utils/chatEngine';
@@ -85,7 +85,7 @@ export const ChatMessageList = memo(function ChatMessageList({
                         />
                       )}
                       {action.type === 'resume' && (
-                        <ArrowDownToLine
+                        <FileText
                           className="h-3.5 w-3.5 text-zinc-500 dark:text-zinc-400"
                           aria-hidden="true"
                         />
