@@ -83,6 +83,10 @@ function searchCorpusFallback(
   if (tokens.length === 0) return null;
 
   const matchedProjects = data.projects.filter((project) => {
+    const galleryCorpus = (project.gallery ?? []).flatMap((g) => [
+      g.label,
+      g.caption ?? '',
+    ]);
     const corpus = [
       project.title,
       project.category,
@@ -92,6 +96,8 @@ function searchCorpusFallback(
       project.outcome,
       ...project.stack,
       ...project.highlights,
+      ...galleryCorpus,
+      project.walkthroughUrl ? 'walkthrough video demo' : '',
     ]
       .join(' ')
       .toLowerCase();
@@ -186,6 +192,8 @@ export function generateChatReply(
           'problem', 'approach', 'how', 'architecture',
           'details', 'highlight', 'highlights', 'why',
           'challenge', 'features', 'outcome',
+          'screens', 'screenshots', 'gallery', 'preview', 'mobile',
+          'walkthrough', 'video',
         ])
       ) {
         return formatSingleProjectReply(activeProject, data, 'details');

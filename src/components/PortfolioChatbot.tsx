@@ -9,6 +9,7 @@ import {
   generateChatReply,
   type ChatAction,
   type ChatConversationContext,
+  type ChatResponse,
 } from '../utils/chatEngine';
 import { copyTextToClipboard } from '../utils/clipboard';
 import { isExternalHttpUrl, safeHref } from '../utils/url';
@@ -121,7 +122,11 @@ function PortfolioChatbotImpl({
 
   const [messages, setMessages] = useState<ChatMessage[]>(() => [buildGreetingMessage()]);
   const [input, setInput] = useState('');
-  const [isTyping, setIsTyping] = useState(false);
+  const [pendingReply, setPendingReply] = useState<{
+    gen: number;
+    reply: ChatResponse;
+  } | null>(null);
+  const isTyping = pendingReply !== null;
   const [copiedActionKey, setCopiedActionKey] = useState<string | null>(null);
   const [liveAnnouncement, setLiveAnnouncement] = useState('');
 
@@ -129,7 +134,6 @@ function PortfolioChatbotImpl({
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const lastNonceRef = useRef<number | null>(null);
-  const typingTimerRef = useRef<number | undefined>(undefined);
   const copyTimerRef = useRef<number | undefined>(undefined);
   const announceTimerRef = useRef<number | undefined>(undefined);
   const replyGenRef = useRef(0);
@@ -146,44 +150,62 @@ function PortfolioChatbotImpl({
 
   useEffect(() => {
     return () => {
-      replyGenRef.current += 1;
-      clearTimer(typingTimerRef);
       clearTimer(copyTimerRef);
       clearTimer(announceTimerRef);
     };
   }, []);
+
+  useEffect(() => {
+    if (!pendingReply) return;
+
+    const timer = window.setTimeout(() => {
+      if (pendingReply.gen !== replyGenRef.current) return;
+      setPendingReply(null);
+      announce(pendingReply.reply.text);
+      setMessages((prev) =>
+        trimChatHistory([
+          ...prev,
+          {
+            id: `assistant-${Date.now()}-${pendingReply.gen}`,
+            role: 'assistant',
+            text: pendingReply.reply.text,
+            actions: pendingReply.reply.actions,
+          },
+        ])
+      );
+    }, 240);
+
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [pendingReply, announce]);
 
   const submitQuery = useCallback(
     (rawText: string) => {
       const trimmed = rawText.trim();
       if (!trimmed) return;
       const gen = ++replyGenRef.current;
-      clearTimer(typingTimerRef);
       const userMessage: ChatMessage = { id: `user-${Date.now()}-${gen}`, role: 'user', text: trimmed };
       const reply = generateChatReply(trimmed, data, contextRef.current);
       if (reply.nextContext !== undefined) {
         contextRef.current = reply.nextContext;
       }
 
-      const appendAssistantReply = () => {
-        if (gen !== replyGenRef.current) return;
-        setIsTyping(false);
+      if (prefersReducedMotion()) {
+        setPendingReply(null);
         announce(reply.text);
         setMessages((prev) =>
           trimChatHistory([
             ...prev,
+            userMessage,
             { id: `assistant-${Date.now()}-${gen}`, role: 'assistant', text: reply.text, actions: reply.actions },
           ])
         );
-      };
-
-      setMessages((prev) => trimChatHistory([...prev, userMessage]));
-      if (prefersReducedMotion()) {
-        appendAssistantReply();
         return;
       }
-      setIsTyping(true);
-      typingTimerRef.current = window.setTimeout(appendAssistantReply, 240);
+
+      setMessages((prev) => trimChatHistory([...prev, userMessage]));
+      setPendingReply({ gen, reply });
     },
     [data, announce]
   );
@@ -271,10 +293,9 @@ function PortfolioChatbotImpl({
 
   const handleReset = useCallback(() => {
     replyGenRef.current += 1;
-    clearTimer(typingTimerRef);
     clearTimer(announceTimerRef);
     contextRef.current = {};
-    setIsTyping(false);
+    setPendingReply(null);
     setLiveAnnouncement('');
     setInput('');
     setMessages([buildGreetingMessage()]);
