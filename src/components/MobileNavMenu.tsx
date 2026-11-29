@@ -40,7 +40,7 @@ export function MobileNavMenu({
       <div
         aria-hidden="true"
         onClick={onClose}
-        className={`fixed inset-x-0 top-14 bottom-0 z-10 bg-zinc-950/20 backdrop-blur-[1px] transition-opacity duration-200 motion-reduce:transition-none dark:bg-black/45 sm:top-16 md:hidden ${
+        className={`fixed inset-x-0 top-14 bottom-0 z-0 bg-zinc-950/25 backdrop-blur-[1px] transition-opacity duration-200 motion-reduce:transition-none dark:bg-black/45 sm:top-16 md:hidden ${
           open ? 'opacity-100' : 'pointer-events-none opacity-0'
         }`}
       />
@@ -56,7 +56,7 @@ export function MobileNavMenu({
       <nav
         id="mobile-nav"
         aria-label="Mobile"
-        className="bg-[#FCFCFB] px-5 py-3 dark:bg-[#09090B]"
+        className="bg-[#FCFCFB] px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] dark:bg-[#09090B]"
       >
         <ul className="flex flex-col gap-1">
           {links.map((link) => {
