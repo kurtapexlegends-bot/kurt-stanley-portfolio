@@ -223,7 +223,7 @@ export const GitHubContributions = memo(function GitHubContributions({
                 href={profileHref}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-md bg-[#FCFCFB] px-3 py-1.5 text-xs font-medium text-zinc-900 ring-1 ring-zinc-950/[0.1] transition-colors hover:bg-zinc-50 dark:bg-[#0D0D10] dark:text-zinc-100 dark:ring-white/[0.12]"
+                className="inline-flex min-h-[44px] touch-manipulation items-center gap-1.5 rounded-md bg-[#FCFCFB] px-3 py-1.5 text-xs font-medium text-zinc-900 ring-1 ring-zinc-950/[0.1] transition-colors hover:bg-zinc-50 dark:bg-[#0D0D10] dark:text-zinc-100 dark:ring-white/[0.12] sm:min-h-[38px]"
               >
                 <span>View on GitHub</span>
                 <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -232,14 +232,14 @@ export const GitHubContributions = memo(function GitHubContributions({
           </div>
         ) : !activity ? (
           <div aria-busy="true" aria-label="Loading GitHub contribution heatmap">
-            <div className="overflow-hidden pb-1">
+            <div className="overflow-hidden pb-1 [--gh-cell:13px] sm:[--gh-cell:11px]">
               <div className="inline-flex min-w-full justify-between gap-[3px] pt-5">
                 {SKELETON_WEEKS.map((_, wIdx) => (
                   <div key={wIdx} className="flex flex-col gap-[3px]">
                     {SKELETON_DAYS.map((__, dIdx) => (
                       <span
                         key={dIdx}
-                        className="h-[11px] w-[11px] rounded-[2px] bg-zinc-950/[0.04] dark:bg-white/[0.05]"
+                        className="h-[var(--gh-cell)] w-[var(--gh-cell)] rounded-[2px] bg-zinc-950/[0.04] dark:bg-white/[0.05]"
                       />
                     ))}
                   </div>
@@ -255,16 +255,17 @@ export const GitHubContributions = memo(function GitHubContributions({
             <div
               ref={scrollRef}
               onMouseLeave={() => setHoveredDay(null)}
-              role="img"
+              tabIndex={0}
+              role="region"
               aria-label={`${activity.totalContributions.toLocaleString()} GitHub contributions in the last year across ${activity.activeDays} active days`}
-              className="no-scrollbar overflow-x-auto pb-1"
+              className="no-scrollbar overflow-x-auto overscroll-x-contain pb-1 [--gh-cell:13px] [mask-image:linear-gradient(to_right,transparent_0%,black_20px,black_100%)] sm:[--gh-cell:11px] sm:[mask-image:none]"
             >
               <div className="inline-flex flex-col gap-1.5">
                 <div className="relative h-4 sm:pl-8">
                   <div
                     className="relative grid gap-[3px]"
                     style={{
-                      gridTemplateColumns: `repeat(${activity.weeks.length}, 11px)`,
+                      gridTemplateColumns: `repeat(${activity.weeks.length}, var(--gh-cell))`,
                     }}
                   >
                     {monthMarkers.map((marker) => (
@@ -303,7 +304,7 @@ export const GitHubContributions = memo(function GitHubContributions({
                           {Array.from({ length: firstWeekday }).map((_, padIdx) => (
                             <span
                               key={`pad-${padIdx}`}
-                              className="h-[11px] w-[11px]"
+                              className="h-[var(--gh-cell)] w-[var(--gh-cell)]"
                               aria-hidden="true"
                             />
                           ))}
@@ -319,7 +320,7 @@ export const GitHubContributions = memo(function GitHubContributions({
                                   )
                                 }
                                 title={formatDayReadout(day)}
-                                className={`block h-[11px] w-[11px] cursor-pointer rounded-[2px] transition-opacity duration-100 hover:ring-1 hover:ring-zinc-950/60 dark:hover:ring-white/60 ${
+                                className={`block h-[var(--gh-cell)] w-[var(--gh-cell)] cursor-pointer rounded-[2px] transition-opacity duration-100 hover:ring-1 hover:ring-zinc-950/60 dark:hover:ring-white/60 ${
                                   isSelected
                                     ? 'ring-1 ring-zinc-950/70 dark:ring-white/75'
                                     : ''
@@ -344,7 +345,7 @@ export const GitHubContributions = memo(function GitHubContributions({
 
               <div className="flex items-center gap-2">
                 <span className="text-[10px] text-zinc-400 dark:text-zinc-500 sm:hidden">
-                  Tap cell · Swipe
+                  Swipe for earlier months
                 </span>
                 <div className="flex items-center gap-1.5" aria-hidden="true">
                   <span>Less</span>
