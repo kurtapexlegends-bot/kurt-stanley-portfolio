@@ -30,8 +30,6 @@ export function HeroShowcase({
   onSelectProject,
 }: HeroShowcaseProps) {
   const [activeIndex, setActiveIndex] = useState(0);
-  const [previousIndex, setPreviousIndex] = useState<number | null>(null);
-  const [slideDirection, setSlideDirection] = useState<1 | -1>(1);
   const [cycleNonce, setCycleNonce] = useState(0);
   const [isPointerPaused, setIsPointerPaused] = useState(false);
   const [isFocusPaused, setIsFocusPaused] = useState(false);
@@ -103,11 +101,8 @@ export function HeroShowcase({
     prefersReducedMotion ||
     count <= 1;
 
-  const goTo = (targetIndex: number, explicitDir?: 1 | -1) => {
+  const goTo = (targetIndex: number) => {
     const wrapped = ((targetIndex % count) + count) % count;
-    const dir: 1 | -1 = explicitDir ?? (wrapped >= safeIndex ? 1 : -1);
-    setPreviousIndex(wrapped === safeIndex ? null : safeIndex);
-    setSlideDirection(dir);
     setActiveIndex(wrapped);
     setCycleNonce((n) => n + 1);
   };
@@ -163,7 +158,7 @@ export function HeroShowcase({
           <div className="flex items-center gap-1.5">
             <button
               type="button"
-              onClick={() => goTo(safeIndex - 1, -1)}
+              onClick={() => goTo(safeIndex - 1)}
               aria-label="Previous featured project"
               className="inline-flex h-11 w-11 items-center justify-center rounded-md bg-white text-zinc-600 ring-1 ring-zinc-950/[0.08] transition-[color,background-color,box-shadow] duration-150 hover:text-zinc-950 hover:ring-zinc-950/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-950 dark:bg-[#141417] dark:text-zinc-400 dark:ring-white/[0.12] dark:hover:bg-zinc-900 dark:hover:text-zinc-50 dark:hover:ring-white/25 dark:focus-visible:outline-zinc-100 sm:h-7 sm:w-7"
             >
@@ -171,7 +166,7 @@ export function HeroShowcase({
             </button>
             <button
               type="button"
-              onClick={() => goTo(safeIndex + 1, 1)}
+              onClick={() => goTo(safeIndex + 1)}
               aria-label="Next featured project"
               className="inline-flex h-11 w-11 items-center justify-center rounded-md bg-white text-zinc-600 ring-1 ring-zinc-950/[0.08] transition-[color,background-color,box-shadow] duration-150 hover:text-zinc-950 hover:ring-zinc-950/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-950 dark:bg-[#141417] dark:text-zinc-400 dark:ring-white/[0.12] dark:hover:bg-zinc-900 dark:hover:text-zinc-50 dark:hover:ring-white/25 dark:focus-visible:outline-zinc-100 sm:h-7 sm:w-7"
             >
@@ -190,8 +185,6 @@ export function HeroShowcase({
         <div className="relative aspect-[16/10] w-full overflow-hidden border-b border-zinc-950/[0.08] bg-zinc-50 dark:border-white/[0.09] dark:bg-zinc-900">
           {projects.map((project, idx) => {
             const isActive = idx === safeIndex;
-            const isOutgoing =
-              previousIndex !== null && idx === previousIndex && !isActive;
             const shouldEagerLoad =
               idx === 0 ||
               idx === safeIndex ||
@@ -201,26 +194,16 @@ export function HeroShowcase({
               httpsOrRootOnly: true,
             });
             const showThumb = Boolean(imageSrc && !failedImages[project.id]);
-            const enterAnimClass =
-              isActive && cycleNonce > 0
-                ? slideDirection === 1
-                  ? 'hero-slide-enter-next'
-                  : 'hero-slide-enter-prev'
-                : '';
-
-            const slideStateClass = isActive
-              ? `z-20 opacity-100 ${enterAnimClass}`
-              : isOutgoing
-                ? `pointer-events-none z-10 opacity-100 transition-transform duration-[380ms] ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none motion-reduce:transform-none ${
-                    slideDirection === 1 ? '-translate-x-2.5' : 'translate-x-2.5'
-                  }`
-                : 'pointer-events-none z-0 opacity-0';
 
             return (
               <div
-                key={isActive ? `${project.id}-${cycleNonce}` : project.id}
+                key={project.id}
                 aria-hidden={!isActive || undefined}
-                className={`absolute inset-0 ${slideStateClass}`}
+                className={`absolute inset-0 transition-[opacity,transform] duration-[420ms] ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none motion-reduce:transform-none ${
+                  isActive
+                    ? 'z-10 scale-100 opacity-100'
+                    : 'pointer-events-none z-0 scale-[1.015] opacity-0'
+                }`}
               >
                 {showThumb ? (
                   <img
@@ -240,10 +223,7 @@ export function HeroShowcase({
           })}
         </div>
 
-        <div
-          key={activeProject.id}
-          className="drawer-content-fade bg-white px-3.5 pt-3 pb-2.5 dark:bg-[#111113]"
-        >
+        <div className="bg-white px-3.5 pt-3 pb-2.5 dark:bg-[#111113]">
           <div className="flex items-center justify-between gap-3">
             <span className="truncate text-sm font-medium tracking-[-0.015em] text-zinc-950 dark:text-zinc-50">
               {shortTitle}
@@ -279,7 +259,7 @@ export function HeroShowcase({
               <button
                 key={project.id}
                 type="button"
-                onClick={() => goTo(idx, idx >= safeIndex ? 1 : -1)}
+                onClick={() => goTo(idx)}
                 aria-label={`Show ${itemTitle}`}
                 aria-pressed={isActive}
                 className="group/bar flex min-h-[44px] items-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-950 dark:focus-visible:outline-zinc-100 sm:h-5 sm:min-h-0"
@@ -290,7 +270,7 @@ export function HeroShowcase({
                       key={`${safeIndex}-${cycleNonce}`}
                       onAnimationEnd={(e) => {
                         if (e.animationName === 'hero-showcase-fill') {
-                          goTo(safeIndex + 1, 1);
+                          goTo(safeIndex + 1);
                         }
                       }}
                       className={

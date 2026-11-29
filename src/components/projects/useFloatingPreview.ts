@@ -14,7 +14,6 @@ export function useFloatingPreview(visibleProjects: ProjectItem[]) {
   const previewCardRef = useRef<HTMLDivElement>(null);
   const pointerTargetRef = useRef({ x: 0, y: 0 });
   const pointerCurrentRef = useRef({ x: 0, y: 0 });
-  const currentTiltRef = useRef(0);
   const previewSizeRef = useRef({ width: 320, height: 244 });
   const viewportSizeRef = useRef({
     width: typeof window !== 'undefined' ? window.innerWidth : 1280,
@@ -94,17 +93,10 @@ export function useFloatingPreview(visibleProjects: ProjectItem[]) {
       const cur = pointerCurrentRef.current;
       const dx = clamped.x - cur.x;
       const dy = clamped.y - cur.y;
-      const targetTilt = Math.max(-2.6, Math.min(2.6, dx * 0.08));
-      currentTiltRef.current += (targetTilt - currentTiltRef.current) * 0.18;
 
-      if (
-        Math.abs(dx) < 0.15 &&
-        Math.abs(dy) < 0.15 &&
-        Math.abs(currentTiltRef.current) < 0.04
-      ) {
+      if (Math.abs(dx) < 0.15 && Math.abs(dy) < 0.15) {
         pointerCurrentRef.current = clamped;
-        currentTiltRef.current = 0;
-        cardEl.style.transform = `translate3d(${clamped.x.toFixed(1)}px, ${clamped.y.toFixed(1)}px, 0) rotate(0deg)`;
+        cardEl.style.transform = `translate3d(${clamped.x.toFixed(1)}px, ${clamped.y.toFixed(1)}px, 0)`;
         return;
       }
 
@@ -113,7 +105,7 @@ export function useFloatingPreview(visibleProjects: ProjectItem[]) {
         y: cur.y + dy * PREVIEW_LERP,
       };
       pointerCurrentRef.current = next;
-      cardEl.style.transform = `translate3d(${next.x.toFixed(1)}px, ${next.y.toFixed(1)}px, 0) rotate(${currentTiltRef.current.toFixed(2)}deg)`;
+      cardEl.style.transform = `translate3d(${next.x.toFixed(1)}px, ${next.y.toFixed(1)}px, 0)`;
       previewRafRef.current = window.requestAnimationFrame(tick);
     };
 
@@ -150,7 +142,6 @@ export function useFloatingPreview(visibleProjects: ProjectItem[]) {
   useLayoutEffect(() => {
     if (!hoveredProject) {
       hasPointerOriginRef.current = false;
-      currentTiltRef.current = 0;
       stopPreviewRaf();
       return;
     }
@@ -175,9 +166,8 @@ export function useFloatingPreview(visibleProjects: ProjectItem[]) {
 
     if (!hasPointerOriginRef.current) {
       pointerCurrentRef.current = clamped;
-      currentTiltRef.current = 0;
       hasPointerOriginRef.current = true;
-      cardEl.style.transform = `translate3d(${clamped.x.toFixed(1)}px, ${clamped.y.toFixed(1)}px, 0) rotate(0deg)`;
+      cardEl.style.transform = `translate3d(${clamped.x.toFixed(1)}px, ${clamped.y.toFixed(1)}px, 0)`;
     } else {
       schedulePreviewTick();
     }
