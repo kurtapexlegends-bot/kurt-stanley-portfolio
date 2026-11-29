@@ -23,23 +23,19 @@ const NAV_LINKS: NavLinkItem[] = [
 
 const SECTION_IDS = NAV_LINKS.map((link) => link.href.slice(1));
 
-interface PillInsetGeometry {
+interface PillGeometry {
   left: number;
-  right: number;
+  width: number;
   visible: boolean;
   animateMove: boolean;
 }
 
-const EMPTY_PILL: PillInsetGeometry = {
+const EMPTY_PILL: PillGeometry = {
   left: 0,
-  right: 0,
+  width: 0,
   visible: false,
   animateMove: false,
 };
-
-function formatClipInset(pill: PillInsetGeometry): string {
-  return `inset(2px ${pill.right}px 2px ${pill.left}px round 6px)`;
-}
 
 export function Navbar({
   onOpenCommandMenu,
@@ -52,8 +48,8 @@ export function Navbar({
     useNavbarScrollSpy(SECTION_IDS);
   const [hoveredHref, setHoveredHref] = useState('');
   const [shortcutLabel] = useState<string>(() => getShortcutLabel());
-  const [pillStyle, setPillStyle] = useState<PillInsetGeometry>(EMPTY_PILL);
-  const [hoverPill, setHoverPill] = useState<PillInsetGeometry>(EMPTY_PILL);
+  const [activePill, setActivePill] = useState<PillGeometry>(EMPTY_PILL);
+  const [hoverPill, setHoverPill] = useState<PillGeometry>(EMPTY_PILL);
 
   const headerRef = useRef<HTMLElement>(null);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
@@ -70,11 +66,11 @@ export function Navbar({
     (
       href: string,
       wasVisibleRef: { current: boolean },
-      setter: React.Dispatch<React.SetStateAction<PillInsetGeometry>>
+      setter: React.Dispatch<React.SetStateAction<PillGeometry>>
     ) => {
       const navEl = navRef.current;
-      const targetEl = href ? navLinkRefs.current[href] : null;
-      if (!navEl || !targetEl || targetEl.offsetWidth === 0) {
+      const targetLink = href ? navLinkRefs.current[href] : null;
+      if (!navEl || !targetLink || targetLink.offsetWidth === 0) {
         wasVisibleRef.current = false;
         setter((prev) =>
           prev.visible ? { ...prev, visible: false, animateMove: false } : prev
@@ -82,21 +78,20 @@ export function Navbar({
         return;
       }
 
-      const left = targetEl.offsetLeft;
-      const right = Math.max(
-        0,
-        navEl.clientWidth - targetEl.offsetLeft - targetEl.offsetWidth
-      );
+      const left = targetLink.offsetLeft;
+      const width = targetLink.offsetWidth;
       const animateMove = wasVisibleRef.current;
       wasVisibleRef.current = true;
-      setter({ left, right, visible: true, animateMove });
+      setter({ left, width, visible: true, animateMove });
     },
     []
   );
 
   const updatePills = useCallback(() => {
-    measurePill(activeSection, wasActiveVisibleRef, setPillStyle);
-    measurePill(hoveredHref, wasHoverVisibleRef, setHoverPill);
+    measurePill(activeSection, wasActiveVisibleRef, setActivePill);
+    const effectiveHover =
+      hoveredHref && hoveredHref !== activeSection ? hoveredHref : '';
+    measurePill(effectiveHover, wasHoverVisibleRef, setHoverPill);
   }, [activeSection, hoveredHref, measurePill]);
 
   const updatePillsRef = useRef(updatePills);
@@ -201,31 +196,33 @@ export function Navbar({
               setHoveredHref('');
             }
           }}
-          className="relative hidden items-center gap-1 md:flex"
+          className="relative hidden h-8 items-center gap-1 md:flex"
         >
           <span
             aria-hidden="true"
-            className={`pointer-events-none absolute inset-0 bg-zinc-950/[0.04] motion-reduce:transition-none dark:bg-white/[0.06] ${
+            className={`pointer-events-none absolute inset-y-0 left-0 rounded-md bg-zinc-950/[0.05] motion-reduce:transition-none dark:bg-white/[0.07] ${
               hoverPill.animateMove
-                ? 'transition-[clip-path,opacity] duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)]'
+                ? 'transition-[transform,width,opacity] duration-[200ms] ease-[cubic-bezier(0.22,1,0.36,1)]'
                 : 'transition-opacity duration-150 ease-out'
             }`}
             style={{
-              clipPath: formatClipInset(hoverPill),
+              width: `${hoverPill.width}px`,
+              transform: `translate3d(${hoverPill.left}px, 0, 0)`,
               opacity: hoverPill.visible ? 1 : 0,
             }}
           />
 
           <span
             aria-hidden="true"
-            className={`pointer-events-none absolute inset-0 bg-zinc-950/[0.06] motion-reduce:transition-none dark:bg-white/[0.09] ${
-              pillStyle.animateMove
-                ? 'transition-[clip-path,opacity] duration-[240ms] ease-[cubic-bezier(0.22,1,0.36,1)]'
+            className={`pointer-events-none absolute inset-y-0 left-0 rounded-md bg-zinc-950 motion-reduce:transition-none dark:bg-zinc-100 ${
+              activePill.animateMove
+                ? 'transition-[transform,width,opacity] duration-[240ms] ease-[cubic-bezier(0.22,1,0.36,1)]'
                 : 'transition-opacity duration-150 ease-out'
             }`}
             style={{
-              clipPath: formatClipInset(pillStyle),
-              opacity: pillStyle.visible ? 1 : 0,
+              width: `${activePill.width}px`,
+              transform: `translate3d(${activePill.left}px, 0, 0)`,
+              opacity: activePill.visible ? 1 : 0,
             }}
           />
 
@@ -242,9 +239,9 @@ export function Navbar({
                 onMouseEnter={() => setHoveredHref(link.href)}
                 onFocus={() => setHoveredHref(link.href)}
                 onClick={() => lockActiveSection(link.href)}
-                className={`relative z-10 inline-flex min-h-[44px] items-center rounded-md py-2 text-sm font-medium transition-colors duration-150 motion-reduce:transition-none md:px-2.5 lg:px-3.5 ${
+                className={`relative z-10 inline-flex h-8 items-center rounded-md text-[13px] font-medium tracking-[-0.01em] transition-[color,transform] duration-150 ease-out active:scale-[0.97] motion-reduce:transition-none motion-reduce:transform-none md:px-3 lg:px-3.5 ${
                   isActive
-                    ? 'text-zinc-950 dark:text-zinc-50'
+                    ? 'text-white dark:text-zinc-950'
                     : 'text-zinc-600 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-zinc-50'
                 }`}
               >
