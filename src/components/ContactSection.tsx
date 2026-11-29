@@ -10,6 +10,7 @@ import { useReveal } from '../hooks/useReveal';
 import { copyTextToClipboard } from '../utils/clipboard';
 import { getSafeFormEndpoint, safeHref, safeMailto } from '../utils/url';
 import { ContactDirectInfo, type CopyState } from './contact/ContactDirectInfo';
+import { ContactFaq } from './contact/ContactFaq';
 import { ContactFallbackView } from './contact/ContactFallbackView';
 import { ContactInquiryForm } from './contact/ContactInquiryForm';
 import {
@@ -397,6 +398,12 @@ export function ContactSection({ prefillInquiry }: ContactSectionProps) {
             )}
           </div>
         </div>
+
+        <ContactFaq
+          location={profile.location}
+          timezone={profile.timezone}
+          focusSummary={profile.focusSummary}
+        />
       </div>
     </section>
   );

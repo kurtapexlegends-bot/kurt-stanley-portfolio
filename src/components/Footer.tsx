@@ -19,7 +19,7 @@ export function Footer({ onOpenCommandMenu, inert = false }: FooterProps) {
   return (
     <footer
       inert={inert}
-      className="border-t border-zinc-950/[0.08] bg-[#FCFCFB] pt-8 pb-20 dark:border-white/[0.09] dark:bg-[#09090B] sm:pt-10 sm:pb-16"
+      className="border-t border-zinc-950/[0.08] bg-[#FCFCFB] pt-8 pb-10 dark:border-white/[0.09] dark:bg-[#09090B] sm:pt-10 sm:pb-12"
     >
       <div className="mx-auto flex max-w-5xl flex-col items-start justify-between gap-4 px-5 sm:flex-row sm:items-center sm:px-6">
         <p className="font-mono text-xs tabular-nums text-zinc-600 dark:text-zinc-400">
@@ -68,6 +68,15 @@ export function Footer({ onOpenCommandMenu, inert = false }: FooterProps) {
             <ArrowUp className="h-3.5 w-3.5" aria-hidden="true" />
           </a>
         </div>
+      </div>
+
+      <div className="mx-auto mt-8 max-w-5xl overflow-hidden border-t border-zinc-950/[0.08] px-5 pt-6 dark:border-white/[0.09] sm:mt-10 sm:px-6 sm:pt-8">
+        <p
+          aria-hidden="true"
+          className="select-none text-center text-[clamp(2.5rem,11vw,7.25rem)] font-medium uppercase leading-[0.88] tracking-[-0.045em] text-zinc-950/[0.06] dark:text-white/[0.065]"
+        >
+          {portfolio.profile.name.toUpperCase()}
+        </p>
       </div>
     </footer>
   );

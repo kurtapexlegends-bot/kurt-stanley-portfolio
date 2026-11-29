@@ -12,6 +12,7 @@ export function SkillsSection({
   isVisible,
   onAskSkill,
 }: SkillsSectionProps) {
+  const [viewMode, setViewMode] = useState<'marquee' | 'index'>('marquee');
   const [pausedBand, setPausedBand] = useState<number | null>(null);
   const [isInView, setIsInView] = useState(
     () => typeof IntersectionObserver === 'undefined'
@@ -52,6 +53,11 @@ export function SkillsSection({
     );
   }, [skills]);
 
+  const groups = useMemo(
+    () => skills.filter((group) => group.items.length > 0),
+    [skills]
+  );
+
   if (bands.length === 0) return null;
 
   return (
@@ -59,18 +65,125 @@ export function SkillsSection({
       ref={sectionRef}
       className="mt-10 border-t border-zinc-950/[0.08] pt-8 dark:border-white/[0.09] sm:mt-12 sm:pt-10"
     >
-      <h3
-        id="skills-heading"
-        className="pb-4 font-mono text-[11px] uppercase tracking-[0.08em] text-zinc-500 dark:text-zinc-400 sm:pb-5"
-      >
-        Skills
-      </h3>
+      <div className="flex flex-wrap items-center justify-between gap-3 pb-4 sm:pb-5">
+        <h3
+          id="skills-heading"
+          className="font-mono text-[11px] uppercase tracking-[0.08em] text-zinc-500 dark:text-zinc-400"
+        >
+          Skills
+        </h3>
 
-      <div
-        className={`reveal divide-y divide-zinc-950/[0.08] border-y border-zinc-950/[0.08] dark:divide-white/[0.09] dark:border-white/[0.09] ${
-          isVisible ? 'reveal-visible' : ''
-        }`}
-      >
+        <div
+          role="group"
+          aria-label="Skills display layout"
+          className="inline-flex rounded-md bg-white p-0.5 ring-1 ring-zinc-950/[0.08] dark:bg-[#111113] dark:ring-white/[0.1]"
+        >
+          <button
+            type="button"
+            aria-pressed={viewMode === 'marquee'}
+            onClick={() => setViewMode('marquee')}
+            className={`min-h-[36px] rounded px-3 text-xs font-medium transition-colors duration-150 motion-reduce:transition-none ${
+              viewMode === 'marquee'
+                ? 'bg-zinc-950 text-white dark:bg-zinc-100 dark:text-zinc-950'
+                : 'text-zinc-600 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-zinc-50'
+            }`}
+          >
+            Marquee
+          </button>
+          <button
+            type="button"
+            aria-pressed={viewMode === 'index'}
+            onClick={() => setViewMode('index')}
+            className={`min-h-[36px] rounded px-3 text-xs font-medium transition-colors duration-150 motion-reduce:transition-none ${
+              viewMode === 'index'
+                ? 'bg-zinc-950 text-white dark:bg-zinc-100 dark:text-zinc-950'
+                : 'text-zinc-600 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-zinc-50'
+            }`}
+          >
+            Index
+          </button>
+        </div>
+      </div>
+
+      {viewMode === 'index' ? (
+        <div
+          className={`grid grid-cols-1 gap-3 sm:grid-cols-2 ${
+            groups.length === 2 || groups.length === 4
+              ? 'lg:grid-cols-2'
+              : 'lg:grid-cols-3'
+          }`}
+        >
+          {groups.map((group) => (
+            <div
+              key={group.category}
+              className="relative rounded-lg bg-white p-5 ring-1 ring-zinc-950/[0.08] dark:bg-[#111113] dark:ring-white/[0.1]"
+            >
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute top-2 left-2.5 select-none font-mono text-[10px] leading-none text-zinc-950/25 dark:text-white/25"
+              >
+                +
+              </span>
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute top-2 right-2.5 select-none font-mono text-[10px] leading-none text-zinc-950/25 dark:text-white/25"
+              >
+                +
+              </span>
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute bottom-2 left-2.5 select-none font-mono text-[10px] leading-none text-zinc-950/25 dark:text-white/25"
+              >
+                +
+              </span>
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute right-2.5 bottom-2 select-none font-mono text-[10px] leading-none text-zinc-950/25 dark:text-white/25"
+              >
+                +
+              </span>
+
+              <div className="flex items-center justify-between gap-2 border-b border-zinc-950/[0.06] pb-3 dark:border-white/[0.08]">
+                <h4 className="font-mono text-[11px] uppercase tracking-[0.08em] text-zinc-600 dark:text-zinc-400">
+                  {group.category}
+                </h4>
+                <span className="font-mono text-[11px] tabular-nums text-zinc-500 dark:text-zinc-400">
+                  {String(group.items.length).padStart(2, '0')}
+                </span>
+              </div>
+
+              <div className="mt-3.5 flex flex-wrap gap-1.5">
+                {group.items.map((skill) =>
+                  onAskSkill ? (
+                    <button
+                      key={`${group.category}-${skill}`}
+                      type="button"
+                      data-chat-trigger="true"
+                      onClick={() => onAskSkill(skill)}
+                      aria-label={`Ask assistant about ${skill}`}
+                      className="inline-flex min-h-[32px] items-center rounded-md bg-[#FCFCFB] px-2.5 py-1 text-xs font-medium text-zinc-800 ring-1 ring-zinc-950/[0.08] transition-[color,background-color,box-shadow,transform] duration-150 hover:bg-zinc-50 hover:text-zinc-950 hover:ring-zinc-950/25 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none dark:bg-[#0D0D10] dark:text-zinc-200 dark:ring-white/[0.1] dark:hover:bg-zinc-900 dark:hover:text-zinc-50 dark:hover:ring-white/25"
+                    >
+                      {skill}
+                    </button>
+                  ) : (
+                    <span
+                      key={`${group.category}-${skill}`}
+                      className="inline-flex min-h-[32px] items-center rounded-md bg-[#FCFCFB] px-2.5 py-1 text-xs font-medium text-zinc-800 ring-1 ring-zinc-950/[0.08] dark:bg-[#0D0D10] dark:text-zinc-200 dark:ring-white/[0.1]"
+                    >
+                      {skill}
+                    </span>
+                  )
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : (
+        <div
+          className={`reveal divide-y divide-zinc-950/[0.08] border-y border-zinc-950/[0.08] dark:divide-white/[0.09] dark:border-white/[0.09] ${
+            isVisible ? 'reveal-visible' : ''
+          }`}
+        >
         {bands.map((band, bandIdx) => {
           const trackClass =
             bandIdx % 2 === 0
@@ -131,7 +244,8 @@ export function SkillsSection({
             </div>
           );
         })}
-      </div>
+        </div>
+      )}
     </div>
   );
 }
