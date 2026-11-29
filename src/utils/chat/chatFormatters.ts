@@ -52,6 +52,23 @@ export function formatThanksReply(data: PortfolioData): ChatResponse {
   };
 }
 
+function describeProjectMedia(project: ProjectItem): string | null {
+  const galleryCount = project.gallery?.length ?? 0;
+  const hasWalkthrough = Boolean(
+    safeHref(project.walkthroughUrl, { httpsOrRootOnly: true })
+  );
+  if (galleryCount > 1 && hasWalkthrough) {
+    return `${galleryCount} interactive screens & a walkthrough video`;
+  }
+  if (galleryCount > 1) {
+    return `${galleryCount} interactive screens`;
+  }
+  if (hasWalkthrough) {
+    return 'interactive walkthrough video';
+  }
+  return null;
+}
+
 export function formatSingleProjectReply(
   project: ProjectItem,
   data: PortfolioData,
@@ -60,6 +77,7 @@ export function formatSingleProjectReply(
   const shortTitle = shortProjectTitle(project.title);
   const liveHref = safeHref(project.liveUrl);
   const repoHref = safeHref(project.repoUrl);
+  const mediaSummary = describeProjectMedia(project);
 
   const actions: ChatAction[] = [
     { type: 'project', projectId: project.id, label: `Open ${shortTitle}` },
@@ -94,8 +112,19 @@ export function formatSingleProjectReply(
     if (project.approach.trim()) {
       lines.push(`Approach: ${project.approach.trim()}`);
     }
-    if (project.highlights[0]) {
-      lines.push(`Highlight: ${project.highlights[0]}.`);
+    const highlights = project.highlights.slice(0, 3).filter(Boolean);
+    if (highlights.length > 0) {
+      lines.push(
+        `Highlights:\n${highlights.map((item) => `• ${item}`).join('\n')}`
+      );
+    }
+    if (project.gallery && project.gallery.length > 1) {
+      lines.push(
+        `Screens (${project.gallery.length}): ${project.gallery.map((g) => g.label).join(', ')}.`
+      );
+    }
+    if (safeHref(project.walkthroughUrl, { httpsOrRootOnly: true })) {
+      lines.push('Walkthrough: Includes an interactive walkthrough video in the case study drawer.');
     }
     return {
       text: lines.join('\n\n'),
@@ -112,6 +141,9 @@ export function formatSingleProjectReply(
       `Live Site: ${liveHref || 'Private / local showcase'}`,
       `Repository: ${repoHref || 'Available on request'}`,
     ];
+    if (mediaSummary) {
+      lines.push(`Drawer Preview: ${mediaSummary}`);
+    }
     return {
       text: lines.join('\n'),
       actions,
@@ -119,11 +151,20 @@ export function formatSingleProjectReply(
     };
   }
 
+  const metaLines = [
+    `Role: ${project.role} (${project.timeline})`,
+    `Outcome: ${project.outcome}`,
+    `Stack: ${project.stack.join(', ')}`,
+  ];
+  if (mediaSummary) {
+    metaLines.push(`Preview: ${mediaSummary} in the case study drawer.`);
+  }
+
   return {
     text: [
       `${project.title} (${project.category} · ${project.year})`,
       project.summary,
-      `Role: ${project.role} (${project.timeline})\nOutcome: ${project.outcome}\nStack: ${project.stack.join(', ')}`,
+      metaLines.join('\n'),
     ].join('\n\n'),
     actions,
     nextContext: { lastProjectId: project.id, lastTopic: 'project' },
@@ -138,7 +179,7 @@ export function formatProjectsOverviewReply(
   const pool = excludeProjectId
     ? data.projects.filter((p) => p.id !== excludeProjectId)
     : data.projects;
-  const featured = pool.slice(0, 4);
+  const featured = pool.slice(0, 6);
   const listText = featured
     .map((p) => `• ${p.title} (${p.category}, ${p.year}) — ${p.outcome}.`)
     .join('\n');

@@ -107,8 +107,10 @@ const GENERIC_TITLE_WORDS = new Set([
 
 const SKILL_ALIASES: Record<string, string[]> = {
   typescript: ['typescript', 'ts'],
-  'javascript (es2024)': ['javascript', 'es2024', 'js'],
-  'php 8.2+': ['php', 'php 8.2'],
+  'javascript (es2024)': [
+    'javascript', 'es2024', 'js', 'react', 'node.js', 'inertia.js', 'three.js',
+  ],
+  'php 8.2+': ['php', 'php 8.2', 'laravel', 'laravel 12'],
   sql: ['sql', 'postgresql', 'mysql', 'relational'],
   'html5 & css3': ['html', 'html5', 'css', 'css3'],
   'react 18/19': ['react', 'react 18', 'react 19'],
@@ -119,11 +121,13 @@ const SKILL_ALIASES: Record<string, string[]> = {
   'laravel 12': ['laravel', 'laravel 12'],
   'node.js / express': ['node.js', 'nodejs', 'node', 'express'],
   'postgresql (neon)': ['postgresql', 'postgres', 'psql', 'neon'],
-  mysql: ['mysql', 'sql', 'relational'],
+  mysql: ['mysql', 'sql', 'relational', 'laravel', 'migrations'],
   'supabase real-time': ['supabase', 'supabase real-time', 'realtime'],
   'git & github': ['git', 'git workflow'],
   'vercel serverless': ['vercel', 'vercel serverless', 'vercel blob'],
-  'phpunit / playwright': ['phpunit', 'playwright', 'testing', 'tests'],
+  'phpunit / playwright': [
+    'phpunit', 'playwright', 'testing', 'tests', 'test suites', 'assertions',
+  ],
   'paymongo & lalamove apis': ['paymongo', 'lalamove', 'webhooks'],
   'electron & vs code api': ['electron', 'vs code', 'vscode', 'xterm.js'],
 };
@@ -257,6 +261,10 @@ export function projectMatchesTerms(
   project: ProjectItem,
   terms: string[]
 ): boolean {
+  const galleryText = (project.gallery ?? []).flatMap((item) => [
+    item.label,
+    item.caption ?? '',
+  ]);
   const haystack = [
     ...project.stack,
     project.summary,
@@ -264,6 +272,8 @@ export function projectMatchesTerms(
     project.problem,
     project.outcome,
     ...project.highlights,
+    ...galleryText,
+    project.repoUrl ? 'github' : '',
   ]
     .join(' ')
     .toLowerCase();
@@ -314,10 +324,14 @@ export function findMatchingProjectsByName(
       .toLowerCase()
       .split(/[^a-z0-9]+/)
       .filter((w) => w.length >= 4);
+    const slugWords = idLower
+      .split('-')
+      .filter((w) => w.length >= 4 && !GENERIC_TITLE_WORDS.has(w));
     const titleWords = Array.from(
       new Set([
         ...shortLower.split(/\s+/).filter((w) => w.length >= 4),
         ...splitCamelWords,
+        ...slugWords,
         shortLower.replace(/[^a-z0-9]/g, ''),
       ])
     ).filter((w) => w.length >= 4);
