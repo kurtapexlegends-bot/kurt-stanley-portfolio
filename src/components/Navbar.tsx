@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { ArrowDownToLine, Menu, Moon, Search, Sun, X } from 'lucide-react';
+import { ArrowDownToLine, FileText, Menu, Moon, Search, Sun, X } from 'lucide-react';
 import { usePortfolio } from '../context/PortfolioContext';
 import { getShortcutLabel } from '../utils/platform';
 import { toggleColorScheme } from '../utils/theme';
@@ -11,12 +11,13 @@ export interface NavbarProps {
   onOpenCommandMenu: () => void;
   mobileOpen: boolean;
   onMobileOpenChange: (open: boolean) => void;
+  onOpenResume?: () => void;
 }
 
 const NAV_LINKS: NavLinkItem[] = [
   { label: 'Work', href: '#work' },
-  { label: 'Services', href: '#services' },
   { label: 'Experience', href: '#experience' },
+  { label: 'Services', href: '#services' },
   { label: 'Contact', href: '#contact' },
 ];
 
@@ -44,6 +45,7 @@ export function Navbar({
   onOpenCommandMenu,
   mobileOpen,
   onMobileOpenChange,
+  onOpenResume,
 }: NavbarProps) {
   const { data: portfolio } = usePortfolio();
   const { isScrolled, activeSection, progressBarRef, lockActiveSection } =
@@ -281,19 +283,30 @@ export function Navbar({
             </kbd>
           </button>
 
-          {resumeHref && (
-            <a
-              href={resumeHref}
-              download={isExternalResume ? undefined : portfolio.profile.resumeFileName}
-              target={isExternalResume ? '_blank' : undefined}
-              rel={isExternalResume ? 'noopener noreferrer' : undefined}
-              aria-label="Download Resume PDF"
-              className="hidden min-h-[40px] items-center gap-1.5 rounded-md bg-white px-3.5 py-1.5 text-xs font-medium text-zinc-950 ring-1 ring-zinc-950/[0.1] transition-[color,background-color,box-shadow,transform] duration-150 ease-out hover:bg-zinc-50 hover:ring-zinc-950/25 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none dark:bg-[#111113] dark:text-zinc-100 dark:ring-white/[0.12] dark:hover:bg-zinc-900 dark:hover:ring-white/25 sm:inline-flex"
-            >
-              <ArrowDownToLine className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Resume PDF</span>
-            </a>
-          )}
+          {resumeHref &&
+            (!isExternalResume && onOpenResume ? (
+              <button
+                type="button"
+                onClick={onOpenResume}
+                aria-label="Preview or download Resume PDF"
+                className="hidden min-h-[40px] items-center gap-1.5 rounded-md bg-white px-3.5 py-1.5 text-xs font-medium text-zinc-950 ring-1 ring-zinc-950/[0.1] transition-[color,background-color,box-shadow,transform] duration-150 ease-out hover:bg-zinc-50 hover:ring-zinc-950/25 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none dark:bg-[#111113] dark:text-zinc-100 dark:ring-white/[0.12] dark:hover:bg-zinc-900 dark:hover:ring-white/25 sm:inline-flex"
+              >
+                <FileText className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Resume PDF</span>
+              </button>
+            ) : (
+              <a
+                href={resumeHref}
+                download={isExternalResume ? undefined : portfolio.profile.resumeFileName}
+                target={isExternalResume ? '_blank' : undefined}
+                rel={isExternalResume ? 'noopener noreferrer' : undefined}
+                aria-label="Download Resume PDF"
+                className="hidden min-h-[40px] items-center gap-1.5 rounded-md bg-white px-3.5 py-1.5 text-xs font-medium text-zinc-950 ring-1 ring-zinc-950/[0.1] transition-[color,background-color,box-shadow,transform] duration-150 ease-out hover:bg-zinc-50 hover:ring-zinc-950/25 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none dark:bg-[#111113] dark:text-zinc-100 dark:ring-white/[0.12] dark:hover:bg-zinc-900 dark:hover:ring-white/25 sm:inline-flex"
+              >
+                <ArrowDownToLine className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Resume PDF</span>
+              </a>
+            ))}
 
           <button
             ref={menuButtonRef}
@@ -332,6 +345,7 @@ export function Navbar({
         activeSection={activeSection}
         resumeHref={resumeHref}
         resumeFileName={portfolio.profile.resumeFileName}
+        onOpenResume={onOpenResume}
         onClose={() => onMobileOpenChange(false)}
       />
 

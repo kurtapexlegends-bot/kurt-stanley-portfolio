@@ -337,6 +337,55 @@ function contactDevPlugin(env: Record<string, string>): Plugin {
   };
 }
 
+function githubDevPlugin(env: Record<string, string>): Plugin {
+  return {
+    name: 'github-api-dev',
+    apply: 'serve',
+    configureServer(server) {
+      server.middlewares.use('/api/github', async (req, res) => {
+        if (env.GITHUB_TOKEN && !process.env.GITHUB_TOKEN) {
+          process.env.GITHUB_TOKEN = env.GITHUB_TOKEN;
+        }
+        if (env.GITHUB_USERNAME && !process.env.GITHUB_USERNAME) {
+          process.env.GITHUB_USERNAME = env.GITHUB_USERNAME;
+        }
+
+        try {
+          const method = (req.method ?? 'GET').toUpperCase();
+          let mod: { default: { fetch: (r: Request) => Promise<Response> } };
+          try {
+            mod = (await server.ssrLoadModule('/api/github.ts')) as typeof mod;
+          } catch {
+            mod = (await import('./api/github.ts')) as typeof mod;
+          }
+
+          const headers = new Headers();
+          for (const [k, v] of Object.entries(req.headers)) {
+            if (typeof v === 'string') headers.set(k, v);
+            else if (Array.isArray(v)) headers.set(k, v.join(', '));
+          }
+
+          const webReq = new Request(
+            `http://${req.headers.host ?? 'localhost'}${req.url ?? '/api/github'}`,
+            { method, headers }
+          );
+
+          const response = await mod.default.fetch(webReq);
+          res.statusCode = response.status;
+          response.headers.forEach((value, key) => {
+            res.setHeader(key, value);
+          });
+          const text = await response.text();
+          res.end(text);
+        } catch (err) {
+          console.error('Dev /api/github error:', err);
+          sendJson(res, 500, { ok: false, error: 'Internal dev middleware error.' });
+        }
+      });
+    },
+  };
+}
+
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
   return {
@@ -345,6 +394,7 @@ export default defineConfig(({ mode }) => {
       tailwindcss(),
       kurtaccessSavePlugin(env.VITE_ADMIN_KEY_HASH ?? ''),
       contactDevPlugin(env),
+      githubDevPlugin(env),
     ],
     build: {
       target: 'es2022',

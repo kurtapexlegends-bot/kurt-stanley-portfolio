@@ -1,14 +1,16 @@
 import { useMemo, useState } from 'react';
-import { ArrowDownToLine, Plus } from 'lucide-react';
+import { ArrowDownToLine, FileText, Plus } from 'lucide-react';
 import { usePortfolio } from '../context/PortfolioContext';
 import type { ExperienceItem } from '../data/portfolio';
 import { useReveal } from '../hooks/useReveal';
 import { isExternalHttpUrl, safeHref } from '../utils/url';
+import { GitHubContributions } from './experience/GitHubContributions';
 import { SkillsSection } from './experience/SkillsSection';
 import { useTimelineSpine } from './experience/useTimelineSpine';
 
 interface ExperienceSectionProps {
   onAskSkill?: (skill: string) => void;
+  onOpenResume?: () => void;
 }
 
 const EDUCATION_REGEX =
@@ -26,7 +28,10 @@ function getExperienceKey(
   return `${item.role}-${item.organization}-${item.period}`;
 }
 
-export function ExperienceSection({ onAskSkill }: ExperienceSectionProps) {
+export function ExperienceSection({
+  onAskSkill,
+  onOpenResume,
+}: ExperienceSectionProps) {
   const { data: portfolio } = usePortfolio();
   const { ref: revealRef, isVisible } = useReveal<HTMLDivElement>();
   const resumeHref = safeHref(portfolio.profile.resumeUrl, {
@@ -70,19 +75,30 @@ export function ExperienceSection({ onAskSkill }: ExperienceSectionProps) {
             Experience
           </h2>
 
-          {resumeHref && (
-            <a
-              href={resumeHref}
-              download={!isExternalResume ? portfolio.profile.resumeFileName : undefined}
-              target={isExternalResume ? '_blank' : undefined}
-              rel={isExternalResume ? 'noopener noreferrer' : undefined}
-              aria-label="Download Resume PDF"
-              className="inline-flex min-h-[44px] w-fit items-center gap-2 rounded-md bg-zinc-950 px-4 py-2 text-xs font-medium text-white transition-[color,background-color,box-shadow,transform] duration-150 ease-out hover:bg-zinc-800 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-white"
-            >
-              <ArrowDownToLine className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Resume PDF</span>
-            </a>
-          )}
+          {resumeHref &&
+            (!isExternalResume && onOpenResume ? (
+              <button
+                type="button"
+                onClick={onOpenResume}
+                aria-label="Preview or download Resume PDF"
+                className="inline-flex min-h-[44px] w-fit items-center gap-2 rounded-md bg-zinc-950 px-4 py-2 text-xs font-medium text-white transition-[color,background-color,box-shadow,transform] duration-150 ease-out hover:bg-zinc-800 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-white"
+              >
+                <FileText className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Resume PDF</span>
+              </button>
+            ) : (
+              <a
+                href={resumeHref}
+                download={!isExternalResume ? portfolio.profile.resumeFileName : undefined}
+                target={isExternalResume ? '_blank' : undefined}
+                rel={isExternalResume ? 'noopener noreferrer' : undefined}
+                aria-label="Download Resume PDF"
+                className="inline-flex min-h-[44px] w-fit items-center gap-2 rounded-md bg-zinc-950 px-4 py-2 text-xs font-medium text-white transition-[color,background-color,box-shadow,transform] duration-150 ease-out hover:bg-zinc-800 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-white"
+              >
+                <ArrowDownToLine className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Resume PDF</span>
+              </a>
+            ))}
         </div>
 
         <div ref={containerRef} className="relative pl-7 sm:pl-10">
@@ -216,6 +232,11 @@ export function ExperienceSection({ onAskSkill }: ExperienceSectionProps) {
           skills={portfolio.skills}
           isVisible={isVisible}
           onAskSkill={onAskSkill}
+        />
+
+        <GitHubContributions
+          githubUrl={portfolio.contact.githubUrl}
+          isVisible={isVisible}
         />
       </div>
     </section>
