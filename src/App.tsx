@@ -12,6 +12,12 @@ import { ExperienceSection } from './components/ExperienceSection';
 import { ContactSection, type PrefillInquiry } from './components/ContactSection';
 import { Footer } from './components/Footer';
 import { ChatLauncherButton } from './components/chat/ChatLauncherButton';
+import {
+  clearProjectQueryParam,
+  getInitialProjectId,
+  isKurtAccessPath,
+  mapServiceToInquiryType,
+} from './utils/appRouting';
 import { scrollToContactMessage } from './utils/scrollToSection';
 import { useColorScheme } from './utils/theme';
 
@@ -21,10 +27,13 @@ const loadCommandPalette = () =>
   import('./components/CommandPalette').then((m) => ({ default: m.CommandPalette }));
 const loadPortfolioChatbot = () =>
   import('./components/PortfolioChatbot').then((m) => ({ default: m.PortfolioChatbot }));
+const loadResumeModal = () =>
+  import('./components/ResumeModal').then((m) => ({ default: m.ResumeModal }));
 
 const LazyProjectDrawer = lazy(loadProjectDrawer);
 const LazyCommandPalette = lazy(loadCommandPalette);
 const LazyPortfolioChatbot = lazy(loadPortfolioChatbot);
+const LazyResumeModal = lazy(loadResumeModal);
 
 const MemoNavbar = memo(Navbar);
 const MemoHero = memo(Hero);
@@ -43,53 +52,6 @@ const AdminEditor = import.meta.env.DEV
 const DevUnlockBar = import.meta.env.DEV
   ? lazy(() => import('./components/DevUnlockBar').then((m) => ({ default: m.DevUnlockBar })))
   : null;
-
-function isKurtAccessPath(pathname: string): boolean {
-  const normalized = pathname.replace(/\/+$/, '') || '/';
-  return normalized.toLowerCase() === '/kurtaccess';
-}
-
-function clearProjectQueryParam() {
-  const url = new URL(window.location.href);
-  if (!url.searchParams.has('project')) return;
-  url.searchParams.delete('project');
-  window.history.replaceState({}, '', `${url.pathname}${url.search}${url.hash}`);
-}
-
-function getInitialProjectId(): string | null {
-  try {
-    return new URLSearchParams(window.location.search).get('project');
-  } catch {
-    return null;
-  }
-}
-
-function mapServiceToInquiryType(serviceTitle: string): string {
-  const lower = serviceTitle.toLowerCase();
-  if (lower.includes('ojt') || lower.includes('intern')) {
-    return 'OJT / Internship Opportunity';
-  }
-  if (lower.includes('role or project')) return 'Role or Project Inquiry';
-  if (
-    lower.includes('audit') ||
-    lower.includes('debug') ||
-    lower.includes('feature') ||
-    lower.includes('rescue') ||
-    lower.includes('performance')
-  ) {
-    return 'Codebase Audit / Feature Work';
-  }
-  if (
-    lower.includes('marketing') ||
-    lower.includes('frontend') ||
-    lower.includes('site') ||
-    lower.includes('redesign') ||
-    lower.includes('landing')
-  ) {
-    return 'Website Redesign / Landing Page';
-  }
-  return 'Freelance Web Application';
-}
 
 export default function App() {
   useColorScheme();
@@ -111,6 +73,8 @@ export default function App() {
   const [hasOpenedCommand, setHasOpenedCommand] = useState(false);
   const [hasOpenedDrawer, setHasOpenedDrawer] = useState(() => Boolean(selectedProjectId));
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [resumeOpen, setResumeOpen] = useState(false);
+  const [hasOpenedResume, setHasOpenedResume] = useState(false);
   const [chatMounted, setChatMounted] = useState(false);
   const [chatOpen, setChatOpen] = useState(false);
   const chatTriggerRef = useRef<HTMLButtonElement>(null);
@@ -275,6 +239,16 @@ export default function App() {
     setChatOpen(true);
   }, []);
 
+  const handleOpenResume = useCallback(() => {
+    setMobileMenuOpen(false);
+    setHasOpenedResume(true);
+    setResumeOpen(true);
+  }, []);
+
+  const handleCloseResume = useCallback(() => {
+    setResumeOpen(false);
+  }, []);
+
   const handleAskSkill = useCallback(
     (skill: string) => {
       setChatMounted(true);
@@ -393,13 +367,17 @@ export default function App() {
         onOpenCommandMenu={handleOpenCommandMenu}
         mobileOpen={mobileMenuOpen}
         onMobileOpenChange={setMobileMenuOpen}
+        onOpenResume={handleOpenResume}
       />
 
       <main id="main-content" inert={mobileMenuOpen}>
         <MemoHero onSelectProject={handleSelectProject} />
         <MemoProjectsSection onSelectProject={handleSelectProject} />
+        <MemoExperienceSection
+          onAskSkill={handleAskSkill}
+          onOpenResume={handleOpenResume}
+        />
         <MemoServicesSection onInquireService={handleInquireService} />
-        <MemoExperienceSection onAskSkill={handleAskSkill} />
         <MemoContactSection prefillInquiry={prefillInquiry} />
       </main>
 
@@ -428,6 +406,19 @@ export default function App() {
             onClose={handleCloseCommandMenu}
             onSelectProject={handleSelectProjectFromPalette}
             onOpenChat={handleOpenChat}
+            onOpenResume={handleOpenResume}
+          />
+        </Suspense>
+      )}
+
+      {(resumeOpen || hasOpenedResume) && (
+        <Suspense fallback={null}>
+          <LazyResumeModal
+            open={resumeOpen}
+            resumeUrl={data.profile.resumeUrl}
+            resumeFileName={data.profile.resumeFileName}
+            name={data.profile.name}
+            onClose={handleCloseResume}
           />
         </Suspense>
       )}
@@ -451,6 +442,7 @@ export default function App() {
               externalPrompt={chatPrompt}
               onSelectProject={handleSelectProject}
               onInquireService={handleInquireService}
+              onOpenResume={handleOpenResume}
               offsetBottom={Boolean(import.meta.env.DEV && unlocked)}
               triggerRef={chatTriggerRef}
             />
