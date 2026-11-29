@@ -141,6 +141,7 @@ html.theme-transitioning::view-transition-new(root) {
 html {
   scroll-behavior: smooth;
   scroll-padding-top: 5rem;
+  scroll-padding-bottom: calc(5rem + env(safe-area-inset-bottom, 0px));
   scrollbar-gutter: stable;
   background-color: var(--canvas);
   color: var(--ink);
@@ -372,6 +373,7 @@ html:has(dialog[open]) {
 /* Native <dialog> project case-study drawer */
 dialog.project-drawer {
   contain: layout style paint;
+  overflow: hidden;
   margin: 0;
   margin-left: auto;
   padding: 0;
@@ -437,7 +439,7 @@ dialog.project-drawer[open]::backdrop {
   dialog.project-drawer {
     margin: auto 0 0 0;
     width: 100vw;
-    height: auto;
+    height: 92dvh;
     max-height: 92dvh;
     border-left: 0;
     border-top: 1px solid var(--hairline);
@@ -539,6 +541,7 @@ dialog.command-palette[open]::backdrop {
 
 @media (max-height: 480px) and (max-width: 900px) {
   dialog.project-drawer {
+    height: 96dvh;
     max-height: 96dvh;
     border-radius: 0.375rem 0.375rem 0 0;
   }

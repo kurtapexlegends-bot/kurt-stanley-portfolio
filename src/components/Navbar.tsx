@@ -170,13 +170,17 @@ export function Navbar({
   return (
     <header
       ref={headerRef}
-      className={`sticky top-0 z-30 border-b border-zinc-950/[0.08] transition-colors duration-200 motion-reduce:transition-none dark:border-white/[0.09] ${
-        isScrolled
-          ? 'bg-[#FCFCFB]/95 backdrop-blur-md dark:bg-[#09090B]/95'
-          : 'bg-[#FCFCFB]/80 backdrop-blur-sm dark:bg-[#09090B]/80'
-      }`}
+      className="sticky top-0 z-30 border-b border-zinc-950/[0.08] dark:border-white/[0.09]"
     >
-      <div className="mx-auto flex h-14 max-w-5xl items-center justify-between px-5 sm:h-16 sm:px-6">
+      <div
+        aria-hidden="true"
+        className={`pointer-events-none absolute inset-0 z-10 transition-colors duration-200 motion-reduce:transition-none ${
+          isScrolled
+            ? 'bg-[#FCFCFB]/95 backdrop-blur-md dark:bg-[#09090B]/95'
+            : 'bg-[#FCFCFB]/80 backdrop-blur-sm dark:bg-[#09090B]/80'
+        }`}
+      />
+      <div className="relative z-20 mx-auto flex h-14 max-w-5xl items-center justify-between px-5 sm:h-16 sm:px-6">
         <a
           href="#top"
           className="inline-flex min-h-[44px] items-center gap-2.5 text-sm font-medium tracking-[-0.015em] text-zinc-950 transition-opacity hover:opacity-75 motion-reduce:transition-none dark:text-zinc-50"
@@ -349,7 +353,7 @@ export function Navbar({
       <div
         ref={progressBarRef}
         aria-hidden="true"
-        className="pointer-events-none absolute right-0 bottom-0 left-0 h-[1.5px] origin-left bg-[#09090B] will-change-transform motion-reduce:transition-none dark:bg-zinc-100"
+        className="pointer-events-none absolute right-0 bottom-0 left-0 z-30 h-[1.5px] origin-left bg-[#09090B] will-change-transform motion-reduce:transition-none dark:bg-zinc-100"
         style={{ transform: 'scaleX(0)' }}
       />
     </header>
