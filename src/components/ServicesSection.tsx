@@ -206,15 +206,40 @@ export function ServicesSection({ onInquireService }: ServicesSectionProps) {
 
         {/* Desktop: atomic grid-template-columns pillars with hover-intent & fixed inner width */}
         {serviceCount > 0 && (
-          <div
-            onPointerLeave={cancelHoverIntent}
-            style={{
-              gridTemplateColumns: portfolio.services
-                .map((_, i) => (i === safeServiceIndex ? '4.2fr' : '1fr'))
-                .join(' '),
-            }}
-            className="mt-8 hidden h-[368px] divide-x divide-zinc-950/[0.08] overflow-hidden rounded-lg bg-white ring-1 ring-zinc-950/[0.08] transition-[grid-template-columns] duration-[650ms] ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none dark:divide-white/[0.09] dark:bg-[#111113] dark:ring-white/[0.1] lg:grid"
-          >
+          <div className="relative mt-8 hidden lg:block">
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute -top-2 -left-1.5 select-none font-mono text-[11px] leading-none text-zinc-950/25 dark:text-white/20"
+            >
+              +
+            </span>
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute -top-2 -right-1.5 select-none font-mono text-[11px] leading-none text-zinc-950/25 dark:text-white/20"
+            >
+              +
+            </span>
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute -bottom-2 -left-1.5 select-none font-mono text-[11px] leading-none text-zinc-950/25 dark:text-white/20"
+            >
+              +
+            </span>
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute -right-1.5 -bottom-2 select-none font-mono text-[11px] leading-none text-zinc-950/25 dark:text-white/20"
+            >
+              +
+            </span>
+            <div
+              onPointerLeave={cancelHoverIntent}
+              style={{
+                gridTemplateColumns: portfolio.services
+                  .map((_, i) => (i === safeServiceIndex ? '4.2fr' : '1fr'))
+                  .join(' '),
+              }}
+              className="grid h-[368px] divide-x divide-zinc-950/[0.08] overflow-hidden rounded-lg bg-white ring-1 ring-zinc-950/[0.08] transition-[grid-template-columns] duration-[650ms] ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none dark:divide-white/[0.09] dark:bg-[#111113] dark:ring-white/[0.1]"
+            >
             {portfolio.services.map((service, idx) => {
               const isActive = idx === safeServiceIndex;
               return (
@@ -347,6 +372,7 @@ export function ServicesSection({ onInquireService }: ServicesSectionProps) {
                 </article>
               );
             })}
+            </div>
           </div>
         )}
       </div>
