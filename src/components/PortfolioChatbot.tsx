@@ -366,18 +366,26 @@ function PortfolioChatbotImpl({
   const showStarterChips = messages.length <= 1;
 
   return (
-    <div
-      ref={panelRef}
-      id="portfolio-chatbot-panel"
-      role="dialog"
-      aria-label="Portfolio assistant"
-      aria-hidden={!open}
-      inert={!open}
-      data-open={open ? 'true' : 'false'}
-      className={`chatbot-panel fixed inset-x-3 bottom-3 z-40 flex max-h-[82dvh] origin-bottom-right flex-col overflow-hidden rounded-lg bg-white text-zinc-950 shadow-[0_24px_64px_-12px_rgba(9,9,11,0.16)] ring-1 ring-zinc-950/[0.1] dark:bg-[#111113] dark:text-zinc-50 dark:shadow-[0_24px_64px_-12px_rgba(0,0,0,0.72)] dark:ring-white/[0.12] sm:inset-x-auto sm:right-6 sm:w-[380px] sm:max-h-[min(75dvh,540px)] ${
-        offsetBottom ? 'sm:bottom-[7.5rem]' : 'sm:bottom-20'
-      }`}
-    >
+    <>
+      <div
+        aria-hidden="true"
+        onClick={() => onOpenChange(false)}
+        className={`fixed inset-0 z-30 bg-zinc-950/25 backdrop-blur-[1px] transition-opacity duration-200 motion-reduce:transition-none dark:bg-black/50 sm:hidden ${
+          open ? 'opacity-100' : 'pointer-events-none opacity-0'
+        }`}
+      />
+      <div
+        ref={panelRef}
+        id="portfolio-chatbot-panel"
+        role="dialog"
+        aria-label="Portfolio assistant"
+        aria-hidden={!open}
+        inert={!open}
+        data-open={open ? 'true' : 'false'}
+        className={`chatbot-panel fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 flex max-h-[min(82dvh,calc(100dvh-1.5rem-env(safe-area-inset-bottom)))] origin-bottom-right flex-col overflow-hidden rounded-lg bg-white text-zinc-950 shadow-[0_24px_64px_-12px_rgba(9,9,11,0.16)] ring-1 ring-zinc-950/[0.1] dark:bg-[#111113] dark:text-zinc-50 dark:shadow-[0_24px_64px_-12px_rgba(0,0,0,0.72)] dark:ring-white/[0.12] sm:inset-x-auto sm:right-6 sm:w-[380px] sm:max-h-[min(75dvh,540px)] ${
+          offsetBottom ? 'sm:bottom-[7.5rem]' : 'sm:bottom-20'
+        }`}
+      >
       <div role="status" aria-live="polite" aria-atomic="true" className="sr-only">
         {liveAnnouncement}
       </div>
@@ -460,7 +468,8 @@ function PortfolioChatbotImpl({
           <ArrowUp className="h-4 w-4" aria-hidden="true" />
         </button>
       </form>
-    </div>
+      </div>
+    </>
   );
 }
 
