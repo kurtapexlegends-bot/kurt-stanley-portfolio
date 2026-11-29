@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowDownToLine, ArrowRight, Github, Linkedin } from 'lucide-react';
+import { ArrowRight, Github, Linkedin } from 'lucide-react';
 import { usePortfolio } from '../context/PortfolioContext';
 import type { ProjectItem } from '../data/portfolio';
-import { isExternalHttpUrl, safeHref } from '../utils/url';
+import { safeHref } from '../utils/url';
 import { HeroMobileFeaturedRow } from './hero/HeroMobileFeaturedRow';
 import { HeroShowcase } from './hero/HeroShowcase';
 
@@ -253,8 +253,6 @@ export function Hero({ onSelectProject }: HeroProps) {
 
   const githubHref = safeHref(contact.githubUrl);
   const linkedinHref = safeHref(contact.linkedinUrl);
-  const resumeHref = safeHref(profile.resumeUrl, { httpsOrRootOnly: true });
-  const isExternalResume = isExternalHttpUrl(resumeHref);
   const hasProjects = projects.length > 0;
 
   return (
@@ -312,20 +310,6 @@ export function Hero({ onSelectProject }: HeroProps) {
               >
                 <span>Get in Touch</span>
               </a>
-
-              {resumeHref && (
-                <a
-                  href={resumeHref}
-                  download={!isExternalResume ? profile.resumeFileName : undefined}
-                  target={isExternalResume ? '_blank' : undefined}
-                  rel={isExternalResume ? 'noopener noreferrer' : undefined}
-                  aria-label="Download Resume PDF"
-                  className="col-span-2 inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-md bg-white px-3.5 py-2.5 text-sm font-medium text-zinc-950 ring-1 ring-zinc-950/[0.12] transition-[color,background-color,box-shadow,transform] duration-150 ease-out hover:bg-zinc-50 hover:ring-zinc-950/25 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none dark:bg-[#111113] dark:text-zinc-100 dark:ring-white/[0.12] dark:hover:bg-zinc-900 dark:hover:ring-white/25 sm:col-span-1 sm:px-4"
-                >
-                  <ArrowDownToLine className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                  <span>Resume PDF</span>
-                </a>
-              )}
 
               <div className="hidden items-center gap-2 sm:ml-1 sm:flex">
                 {githubHref && (

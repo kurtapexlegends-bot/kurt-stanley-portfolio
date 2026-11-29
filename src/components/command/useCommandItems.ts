@@ -52,16 +52,16 @@ const SECTION_COMMANDS: Array<{
     keywords: 'work projects portfolio case studies selected',
   },
   {
+    id: 'experience',
+    label: 'Experience',
+    subtitle: '#experience',
+    keywords: 'experience resume career education skills stack github contributions activity',
+  },
+  {
     id: 'services',
     label: 'Services',
     subtitle: '#services',
     keywords: 'services capabilities freelance ojt',
-  },
-  {
-    id: 'experience',
-    label: 'Experience',
-    subtitle: '#experience',
-    keywords: 'experience resume career education skills stack',
   },
   {
     id: 'contact',
@@ -77,6 +77,7 @@ interface UseCommandItemsOptions {
   restoreTriggerFocus: () => void;
   onSelectProject: (project: ProjectItem) => void;
   onOpenChat?: () => void;
+  onOpenResume?: () => void;
   openGenRef: { current: number };
   copyTimerRef: { current: number | undefined };
   clearCopyTimer: () => void;
@@ -89,6 +90,7 @@ export function useCommandItems({
   restoreTriggerFocus,
   onSelectProject,
   onOpenChat,
+  onOpenResume,
   openGenRef,
   copyTimerRef,
   clearCopyTimer,
@@ -236,15 +238,21 @@ export function useCommandItems({
     });
     if (resumeHref) {
       const isExternalResume = isExternalHttpUrl(resumeHref);
+      const canPreviewResume = !isExternalResume && Boolean(onOpenResume);
       items.push({
         id: 'action-download-resume',
         group: 'Quick Actions',
-        label: 'Download Resume PDF',
+        label: canPreviewResume ? 'Preview Resume PDF' : 'Download Resume PDF',
         subtitle: portfolio.profile.resumeFileName || 'resume.pdf',
-        keywords: 'download resume cv pdf profile',
+        keywords: 'download preview resume cv pdf profile',
         icon: ArrowDownToLine,
         isExternal: isExternalResume,
         run: () => {
+          if (canPreviewResume && onOpenResume) {
+            closeDialog(true);
+            onOpenResume();
+            return;
+          }
           const anchor = document.createElement('a');
           anchor.href = resumeHref;
           if (isExternalResume) {
@@ -306,6 +314,7 @@ export function useCommandItems({
     restoreTriggerFocus,
     onSelectProject,
     onOpenChat,
+    onOpenResume,
     openGenRef,
     copyTimerRef,
     clearCopyTimer,

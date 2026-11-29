@@ -27,6 +27,7 @@ export interface CommandPaletteProps {
   onClose: () => void;
   onSelectProject: (project: ProjectItem) => void;
   onOpenChat?: () => void;
+  onOpenResume?: () => void;
 }
 
 export function CommandPalette({
@@ -34,6 +35,7 @@ export function CommandPalette({
   onClose,
   onSelectProject,
   onOpenChat,
+  onOpenResume,
 }: CommandPaletteProps) {
   const { data: portfolio } = usePortfolio();
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -152,6 +154,7 @@ export function CommandPalette({
     restoreTriggerFocus,
     onSelectProject,
     onOpenChat,
+    onOpenResume,
     openGenRef,
     copyTimerRef,
     clearCopyTimer,
