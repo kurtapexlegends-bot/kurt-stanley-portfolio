@@ -186,7 +186,7 @@ export function Navbar({
           href="#top"
           className="inline-flex min-h-[44px] items-center gap-2.5 text-sm font-medium tracking-[-0.015em] text-zinc-950 transition-opacity hover:opacity-75 motion-reduce:transition-none dark:text-zinc-50"
         >
-          <span className="inline-flex h-7 min-w-7 items-center justify-center rounded-md bg-zinc-950 px-1.5 font-mono text-[11px] font-medium text-white dark:bg-zinc-100 dark:text-zinc-950">
+          <span className="inline-flex h-7 min-w-7 items-center justify-center rounded-md bg-zinc-950 px-1.5 font-mono text-[11px] font-medium tracking-[-0.02em] text-white ring-1 ring-inset ring-white/20 dark:bg-zinc-100 dark:text-zinc-950 dark:ring-zinc-950/20">
             {portfolio.profile.initials}
           </span>
           <span>{portfolio.profile.name}</span>

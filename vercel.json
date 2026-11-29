@@ -69,6 +69,15 @@
       ]
     },
     {
+      "source": "/favicon.svg",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=86400, stale-while-revalidate=604800"
+        }
+      ]
+    },
+    {
       "source": "/Kurt-Stanley-Resume.pdf",
       "headers": [
         {
@@ -118,7 +127,7 @@
   ],
   "rewrites": [
     {
-      "source": "/((?!api/|assets/|projects/|og-image\\.png|robots\\.txt|Kurt-Stanley-Resume\\.pdf).*)",
+      "source": "/((?!api/|assets/|projects/|og-image\\.png|favicon\\.svg|robots\\.txt|Kurt-Stanley-Resume\\.pdf).*)",
       "destination": "/index.html"
     }
   ]
