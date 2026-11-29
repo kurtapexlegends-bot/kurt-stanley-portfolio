@@ -120,7 +120,7 @@ export function ContactDirectInfo({
               type="button"
               onClick={onCopyEmail}
               aria-label={emailCopyState === 'copied' ? 'Email copied' : 'Copy email address'}
-              className={`inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-md bg-white px-2.5 py-1.5 text-xs font-medium ring-1 transition-[color,background-color,box-shadow,transform] duration-150 ease-out hover:bg-zinc-50 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none dark:bg-[#111113] dark:hover:bg-zinc-900 sm:min-h-[38px] sm:px-3 lg:px-2.5 ${
+              className={`inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-md bg-white px-2.5 py-1.5 text-xs font-medium ring-1 transition-[color,background-color,box-shadow,transform] duration-150 ease-out hover:bg-zinc-50 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none dark:bg-[#111113] dark:hover:bg-zinc-900 sm:px-3 lg:min-h-[38px] lg:px-2.5 ${
                 emailCopyState === 'failed'
                   ? 'text-red-700 ring-red-300 hover:ring-red-400 dark:text-red-400 dark:ring-red-500/40 dark:hover:ring-red-500/60'
                   : 'text-zinc-950 ring-zinc-950/[0.1] hover:ring-zinc-950/25 dark:text-zinc-100 dark:ring-white/[0.12] dark:hover:ring-white/25'

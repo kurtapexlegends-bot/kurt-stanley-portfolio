@@ -82,7 +82,7 @@ export function SkillsSection({
             type="button"
             aria-pressed={viewMode === 'marquee'}
             onClick={() => setViewMode('marquee')}
-            className={`min-h-[36px] rounded px-3 text-xs font-medium transition-colors duration-150 motion-reduce:transition-none ${
+            className={`min-h-[44px] rounded px-3 text-xs font-medium transition-colors duration-150 motion-reduce:transition-none lg:min-h-[36px] ${
               viewMode === 'marquee'
                 ? 'bg-zinc-950 text-white dark:bg-zinc-100 dark:text-zinc-950'
                 : 'text-zinc-600 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-zinc-50'
@@ -94,7 +94,7 @@ export function SkillsSection({
             type="button"
             aria-pressed={viewMode === 'index'}
             onClick={() => setViewMode('index')}
-            className={`min-h-[36px] rounded px-3 text-xs font-medium transition-colors duration-150 motion-reduce:transition-none ${
+            className={`min-h-[44px] rounded px-3 text-xs font-medium transition-colors duration-150 motion-reduce:transition-none lg:min-h-[36px] ${
               viewMode === 'index'
                 ? 'bg-zinc-950 text-white dark:bg-zinc-100 dark:text-zinc-950'
                 : 'text-zinc-600 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-zinc-50'
