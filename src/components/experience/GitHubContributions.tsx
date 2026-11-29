@@ -175,7 +175,7 @@ export function GitHubContributions({
             href={profileHref}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex min-h-[36px] items-center gap-1 font-mono text-xs text-zinc-600 transition-colors hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-zinc-50"
+            className="inline-flex min-h-[44px] items-center gap-1 font-mono text-xs text-zinc-600 transition-colors hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-zinc-50 lg:min-h-[36px]"
           >
             <span>{profileHandle}</span>
             <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -307,14 +307,26 @@ export function GitHubContributions({
                               aria-hidden="true"
                             />
                           ))}
-                          {week.map((day) => (
-                            <span
-                              key={day.date}
-                              onMouseEnter={() => setHoveredDay(day)}
-                              title={formatDayReadout(day)}
-                              className={`block h-[11px] w-[11px] rounded-[2px] transition-opacity duration-100 hover:ring-1 hover:ring-zinc-950/60 dark:hover:ring-white/60 ${LEVEL_CLASSES[day.level]}`}
-                            />
-                          ))}
+                          {week.map((day) => {
+                            const isSelected = hoveredDay?.date === day.date;
+                            return (
+                              <span
+                                key={day.date}
+                                onMouseEnter={() => setHoveredDay(day)}
+                                onClick={() =>
+                                  setHoveredDay((prev) =>
+                                    prev?.date === day.date ? null : day
+                                  )
+                                }
+                                title={formatDayReadout(day)}
+                                className={`block h-[11px] w-[11px] cursor-pointer rounded-[2px] transition-opacity duration-100 hover:ring-1 hover:ring-zinc-950/60 dark:hover:ring-white/60 ${
+                                  isSelected
+                                    ? 'ring-1 ring-zinc-950/70 dark:ring-white/75'
+                                    : ''
+                                } ${LEVEL_CLASSES[day.level]}`}
+                              />
+                            );
+                          })}
                         </div>
                       );
                     })}
@@ -330,15 +342,20 @@ export function GitHubContributions({
                   : `${activity.activeDays} active days · ${activity.currentStreak}d current streak · ${activity.longestStreak}d best`}
               </span>
 
-              <div className="flex items-center gap-1.5" aria-hidden="true">
-                <span>Less</span>
-                {([0, 1, 2, 3, 4] as const).map((lvl) => (
-                  <span
-                    key={lvl}
-                    className={`h-[10px] w-[10px] rounded-[2px] ${LEVEL_CLASSES[lvl]}`}
-                  />
-                ))}
-                <span>More</span>
+              <div className="flex items-center gap-2">
+                <span className="text-[10px] text-zinc-400 dark:text-zinc-500 sm:hidden">
+                  Tap cell · Swipe
+                </span>
+                <div className="flex items-center gap-1.5" aria-hidden="true">
+                  <span>Less</span>
+                  {([0, 1, 2, 3, 4] as const).map((lvl) => (
+                    <span
+                      key={lvl}
+                      className={`h-[10px] w-[10px] rounded-[2px] ${LEVEL_CLASSES[lvl]}`}
+                    />
+                  ))}
+                  <span>More</span>
+                </div>
               </div>
             </div>
           </div>

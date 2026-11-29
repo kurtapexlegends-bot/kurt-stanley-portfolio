@@ -54,7 +54,7 @@ export function HeroMobileFeaturedRow({
       aria-label={`Open latest build: ${shortTitle}`}
       className="group flex min-h-[68px] w-full items-center gap-3 rounded-lg bg-white p-2.5 text-left ring-1 ring-zinc-950/[0.08] transition-[background-color,box-shadow,transform] duration-150 ease-out hover:bg-zinc-50 hover:ring-zinc-950/20 active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-950 motion-reduce:transition-none motion-reduce:transform-none dark:bg-[#111113] dark:ring-white/[0.1] dark:hover:bg-zinc-900/70 dark:hover:ring-white/20 dark:focus-visible:outline-zinc-100"
     >
-      <div className="h-12 w-[76px] shrink-0 overflow-hidden rounded-md bg-zinc-50 ring-1 ring-zinc-950/[0.08] dark:bg-zinc-900 dark:ring-white/[0.1]">
+      <div className="h-12 w-[76px] shrink-0 overflow-hidden rounded-md bg-zinc-50 ring-1 ring-zinc-950/[0.08] dark:bg-zinc-900 dark:ring-white/[0.1] sm:h-14 sm:w-[96px]">
         {showThumb ? (
           <img
             src={imageSrc}

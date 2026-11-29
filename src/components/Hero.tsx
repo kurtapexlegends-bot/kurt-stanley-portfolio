@@ -277,7 +277,7 @@ export function Hero({ onSelectProject }: HeroProps) {
               </span>
             </div>
 
-            <h1 className="hero-stagger-2 mt-3 max-w-[19ch] text-balance text-[1.8rem] leading-[1.13] font-medium tracking-[-0.035em] text-zinc-950 dark:text-zinc-50 sm:mt-4 sm:text-[2.65rem] sm:leading-[1.08] lg:text-[2.9rem] lg:leading-[1.07]">
+            <h1 className="hero-stagger-2 mt-3 max-w-[19ch] text-balance text-[1.55rem] leading-[1.15] font-medium tracking-[-0.035em] text-zinc-950 dark:text-zinc-50 min-[375px]:text-[1.8rem] min-[375px]:leading-[1.13] sm:mt-4 sm:text-[2.65rem] sm:leading-[1.08] lg:text-[2.9rem] lg:leading-[1.07]">
               {profile.headline}
             </h1>
 
@@ -340,13 +340,13 @@ export function Hero({ onSelectProject }: HeroProps) {
 
           {hasProjects && (
             <div className="hero-stagger-4 min-w-0 lg:col-span-5">
-              <div className="lg:hidden">
+              <div className="md:hidden">
                 <HeroMobileFeaturedRow
                   project={projects[0]}
                   onSelectProject={onSelectProject}
                 />
               </div>
-              <div className="hidden lg:block">
+              <div className="hidden md:block md:max-w-2xl lg:max-w-none">
                 <HeroShowcase projects={projects} onSelectProject={onSelectProject} />
               </div>
             </div>
