@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none">
+  <style>
+    .bg { fill: #09090b; }
+    .frame { stroke: rgba(255, 255, 255, 0.22); }
+    .ink { fill: #fafafa; }
+    @media (prefers-color-scheme: dark) {
+      .bg { fill: #fafafa; }
+      .frame { stroke: rgba(9, 9, 11, 0.2); }
+      .ink { fill: #09090b; }
+    }
+  </style>
+  <rect width="32" height="32" rx="6" class="bg" />
+  <rect x="2.5" y="2.5" width="27" height="27" rx="4" class="frame" stroke-width="1" />
+  <text
+    x="16"
+    y="17"
+    dominant-baseline="middle"
+    text-anchor="middle"
+    class="ink"
+    font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace"
+    font-size="10.5"
+    font-weight="700"
+    letter-spacing="-0.03em"
+  >KST</text>
+</svg>
