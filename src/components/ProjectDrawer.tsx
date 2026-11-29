@@ -10,7 +10,7 @@ import {
 import type { ProjectItem } from '../data/portfolio';
 import { useDialogBackdropClose } from '../hooks/useDialogBackdropClose';
 import { safeHref } from '../utils/url';
-import { ProjectSchematicPreview } from './projects/ProjectSchematicPreview';
+import { ProjectMediaStage } from './projects/ProjectMediaStage';
 import {
   markProjectImageFailed,
   useSharedFailedImages,
@@ -267,19 +267,12 @@ export function ProjectDrawer({
               </p>
             </div>
 
-            {showImage ? (
-              <div className="aspect-[16/10] w-full overflow-hidden rounded-md bg-zinc-50 ring-1 ring-zinc-950/[0.08] dark:bg-zinc-900 dark:ring-white/[0.1]">
-                <img
-                  src={imageSrc}
-                  alt={`${renderedProject.title} screenshot`}
-                  decoding="async"
-                  onError={() => markProjectImageFailed(renderedProject.id)}
-                  className="h-full w-full object-cover object-top"
-                />
-              </div>
-            ) : (
-              <ProjectSchematicPreview previewType={renderedProject.previewType} />
-            )}
+            <ProjectMediaStage
+              project={renderedProject}
+              imageSrc={imageSrc}
+              showImage={showImage}
+              onImageError={markProjectImageFailed}
+            />
 
             <div className="rounded-r-md border-l-2 border-zinc-950 bg-[#FCFCFB] px-4 py-3.5 dark:border-zinc-100 dark:bg-[#09090B]">
               <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-zinc-500 dark:text-zinc-400">
