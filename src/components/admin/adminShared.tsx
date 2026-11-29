@@ -1,6 +1,7 @@
 import type { ReactNode, RefObject } from 'react';
 import {
   MAX_PORTFOLIO_BYTES,
+  MAX_PROJECT_GALLERY_ITEMS,
   isValidPortfolioData,
   sanitizeAndValidatePortfolio,
   type PortfolioData,
@@ -131,13 +132,45 @@ export function validatePortfolioDraft(
     req(`${pre}.title`, p.title, 'Project title');
     req(`${pre}.summary`, p.summary, 'Card summary');
     req(`${pre}.role`, p.role, 'Role');
-    if (
-      (p.imageUrl ?? '').trim() &&
-      !safeHref(p.imageUrl, { httpsOrRootOnly: true })
-    ) {
-      errors[`${pre}.imageUrl`] =
-        'Enter a root path (/projects/...) or an https:// URL.';
+
+    const rootOrHttpsFields: Array<
+      ['imageUrl' | 'mobileImageUrl' | 'walkthroughUrl', string | undefined]
+    > = [
+      ['imageUrl', p.imageUrl],
+      ['mobileImageUrl', p.mobileImageUrl],
+      ['walkthroughUrl', p.walkthroughUrl],
+    ];
+    for (const [field, val] of rootOrHttpsFields) {
+      if ((val ?? '').trim() && !safeHref(val, { httpsOrRootOnly: true })) {
+        errors[`${pre}.${field}`] =
+          'Enter a root path (/projects/...) or an https:// URL.';
+      }
     }
+
+    if (p.gallery && p.gallery.length > 0) {
+      if (p.gallery.length > MAX_PROJECT_GALLERY_ITEMS) {
+        errors[`${pre}.gallery`] =
+          `Maximum ${MAX_PROJECT_GALLERY_ITEMS} gallery screens allowed.`;
+      }
+      p.gallery.forEach((item, gIdx) => {
+        const gPre = `${pre}.gallery.${gIdx}`;
+        req(`${gPre}.label`, item.label, 'Screen label');
+        if (!(item.src ?? '').trim()) {
+          errors[`${gPre}.src`] = 'Media path or URL is required.';
+        } else if (!safeHref(item.src, { httpsOrRootOnly: true })) {
+          errors[`${gPre}.src`] =
+            'Enter a root path (/projects/...) or an https:// URL.';
+        }
+        if (
+          (item.mobileSrc ?? '').trim() &&
+          !safeHref(item.mobileSrc, { httpsOrRootOnly: true })
+        ) {
+          errors[`${gPre}.mobileSrc`] =
+            'Enter a root path (/projects/...) or an https:// URL.';
+        }
+      });
+    }
+
     if ((p.liveUrl ?? '').trim() && !safeHref(p.liveUrl)) {
       errors[`${pre}.liveUrl`] =
         'Enter a valid http(s):// URL or root path (/...).';

@@ -31,17 +31,52 @@
         "Supabase",
         "Vercel"
       ],
-      "outcome": "490 automated tests (3,281 passing assertions) across ERP, payments, logistics, and RBAC; deployed live on Vercel + Neon PostgreSQL",
+      "outcome": "490 automated tests (3,281 passing assertions) across 82 controllers, 61 services, and 222 migrations; deployed live on Vercel + Neon PostgreSQL",
       "problem": "Local Cavite pottery studios managed inventory, staff shifts, payroll, and online orders manually, while buyers struggled to inspect handmade ceramic glazes and dimensions before checkout.",
       "approach": "Built a Laravel 12 + Inertia React platform pairing an interactive WebGL .glb/.gltf 3D product viewer with studio ERP modules, PayMongo HMAC webhooks, Lalamove courier booking, and Supabase real-time chat.",
       "highlights": [
-        "Interactive 360-degree Three.js / React Three Fiber 3D inspection engine per product variant",
-        "Multi-tenant RBAC across super_admin, artisan, staff, and buyer boundaries with single-device session guards",
-        "PostgreSQL-strict dual-DB verification, automated payroll ledger sync, and Recharts margin analytics"
+        "Interactive 360-degree Three.js / React Three Fiber .glb/.gltf product viewer and studio 3D asset manager per SKU",
+        "Multi-tenant RBAC across super_admin, artisan, staff, supplier, and buyer roles with single-device session guards",
+        "Full studio ERP suite: Walk-In POS, PayMongo & Lalamove logistics, B2B Supply Hub, HR/payroll runs, and Recharts margin analytics"
       ],
       "index": "01",
       "previewType": "commerce",
       "imageUrl": "/projects/likhang-kamay.webp",
+      "mobileImageUrl": "/projects/likhang-kamay-mobile.webp",
+      "walkthroughUrl": "/projects/likhang-kamay-walkthrough.mp4",
+      "gallery": [
+        {
+          "label": "Storefront",
+          "src": "/projects/likhang-kamay.webp",
+          "caption": "Editorial Cavite artisan pottery landing page with live search, category bar, and mobile bottom navigation.",
+          "mobileSrc": "/projects/likhang-kamay-mobile.webp"
+        },
+        {
+          "label": "Marketplace",
+          "src": "/projects/likhang-kamay-marketplace.webp",
+          "caption": "Multi-studio catalog with category, price range, rating filters, and followed-artisan sorting."
+        },
+        {
+          "label": "3D Studio",
+          "src": "/projects/likhang-kamay-3d-studio.webp",
+          "caption": "Three.js / React Three Fiber 3D model workspace for inspecting, lighting, and managing .glb/.gltf product meshes."
+        },
+        {
+          "label": "Dashboard",
+          "src": "/projects/likhang-kamay-dashboard.webp",
+          "caption": "Artisan command center tracking revenue trends, shop health alerts, and Recharts category sales splits."
+        },
+        {
+          "label": "Orders",
+          "src": "/projects/likhang-kamay-orders.webp",
+          "caption": "Multi-stage fulfillment queue with GCash verification badges, Lalamove/in-house route previews, and receipt printing."
+        },
+        {
+          "label": "HR & Payroll",
+          "src": "/projects/likhang-kamay-payroll.webp",
+          "caption": "Staff directory, shift attendance status, worked-hour logs, and automated monthly payroll run management."
+        }
+      ],
       "liveUrl": "https://likhang-kamay.vercel.app/",
       "repoUrl": "https://github.com/kurtapexlegends-bot/LikhangKamay"
     },
@@ -61,17 +96,52 @@
         "Tailwind CSS v4",
         "PostgreSQL"
       ],
-      "outcome": "Multi-tenant cashier/hub isolation, ACID transaction guards, soft-delete safety, and trait-driven analytics cache invalidation",
+      "outcome": "128 passing automated tests (976 assertions) across 5 RBAC roles, 66 REST API endpoints, and strict hub_id multi-tenant isolation",
       "problem": "Franchise branches and central hubs needed isolated ordering, inventory, payroll, and analytics flows without cross-hub data leaks or stale cache rollups.",
       "approach": "Separated a slim-controller Laravel REST API (Sanctum + Spatie Permission RBAC and dedicated service classes) from a modular Next.js App Router / React 19 frontend with strict 44px mobile ergonomics.",
       "highlights": [
-        "Strict hub_id tenant isolation across cashier, franchise, and admin endpoints",
-        "Additive relational migrations with ACID transactions and soft-delete safety",
-        "InvalidatesAnalyticsCache model trait keeping branch inventory and expense dashboards current"
+        "5-role Spatie RBAC and strict hub_id tenant isolation across 66 REST endpoints, 20 controllers, and 34 Form Requests",
+        "Multi-channel branch POS (walk-in, Grab, Foodpanda, Shopee, TikTok) with shift tracking, 5% sales commissions, and ACID payroll/order transactions",
+        "FIFO batch inventory, recipe-level COGS & food-waste analytics, and InvalidatesAnalyticsCache model trait across 32 additive migrations"
       ],
       "index": "02",
       "previewType": "dashboard",
       "imageUrl": "/projects/pastil-ni-liling.webp",
+      "mobileImageUrl": "/projects/pastil-ni-liling-mobile.webp",
+      "walkthroughUrl": "/projects/pastil-ni-liling-walkthrough.mp4",
+      "gallery": [
+        {
+          "label": "Storefront",
+          "src": "/projects/pastil-ni-liling.webp",
+          "caption": "Direct-to-consumer storefront with live settings, featured Mindanao pastil catalog, and branch trust metrics.",
+          "mobileSrc": "/projects/pastil-ni-liling-mobile.webp"
+        },
+        {
+          "label": "Admin",
+          "src": "/projects/pastil-ni-liling-admin.webp",
+          "caption": "HQ control center managing B2C customer orders, B2B commissary restocks, and validated fulfillment transitions."
+        },
+        {
+          "label": "Cashier POS",
+          "src": "/projects/pastil-ni-liling-cashier.webp",
+          "caption": "Branch POS terminal with live hub stock counts, category filters, offline sync buffer, and multi-channel checkout."
+        },
+        {
+          "label": "Inventory",
+          "src": "/projects/pastil-ni-liling-inventory.webp",
+          "caption": "Commissary raw ingredients, FIFO production batch tracking, expiry markdowns, and recipe formulation mappings."
+        },
+        {
+          "label": "Payroll",
+          "src": "/projects/pastil-ni-liling-payroll.webp",
+          "caption": "Branch shift attendance registry and payout calculator combining hourly shift logs with 5% cashier POS commissions."
+        },
+        {
+          "label": "Analytics",
+          "src": "/projects/pastil-ni-liling-analytics.webp",
+          "caption": "Executive intelligence dashboard computing revenue vs. COGS, labor, FIFO food waste, and safety-stock ratios."
+        }
+      ],
       "repoUrl": "https://github.com/kurtapexlegends-bot/pastil-ni-liling"
     },
     {
@@ -91,17 +161,52 @@
         "Zod",
         "Vercel Blob"
       ],
-      "outcome": "Deployed live on Vercel with interactive RSVP persistence, live guest count search, and one-click CSV export",
+      "outcome": "Live on Vercel with a 6-chapter Framer Motion storybook, ETag-locked Vercel Blob storage, and HMAC-protected /kingkong RSVP admin",
       "problem": "Family event organizers needed a mobile-friendly digital invitation that collects structured RSVPs, updates venue media dynamically, and exports guest lists without spreadsheets.",
       "approach": "Built a Next.js 15 + Framer Motion invitation flow backed by Zod validation, Vercel Blob media publishing, and a protected /kingkong RSVP admin portal.",
       "highlights": [
-        "Tap-to-open animated cover, venue map links (Google Maps & Waze), and calendar download",
-        "Type-safe RSVP validation with Zod and persistent Vercel Blob guest/media storage",
-        "Private admin dashboard to search replies, record offline confirmations, and export filtered CSV lists"
+        "Tap-or-pull 3D envelope cover unlocking 6 animated chapters with dress-code swatches, Google Maps/Waze links, and .ics calendar export",
+        "Zod-validated RSVP submissions and SHA-256 editKey ownership checks persisted to private Vercel Blob with ETag optimistic concurrency",
+        "HMAC-SHA256 cookie-gated /kingkong host dashboard for live invitation publishing, 4 MB media uploads, and formula-safe CSV export"
       ],
       "index": "03",
       "previewType": "commerce",
       "imageUrl": "/projects/linggit-event-suite.webp",
+      "mobileImageUrl": "/projects/linggit-event-suite-mobile.webp",
+      "walkthroughUrl": "/projects/linggit-event-suite-walkthrough.mp4",
+      "gallery": [
+        {
+          "label": "Cover",
+          "src": "/projects/linggit-event-suite.webp",
+          "caption": "Tap-or-pull 3D envelope cover with embossed sun wax seal, audio toggle, and confetti reveal.",
+          "mobileSrc": "/projects/linggit-event-suite-mobile.webp"
+        },
+        {
+          "label": "Dress Code",
+          "src": "/projects/linggit-event-suite-palette.webp",
+          "caption": "Interactive neutral outfit swatch picker with live garment preview and copyable hex codes."
+        },
+        {
+          "label": "Venue & Map",
+          "src": "/projects/linggit-event-suite-venue.webp",
+          "caption": "Illustrated venue pin with Google Maps, Waze, address copy, and RFC-5545 .ics calendar export."
+        },
+        {
+          "label": "Celebration",
+          "src": "/projects/linggit-event-suite-candle.webp",
+          "caption": "Interactive Potty Tinay chime, birthday candle blow-out, milestone badges, and expandable party schedule."
+        },
+        {
+          "label": "RSVP Form",
+          "src": "/projects/linggit-event-suite-rsvp.webp",
+          "caption": "Zod-validated RSVP form with attendance toggle, adult/child headcount steppers, and guest wish input."
+        },
+        {
+          "label": "Host Portal",
+          "src": "/projects/linggit-event-suite-admin.webp",
+          "caption": "HMAC-SHA256 cookie-protected /kingkong host workspace for live copy/media publishing and CSV guest export."
+        }
+      ],
       "liveUrl": "https://linggit-first-birthday.vercel.app/",
       "repoUrl": "https://github.com/kurtapexlegends-bot/linggit-first-birthday"
     },
@@ -122,13 +227,13 @@
         "WebSockets",
         "xterm.js"
       ],
-      "outcome": "Real-time WebSocket + node-pty multiplexing with ANSI-cleaned live chat streaming and @mention cross-agent relaying",
+      "outcome": "Real-time node-pty multiplexing across 31 REST endpoints, 17 WebSocket events, 4 layout modes, and 3 backend test suites (31 assertions)",
       "problem": "Running multiple AI coding CLIs in separate terminal windows made cross-agent handoffs, output parsing, and workspace switching noisy and fragmented.",
       "approach": "Built an Electron + Express/WebSocket desktop app wrapping node-pty sessions and xterm.js split viewports alongside an ANSI-scrubbed swarm chat canvas.",
       "highlights": [
-        "Adaptive 1x, 2x, and grid xterm.js split terminals with draggable tabs and Cmd/Ctrl+K search",
-        "Bidirectional stdin/stdout sync turning raw CLI streams into readable markdown speech cards",
-        "Autonomous @AgentName cross-agent message relaying over a local WebSocket bus"
+        "Adaptive grid, tab, horizontal, and vertical xterm.js v5.5 split terminals with 3 swarm presets and Electron v34 desktop packaging",
+        "Bidirectional stdin/stdout sync stripping ANSI/banner noise into swarm chat alongside <150ms auto-approval and @AgentName PTY relaying",
+        "agent-bridge CLI (10 commands), shared blackboard KV/task board, conflict file locks, and Git worktree branch isolation"
       ],
       "index": "04",
       "previewType": "workflow",
@@ -150,17 +255,34 @@
         "Webview UI",
         "CLI"
       ],
-      "outcome": "Reclaims 80%–95% of session tokens via in-place compaction with automatic .bak backups and live capacity risk gauges",
+      "outcome": "Reclaims 80%–95%+ of session tokens via turn-aware hybrid compaction across 5 VS Code commands, 9 CLI subcommands, and 5 passing test suites",
       "problem": "Long AI coding sessions quietly saturate context windows and degrade model recall without clear visibility into token growth or safe recovery checkpoints.",
       "approach": "Engineered a TypeScript VS Code extension and ag-context CLI that watches session transcript logs in real time, visualizes capacity risk, and compacts transcripts safely.",
       "highlights": [
-        "Live Webview dashboard tracking token capacity gauges, active file refs, and tool-call timelines",
-        "In-place transcript compaction with automatic transcript.jsonl.bak backup and 1-click restore",
-        "Dual-mode distribution packaged both as a VS Code VSIX extension and standalone Node CLI"
+        "Live Webview dashboard and status bar tracking multi-model capacity (128k–2M), 50%/70% risk thresholds, subagents, and [NEW]/[MOD]/[REF] file deltas",
+        "Smart Hybrid Compaction with turn-aware windowing, semantic tool observation stubbing, atomic writes, and .bak_<timestamp> backup restore",
+        "Dual-mode v0.7.0 distribution packaged as a VS Code VSIX extension alongside the 9-command ag-context CLI (status, inspect, compact, undo, watch)"
       ],
       "index": "05",
       "previewType": "cli",
       "imageUrl": "/projects/antigravity-context-tracker.webp",
+      "gallery": [
+        {
+          "label": "Risk Gauge",
+          "src": "/projects/antigravity-context-tracker-dashboard.webp",
+          "caption": "Live sidebar Webview crossing the 70% hallucination-risk threshold (758,203 / 1.0M tokens) with subagents, file deltas, and tool stats."
+        },
+        {
+          "label": "Compacted",
+          "src": "/projects/antigravity-context-tracker-compacted.webp",
+          "caption": "Post-compaction Webview state after in-place Smart Hybrid Compaction, dropping active context to 8,894 tokens (0.8%)."
+        },
+        {
+          "label": "ag-context CLI",
+          "src": "/projects/antigravity-context-tracker-cli.webp",
+          "caption": "Standalone ag-context CLI output running inspect, compact with automatic .bak safety backup, and live status verification."
+        }
+      ],
       "repoUrl": "https://github.com/kurtapexlegends-bot/Antigravity-Context-Tracker"
     }
   ],

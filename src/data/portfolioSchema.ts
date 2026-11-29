@@ -3,6 +3,13 @@ import { getSafeFormEndpoint, isExternalHttpUrl, safeHref } from '../utils/url';
 export type ProjectCategory = 'Full-Stack' | 'Frontend' | 'Developer Tools';
 export type PreviewType = 'dashboard' | 'commerce' | 'cli' | 'workflow';
 
+export interface ProjectMediaItem {
+  label: string;
+  src: string;
+  caption?: string;
+  mobileSrc?: string;
+}
+
 export interface ProjectItem {
   id: string;
   index?: string;
@@ -14,6 +21,9 @@ export interface ProjectItem {
   timeline: string;
   previewType?: PreviewType;
   imageUrl?: string;
+  mobileImageUrl?: string;
+  gallery?: ProjectMediaItem[];
+  walkthroughUrl?: string;
   stack: string[];
   outcome: string;
   problem: string;
@@ -81,6 +91,7 @@ export interface PortfolioData {
 }
 
 export const MAX_PORTFOLIO_BYTES = 1024 * 1024;
+export const MAX_PROJECT_GALLERY_ITEMS = 12;
 
 export const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const VALID_CATEGORIES = new Set<ProjectCategory>([
@@ -111,6 +122,9 @@ function isStringArray(value: unknown): value is string[] {
   return Array.isArray(value) && value.every(isString);
 }
 
+const safeHttpsOrRoot = (val: string): string =>
+  safeHref(val, { httpsOrRootOnly: true });
+
 function sanitizeOptionalUrl(
   raw: unknown,
   validator: (val: string) => string
@@ -120,6 +134,67 @@ function sanitizeOptionalUrl(
   if (!raw.trim()) return { ok: true, value: '' };
   const safe = validator(raw);
   return safe ? { ok: true, value: safe } : { ok: false };
+}
+
+function sanitizeHttpsOrRootFields<T extends string>(
+  raw: Record<string, unknown>,
+  fields: readonly T[],
+  labelPrefix: string
+):
+  | { ok: true; values: Partial<Record<T, string>> }
+  | { ok: false; error: string } {
+  const values: Partial<Record<T, string>> = {};
+  for (const field of fields) {
+    const res = sanitizeOptionalUrl(raw[field], safeHttpsOrRoot);
+    if (!res.ok) {
+      return {
+        ok: false,
+        error: `${labelPrefix} ${field} must be an https:// URL or root path (/...).`,
+      };
+    }
+    if (res.value !== undefined) values[field] = res.value;
+  }
+  return { ok: true, values };
+}
+
+function sanitizeProjectGallery(
+  raw: unknown,
+  projectIdx: number
+): { ok: true; data: ProjectMediaItem[] | undefined } | { ok: false; error: string } {
+  if (raw === undefined) return { ok: true, data: undefined };
+  if (!Array.isArray(raw)) {
+    return { ok: false, error: `Project #${projectIdx + 1} gallery must be an array.` };
+  }
+  if (raw.length > MAX_PROJECT_GALLERY_ITEMS) {
+    return {
+      ok: false,
+      error: `Project #${projectIdx + 1} gallery cannot exceed ${MAX_PROJECT_GALLERY_ITEMS} items.`,
+    };
+  }
+  const items: ProjectMediaItem[] = [];
+  for (let gIdx = 0; gIdx < raw.length; gIdx += 1) {
+    const item = raw[gIdx];
+    const itemLabel = `Project #${projectIdx + 1} gallery item #${gIdx + 1}`;
+    if (!isPlainObject(item) || !isNonEmptyString(item.label)) {
+      return { ok: false, error: `${itemLabel} requires a non-empty label.` };
+    }
+    const safeSrc = isString(item.src) ? safeHttpsOrRoot(item.src) : '';
+    if (!safeSrc) {
+      return { ok: false, error: `${itemLabel} src must be an https:// URL or root path (/...).` };
+    }
+    if (item.caption !== undefined && !isString(item.caption)) {
+      return { ok: false, error: `${itemLabel} caption must be a string.` };
+    }
+    const safeMobile = sanitizeOptionalUrl(item.mobileSrc, safeHttpsOrRoot);
+    if (!safeMobile.ok) {
+      return { ok: false, error: `${itemLabel} mobileSrc must be an https:// URL or root path (/...).` };
+    }
+    const sanitizedItem: ProjectMediaItem = { label: item.label, src: safeSrc };
+    if (item.caption !== undefined) sanitizedItem.caption = item.caption;
+    if (safeMobile.value !== undefined) sanitizedItem.mobileSrc = safeMobile.value;
+    items.push(sanitizedItem);
+  }
+  return { ok: true, data: items };
 }
 
 function sanitizeProfile(
@@ -145,14 +220,9 @@ function sanitizeProfile(
     return { ok: false, error: 'Profile contains missing or invalid fields.' };
   }
 
-  const safeResumeUrl = sanitizeOptionalUrl(raw.resumeUrl, (v) =>
-    safeHref(v, { httpsOrRootOnly: true })
-  );
+  const safeResumeUrl = sanitizeOptionalUrl(raw.resumeUrl, safeHttpsOrRoot);
   if (!safeResumeUrl.ok) {
-    return {
-      ok: false,
-      error: 'Profile resumeUrl must be an https:// URL or root path (/...).',
-    };
+    return { ok: false, error: 'Profile resumeUrl must be an https:// URL or root path (/...).' };
   }
 
   return {
@@ -193,30 +263,21 @@ function sanitizeContact(
 
   const safeEndpoint = sanitizeOptionalUrl(raw.formEndpoint, getSafeFormEndpoint);
   if (!safeEndpoint.ok) {
-    return {
-      ok: false,
-      error: 'Contact formEndpoint must be an https:// URL or root path (/...).',
-    };
+    return { ok: false, error: 'Contact formEndpoint must be an https:// URL or root path (/...).' };
   }
 
   const safeGithub = sanitizeOptionalUrl(raw.githubUrl, (v) =>
     isExternalHttpUrl(v) ? safeHref(v) : ''
   );
   if (!safeGithub.ok) {
-    return {
-      ok: false,
-      error: 'Contact githubUrl must be a valid http(s):// URL.',
-    };
+    return { ok: false, error: 'Contact githubUrl must be a valid http(s):// URL.' };
   }
 
   const safeLinkedin = sanitizeOptionalUrl(raw.linkedinUrl, (v) =>
     isExternalHttpUrl(v) ? safeHref(v) : ''
   );
   if (!safeLinkedin.ok) {
-    return {
-      ok: false,
-      error: 'Contact linkedinUrl must be a valid http(s):// URL.',
-    };
+    return { ok: false, error: 'Contact linkedinUrl must be a valid http(s):// URL.' };
   }
 
   return {
@@ -258,39 +319,30 @@ function sanitizeProject(
     !isString(raw.approach) ||
     !isStringArray(raw.highlights)
   ) {
-    return {
-      ok: false,
-      error: `Project #${idx + 1} contains missing or invalid fields.`,
-    };
+    return { ok: false, error: `Project #${idx + 1} contains missing or invalid fields.` };
   }
 
-  const safeImage = sanitizeOptionalUrl(raw.imageUrl, (v) =>
-    safeHref(v, { httpsOrRootOnly: true })
+  const rootOrHttpsRes = sanitizeHttpsOrRootFields(
+    raw,
+    ['imageUrl', 'mobileImageUrl', 'walkthroughUrl'] as const,
+    `Project #${idx + 1}`
   );
-  if (!safeImage.ok) {
-    return {
-      ok: false,
-      error: `Project #${idx + 1} imageUrl must be an https:// URL or root path (/...).`,
-    };
-  }
+  if (!rootOrHttpsRes.ok) return rootOrHttpsRes;
 
   const safeLive = sanitizeOptionalUrl(raw.liveUrl, (v) => safeHref(v));
   if (!safeLive.ok) {
-    return {
-      ok: false,
-      error: `Project #${idx + 1} liveUrl must be a valid http(s):// URL or root path (/...).`,
-    };
+    return { ok: false, error: `Project #${idx + 1} liveUrl must be a valid http(s):// URL or root path (/...).` };
   }
 
   const safeRepo = sanitizeOptionalUrl(raw.repoUrl, (v) =>
     isExternalHttpUrl(v) ? safeHref(v) : ''
   );
   if (!safeRepo.ok) {
-    return {
-      ok: false,
-      error: `Project #${idx + 1} repoUrl must be a valid http(s):// URL.`,
-    };
+    return { ok: false, error: `Project #${idx + 1} repoUrl must be a valid http(s):// URL.` };
   }
+
+  const galleryRes = sanitizeProjectGallery(raw.gallery, idx);
+  if (!galleryRes.ok) return galleryRes;
 
   const sanitized: ProjectItem = {
     id: raw.id.trim(),
@@ -308,10 +360,19 @@ function sanitizeProject(
   };
 
   if (raw.index !== undefined) sanitized.index = raw.index;
-  if (raw.previewType !== undefined) {
-    sanitized.previewType = raw.previewType as PreviewType;
+  if (raw.previewType !== undefined) sanitized.previewType = raw.previewType as PreviewType;
+  if (rootOrHttpsRes.values.imageUrl !== undefined) {
+    sanitized.imageUrl = rootOrHttpsRes.values.imageUrl;
   }
-  if (safeImage.value !== undefined) sanitized.imageUrl = safeImage.value;
+  if (rootOrHttpsRes.values.mobileImageUrl !== undefined) {
+    sanitized.mobileImageUrl = rootOrHttpsRes.values.mobileImageUrl;
+  }
+  if (rootOrHttpsRes.values.walkthroughUrl !== undefined) {
+    sanitized.walkthroughUrl = rootOrHttpsRes.values.walkthroughUrl;
+  }
+  if (galleryRes.data !== undefined && galleryRes.data.length > 0) {
+    sanitized.gallery = galleryRes.data;
+  }
   if (safeLive.value !== undefined) sanitized.liveUrl = safeLive.value;
   if (safeRepo.value !== undefined) sanitized.repoUrl = safeRepo.value;
 
@@ -370,31 +431,16 @@ export function sanitizeAndValidatePortfolio(
     ) {
       return { ok: false, error: `Service #${i + 1} has invalid fields.` };
     }
-    services.push({
-      index: s.index,
-      title: s.title,
-      description: s.description,
-      deliverables: [...s.deliverables],
-      timeline: s.timeline,
-    });
+    services.push({ index: s.index, title: s.title, description: s.description, deliverables: [...s.deliverables], timeline: s.timeline });
   }
 
   const process: ProcessStep[] = [];
   for (let i = 0; i < value.process.length; i += 1) {
     const step = value.process[i];
-    if (
-      !isPlainObject(step) ||
-      !isNonEmptyString(step.step) ||
-      !isNonEmptyString(step.title) ||
-      !isNonEmptyString(step.description)
-    ) {
+    if (!isPlainObject(step) || !isNonEmptyString(step.step) || !isNonEmptyString(step.title) || !isNonEmptyString(step.description)) {
       return { ok: false, error: `Process step #${i + 1} has invalid fields.` };
     }
-    process.push({
-      step: step.step,
-      title: step.title,
-      description: step.description,
-    });
+    process.push({ step: step.step, title: step.title, description: step.description });
   }
 
   const experience: ExperienceItem[] = [];
@@ -411,30 +457,16 @@ export function sanitizeAndValidatePortfolio(
     ) {
       return { ok: false, error: `Experience #${i + 1} has invalid fields.` };
     }
-    experience.push({
-      period: e.period,
-      role: e.role,
-      organization: e.organization,
-      location: e.location,
-      summary: e.summary,
-      achievements: [...e.achievements],
-    });
+    experience.push({ period: e.period, role: e.role, organization: e.organization, location: e.location, summary: e.summary, achievements: [...e.achievements] });
   }
 
   const skills: SkillGroup[] = [];
   for (let i = 0; i < value.skills.length; i += 1) {
     const g = value.skills[i];
-    if (
-      !isPlainObject(g) ||
-      !isNonEmptyString(g.category) ||
-      !isStringArray(g.items)
-    ) {
+    if (!isPlainObject(g) || !isNonEmptyString(g.category) || !isStringArray(g.items)) {
       return { ok: false, error: `Skill group #${i + 1} has invalid fields.` };
     }
-    skills.push({
-      category: g.category,
-      items: [...g.items],
-    });
+    skills.push({ category: g.category, items: [...g.items] });
   }
 
   const sanitized: PortfolioData = {

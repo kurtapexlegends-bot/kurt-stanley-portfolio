@@ -1,8 +1,18 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
+import { Film } from 'lucide-react';
 import type { ProjectItem } from '../../data/portfolio';
 import { safeHref } from '../../utils/url';
-import { ProjectArchitectureDiagram } from './ProjectArchitectureDiagram';
+import {
+  ProjectGalleryStrip,
+  type GalleryScreenItem,
+} from './ProjectGalleryStrip';
 import { ProjectSchematicPreview } from './ProjectSchematicPreview';
+
+const LazyProjectArchitectureDiagram = lazy(() =>
+  import('./ProjectArchitectureDiagram').then((m) => ({
+    default: m.ProjectArchitectureDiagram,
+  }))
+);
 
 export interface ProjectMediaStageProps {
   project: ProjectItem;
@@ -12,7 +22,7 @@ export interface ProjectMediaStageProps {
   onImageError: (projectId: string) => void;
 }
 
-const MOBILE_PREVIEW_BY_PROJECT: Record<string, string> = {
+const LEGACY_MOBILE_PREVIEW_BY_PROJECT: Record<string, string> = {
   'likhang-kamay': '/projects/likhang-kamay-mobile.webp',
   'linggit-event-suite': '/projects/linggit-event-suite-mobile.webp',
 };
@@ -41,7 +51,36 @@ function getChromeLabel(project: ProjectItem): {
   };
 }
 
-/** Framed project visual stage switching cleanly between desktop+mobile preview and architecture diagram. */
+function normalizeGalleryScreens(
+  project: ProjectItem,
+  fallbackImageSrc: string
+): GalleryScreenItem[] {
+  const rawGallery = Array.isArray(project.gallery) ? project.gallery : [];
+  const normalized: GalleryScreenItem[] = [];
+
+  for (let i = 0; i < rawGallery.length; i += 1) {
+    const item = rawGallery[i];
+    const src = safeHref(item?.src, { httpsOrRootOnly: true });
+    if (!src) continue;
+    const label = item.label?.trim() || `Screen ${normalized.length + 1}`;
+    const caption = item.caption?.trim() || undefined;
+    const mobileSrc =
+      safeHref(item.mobileSrc, { httpsOrRootOnly: true }) || undefined;
+    normalized.push({ label, src, caption, mobileSrc });
+  }
+
+  if (normalized.length > 0) {
+    return normalized;
+  }
+
+  if (fallbackImageSrc) {
+    return [{ label: 'Overview', src: fallbackImageSrc }];
+  }
+
+  return [];
+}
+
+/** Framed project visual stage switching cleanly between preview gallery, walkthrough video, and architecture diagram. */
 export function ProjectMediaStage({
   project,
   isOpen = true,
@@ -49,20 +88,83 @@ export function ProjectMediaStage({
   showImage,
   onImageError,
 }: ProjectMediaStageProps) {
-  const [viewMode, setViewMode] = useState<'preview' | 'architecture'>('preview');
+  const [viewMode, setViewMode] = useState<'preview' | 'walkthrough' | 'architecture'>('preview');
+  const [activeScreenIndex, setActiveScreenIndex] = useState(0);
   const [mobileFrameMode, setMobileFrameMode] = useState<'desktop' | 'mobile'>('desktop');
-  const [failedMobileIds, setFailedMobileIds] = useState<Record<string, boolean>>({});
+  const [failedDesktopKeys, setFailedDesktopKeys] = useState<Record<string, boolean>>({});
+  const [failedMobileKeys, setFailedMobileKeys] = useState<Record<string, boolean>>({});
+  const [failedVideoKeys, setFailedVideoKeys] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
     setViewMode('preview');
+    setActiveScreenIndex(0);
     setMobileFrameMode('desktop');
   }, [project.id, isOpen]);
 
   const chrome = getChromeLabel(project);
-  const mobileSrc = MOBILE_PREVIEW_BY_PROJECT[project.id];
-  const hasValidMobile = Boolean(
-    viewMode === 'preview' && showImage && mobileSrc && !failedMobileIds[project.id]
+  const walkthroughSrc = safeHref(project.walkthroughUrl, {
+    httpsOrRootOnly: true,
+  });
+  const effectiveViewMode =
+    viewMode === 'walkthrough' && !walkthroughSrc ? 'preview' : viewMode;
+
+  const screens = normalizeGalleryScreens(project, imageSrc);
+  const safeScreenIndex =
+    screens.length > 0 ? Math.min(activeScreenIndex, screens.length - 1) : 0;
+  const activeScreen = screens[safeScreenIndex];
+  const nextScreenSrc =
+    screens.length > 1 ? screens[(safeScreenIndex + 1) % screens.length]?.src ?? '' : '';
+
+  useEffect(() => {
+    if (!isOpen || effectiveViewMode !== 'preview' || !nextScreenSrc) return;
+    const img = new Image();
+    img.src = nextScreenSrc;
+  }, [isOpen, effectiveViewMode, nextScreenSrc]);
+
+  const desktopErrorKey = activeScreen
+    ? `${project.id}::${activeScreen.src}`
+    : '';
+  const isPrimaryFallbackFailed = Boolean(
+    activeScreen && activeScreen.src === imageSrc && !showImage
   );
+  const showActiveDesktopImage = Boolean(
+    activeScreen &&
+      !isPrimaryFallbackFailed &&
+      !failedDesktopKeys[desktopErrorKey]
+  );
+
+  const projectMobileSrc =
+    project.mobileImageUrl !== undefined
+      ? safeHref(project.mobileImageUrl, { httpsOrRootOnly: true })
+      : LEGACY_MOBILE_PREVIEW_BY_PROJECT[project.id] ?? '';
+
+  const activeMobileSrc =
+    activeScreen?.mobileSrc || (safeScreenIndex === 0 ? projectMobileSrc : '');
+  const mobileErrorKey = activeMobileSrc
+    ? `${project.id}::${activeMobileSrc}`
+    : '';
+  const hasValidMobile = Boolean(
+    effectiveViewMode === 'preview' &&
+      showActiveDesktopImage &&
+      activeMobileSrc &&
+      !failedMobileKeys[mobileErrorKey]
+  );
+
+  const videoErrorKey = walkthroughSrc
+    ? `${project.id}::${walkthroughSrc}`
+    : '';
+  const hasVideoError = Boolean(
+    videoErrorKey && failedVideoKeys[videoErrorKey]
+  );
+
+  const desktopAlt =
+    screens.length > 1 && activeScreen
+      ? `${project.title} — ${activeScreen.label} desktop screenshot`
+      : `${project.title} desktop screenshot`;
+  const mobileAlt =
+    screens.length > 1 && activeScreen
+      ? `${project.title} — ${activeScreen.label} mobile screenshot`
+      : `${project.title} mobile screenshot`;
 
   return (
     <div className="overflow-hidden rounded-lg bg-white ring-1 ring-zinc-950/[0.08] dark:bg-[#111113] dark:ring-white/[0.1]">
@@ -87,26 +189,40 @@ export function ProjectMediaStage({
         <div
           role="group"
           aria-label="Visual display mode"
-          className="inline-flex shrink-0 rounded-md bg-white p-0.5 ring-1 ring-zinc-950/[0.08] dark:bg-[#141417] dark:ring-white/[0.1]"
+          className="inline-flex shrink-0 flex-nowrap rounded-md bg-white p-0.5 ring-1 ring-zinc-950/[0.08] dark:bg-[#141417] dark:ring-white/[0.1]"
         >
           <button
             type="button"
-            aria-pressed={viewMode === 'preview'}
+            aria-pressed={effectiveViewMode === 'preview'}
             onClick={() => setViewMode('preview')}
-            className={`min-h-[40px] rounded px-2.5 text-xs font-medium transition-colors duration-150 motion-reduce:transition-none sm:min-h-[30px] sm:text-[11px] ${
-              viewMode === 'preview'
+            className={`min-h-[40px] whitespace-nowrap rounded px-2 text-xs font-medium transition-colors duration-150 motion-reduce:transition-none sm:min-h-[30px] sm:px-2.5 sm:text-[11px] ${
+              effectiveViewMode === 'preview'
                 ? 'bg-zinc-950 text-white dark:bg-zinc-100 dark:text-zinc-950'
                 : 'text-zinc-600 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-zinc-50'
             }`}
           >
             Preview
           </button>
+          {walkthroughSrc && (
+            <button
+              type="button"
+              aria-pressed={effectiveViewMode === 'walkthrough'}
+              onClick={() => setViewMode('walkthrough')}
+              className={`min-h-[40px] whitespace-nowrap rounded px-2 text-xs font-medium transition-colors duration-150 motion-reduce:transition-none sm:min-h-[30px] sm:px-2.5 sm:text-[11px] ${
+                effectiveViewMode === 'walkthrough'
+                  ? 'bg-zinc-950 text-white dark:bg-zinc-100 dark:text-zinc-950'
+                  : 'text-zinc-600 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-zinc-50'
+              }`}
+            >
+              Walkthrough
+            </button>
+          )}
           <button
             type="button"
-            aria-pressed={viewMode === 'architecture'}
+            aria-pressed={effectiveViewMode === 'architecture'}
             onClick={() => setViewMode('architecture')}
-            className={`min-h-[40px] rounded px-2.5 text-xs font-medium transition-colors duration-150 motion-reduce:transition-none sm:min-h-[30px] sm:text-[11px] ${
-              viewMode === 'architecture'
+            className={`min-h-[40px] whitespace-nowrap rounded px-2 text-xs font-medium transition-colors duration-150 motion-reduce:transition-none sm:min-h-[30px] sm:px-2.5 sm:text-[11px] ${
+              effectiveViewMode === 'architecture'
                 ? 'bg-zinc-950 text-white dark:bg-zinc-100 dark:text-zinc-950'
                 : 'text-zinc-600 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-zinc-50'
             }`}
@@ -118,28 +234,74 @@ export function ProjectMediaStage({
 
       <div
         className={`relative w-full overflow-hidden bg-zinc-50 dark:bg-zinc-900 ${
-          viewMode === 'architecture'
+          effectiveViewMode === 'architecture'
             ? 'min-h-[240px] sm:aspect-[16/10]'
             : 'aspect-[16/10]'
         }`}
       >
-        {viewMode === 'architecture' ? (
-          <ProjectArchitectureDiagram projectId={project.id} />
-        ) : showImage ? (
+        {effectiveViewMode === 'architecture' ? (
+          <Suspense
+            fallback={
+              <div className="flex h-full min-h-[240px] w-full items-center justify-center bg-[#FCFCFB] font-mono text-[11px] text-zinc-500 dark:bg-[#0D0D10] dark:text-zinc-400">
+                Loading architecture diagram...
+              </div>
+            }
+          >
+            <LazyProjectArchitectureDiagram projectId={project.id} />
+          </Suspense>
+        ) : effectiveViewMode === 'walkthrough' && walkthroughSrc ? (
+          hasVideoError ? (
+            <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-[#FCFCFB] px-6 text-center dark:bg-[#0D0D10]">
+              <Film
+                className="h-5 w-5 text-zinc-400 dark:text-zinc-500"
+                aria-hidden="true"
+              />
+              <p className="text-xs font-medium text-zinc-950 dark:text-zinc-100">
+                Walkthrough video unavailable
+              </p>
+              <p className="max-w-[36ch] font-mono text-[11px] text-zinc-500 dark:text-zinc-400">
+                Switch to Preview or Architecture to inspect this project.
+              </p>
+            </div>
+          ) : (
+            <video
+              key={walkthroughSrc}
+              src={walkthroughSrc}
+              poster={imageSrc || undefined}
+              controls
+              playsInline
+              muted
+              preload="metadata"
+              aria-label={`${project.title} walkthrough video`}
+              onKeyDown={(e) => {
+                if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+                  e.stopPropagation();
+                }
+              }}
+              onError={() =>
+                setFailedVideoKeys((prev) => ({
+                  ...prev,
+                  [videoErrorKey]: true,
+                }))
+              }
+              className="h-full w-full bg-zinc-950 object-contain"
+            />
+          )
+        ) : showActiveDesktopImage && activeScreen ? (
           <>
             {hasValidMobile && mobileFrameMode === 'mobile' ? (
               <div className="flex h-full w-full items-center justify-center bg-[#FCFCFB] p-3 dark:bg-[#0D0D10] sm:hidden">
-                <div className="h-full aspect-[9/16] overflow-hidden rounded-md bg-white p-[3px] ring-1 ring-zinc-950/15 dark:bg-[#141417] dark:ring-white/20">
+                <div className="aspect-[9/16] h-full overflow-hidden rounded-md bg-white p-[3px] ring-1 ring-zinc-950/15 dark:bg-[#141417] dark:ring-white/20">
                   <img
-                    src={mobileSrc}
-                    alt={`${project.title} mobile screenshot`}
+                    src={activeMobileSrc}
+                    alt={mobileAlt}
                     width={390}
                     height={693}
                     decoding="async"
                     onError={() =>
-                      setFailedMobileIds((prev) => ({
+                      setFailedMobileKeys((prev) => ({
                         ...prev,
-                        [project.id]: true,
+                        [mobileErrorKey]: true,
                       }))
                     }
                     className="h-full w-full rounded-[3px] object-cover object-top"
@@ -149,14 +311,28 @@ export function ProjectMediaStage({
             ) : null}
 
             <img
-              src={imageSrc}
-              alt={`${project.title} desktop screenshot`}
+              key={activeScreen.src}
+              src={activeScreen.src}
+              alt={desktopAlt}
               width={1280}
               height={800}
               decoding="async"
-              onError={() => onImageError(project.id)}
+              fetchPriority="high"
+              onError={() => {
+                if (desktopErrorKey) {
+                  setFailedDesktopKeys((prev) => ({
+                    ...prev,
+                    [desktopErrorKey]: true,
+                  }));
+                }
+                if (activeScreen.src === imageSrc) {
+                  onImageError(project.id);
+                }
+              }}
               className={`h-full w-full object-cover object-top ${
-                hasValidMobile && mobileFrameMode === 'mobile' ? 'hidden sm:block' : 'block'
+                hasValidMobile && mobileFrameMode === 'mobile'
+                  ? 'hidden sm:block'
+                  : 'block'
               }`}
             />
 
@@ -181,16 +357,16 @@ export function ProjectMediaStage({
                 </div>
                 <div className="aspect-[9/16] w-full overflow-hidden rounded-[3px] bg-zinc-100 dark:bg-zinc-950">
                   <img
-                    src={mobileSrc}
-                    alt={`${project.title} mobile screenshot`}
+                    src={activeMobileSrc}
+                    alt={mobileAlt}
                     width={390}
                     height={693}
                     loading="lazy"
                     decoding="async"
                     onError={() =>
-                      setFailedMobileIds((prev) => ({
+                      setFailedMobileKeys((prev) => ({
                         ...prev,
-                        [project.id]: true,
+                        [mobileErrorKey]: true,
                       }))
                     }
                     className="h-full w-full object-cover object-top"
@@ -203,6 +379,14 @@ export function ProjectMediaStage({
           <ProjectSchematicPreview previewType={project.previewType} />
         )}
       </div>
+
+      {effectiveViewMode === 'preview' && screens.length > 1 && (
+        <ProjectGalleryStrip
+          screens={screens}
+          activeIndex={safeScreenIndex}
+          onSelect={setActiveScreenIndex}
+        />
+      )}
     </div>
   );
 }

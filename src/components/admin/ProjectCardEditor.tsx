@@ -8,6 +8,7 @@ import {
   getAdminInputClass,
 } from './adminShared';
 import { ListTextarea } from './ListTextarea';
+import { ProjectGalleryEditor } from './ProjectGalleryEditor';
 
 const CATEGORIES: ProjectCategory[] = ['Full-Stack', 'Frontend', 'Developer Tools'];
 const LABEL_CLASS = 'block text-xs font-medium text-zinc-950 dark:text-zinc-200';
@@ -358,6 +359,41 @@ export function ProjectCardEditor({
             hint="Overrides the fallback wireframe when provided."
             error={errors[`${pre}.imageUrl`]}
             extraClass="font-mono sm:text-xs"
+          />
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <ProjectInputField
+              id={`${base}-mobile-image`}
+              label="Mobile Screenshot Path or URL (optional)"
+              placeholder="/projects/my-app-mobile.webp or https://..."
+              value={project.mobileImageUrl ?? ''}
+              onChange={(mobileImageUrl) =>
+                onUpdate({ mobileImageUrl: mobileImageUrl || undefined })
+              }
+              hint="Shown in the docked mobile frame and mobile toggle."
+              error={errors[`${pre}.mobileImageUrl`]}
+              extraClass="font-mono sm:text-xs"
+            />
+            <ProjectInputField
+              id={`${base}-walkthrough`}
+              label="Walkthrough Video Path or URL (optional)"
+              placeholder="/projects/my-app-walkthrough.mp4 or https://..."
+              value={project.walkthroughUrl ?? ''}
+              onChange={(walkthroughUrl) =>
+                onUpdate({ walkthroughUrl: walkthroughUrl || undefined })
+              }
+              hint="Silent MP4 walkthrough clip displayed in the drawer."
+              error={errors[`${pre}.walkthroughUrl`]}
+              extraClass="font-mono sm:text-xs"
+            />
+          </div>
+
+          <ProjectGalleryEditor
+            projectId={project.id}
+            projectIndex={index}
+            gallery={project.gallery}
+            errors={errors}
+            onChange={(gallery) => onUpdate({ gallery })}
           />
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
