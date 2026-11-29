@@ -78,6 +78,7 @@ export default function App() {
   const [chatMounted, setChatMounted] = useState(false);
   const [chatOpen, setChatOpen] = useState(false);
   const chatTriggerRef = useRef<HTMLButtonElement>(null);
+  const chatPromptNonceRef = useRef(0);
   const [chatPrompt, setChatPrompt] = useState<{ text: string; nonce: number } | null>(null);
 
   const firstName = useMemo(
@@ -110,15 +111,31 @@ export default function App() {
     const prefetchOverlays = () => {
       void loadProjectDrawer();
       void loadCommandPalette();
+      void loadPortfolioChatbot();
     };
 
-    if (typeof window.requestIdleCallback === 'function') {
-      const idleId = window.requestIdleCallback(prefetchOverlays, { timeout: 1800 });
-      return () => window.cancelIdleCallback(idleId);
+    let idleId: number | undefined;
+    let timer: ReturnType<typeof globalThis.setTimeout> | undefined;
+
+    const schedulePrefetch = () => {
+      if (typeof window.requestIdleCallback === 'function') {
+        idleId = window.requestIdleCallback(prefetchOverlays, { timeout: 2500 });
+        return;
+      }
+      timer = globalThis.setTimeout(prefetchOverlays, 1500);
+    };
+
+    if (document.readyState === 'complete') {
+      schedulePrefetch();
+    } else {
+      window.addEventListener('load', schedulePrefetch, { once: true });
     }
 
-    const timer = globalThis.setTimeout(prefetchOverlays, 1200);
-    return () => globalThis.clearTimeout(timer);
+    return () => {
+      window.removeEventListener('load', schedulePrefetch);
+      if (idleId !== undefined) window.cancelIdleCallback(idleId);
+      if (timer !== undefined) globalThis.clearTimeout(timer);
+    };
   }, [pathname]);
 
   const syncUnlockState = useCallback(() => {
@@ -255,7 +272,7 @@ export default function App() {
       setChatOpen(true);
       setChatPrompt({
         text: `Tell me about ${firstName}'s experience with ${skill}`,
-        nonce: Date.now(),
+        nonce: ++chatPromptNonceRef.current,
       });
     },
     [firstName]

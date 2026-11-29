@@ -117,10 +117,44 @@ export function useTimelineSpine(itemCount: number) {
       });
     };
 
+    let scrollAttached = false;
+    let isNearViewport = typeof IntersectionObserver === 'undefined';
+
+    const attachScroll = () => {
+      if (scrollAttached) return;
+      scrollAttached = true;
+      window.addEventListener('scroll', scheduleUpdate, { passive: true });
+    };
+
+    const detachScroll = () => {
+      if (!scrollAttached) return;
+      scrollAttached = false;
+      window.removeEventListener('scroll', scheduleUpdate);
+    };
+
     measureMetrics();
     updateSpine();
+    if (isNearViewport) attachScroll();
 
-    window.addEventListener('scroll', scheduleUpdate, { passive: true });
+    let viewportObserver: IntersectionObserver | undefined;
+    if (typeof IntersectionObserver !== 'undefined') {
+      viewportObserver = new IntersectionObserver(
+        (entries) => {
+          const near = entries.some((entry) => entry.isIntersecting);
+          if (near === isNearViewport) return;
+          isNearViewport = near;
+          if (near) {
+            attachScroll();
+            scheduleUpdate();
+          } else {
+            detachScroll();
+          }
+        },
+        { rootMargin: '200px 0px' }
+      );
+      viewportObserver.observe(container);
+    }
+
     window.addEventListener('resize', scheduleMeasureAndUpdate, { passive: true });
     reducedMq.addEventListener('change', scheduleUpdate);
 
@@ -131,9 +165,10 @@ export function useTimelineSpine(itemCount: number) {
     }
 
     return () => {
-      window.removeEventListener('scroll', scheduleUpdate);
+      detachScroll();
       window.removeEventListener('resize', scheduleMeasureAndUpdate);
       reducedMq.removeEventListener('change', scheduleUpdate);
+      viewportObserver?.disconnect();
       resizeObserver?.disconnect();
       if (rafId !== 0) window.cancelAnimationFrame(rafId);
       if (measureRafId !== 0) window.cancelAnimationFrame(measureRafId);

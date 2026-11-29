@@ -1,12 +1,17 @@
-import { useMemo, useState } from 'react';
+import { lazy, Suspense, useMemo, useState } from 'react';
 import { ArrowDownToLine, FileText, Plus } from 'lucide-react';
 import { usePortfolio } from '../context/PortfolioContext';
 import type { ExperienceItem } from '../data/portfolio';
 import { useReveal } from '../hooks/useReveal';
 import { isExternalHttpUrl, safeHref } from '../utils/url';
-import { GitHubContributions } from './experience/GitHubContributions';
 import { SkillsSection } from './experience/SkillsSection';
 import { useTimelineSpine } from './experience/useTimelineSpine';
+
+const LazyGitHubContributions = lazy(() =>
+  import('./experience/GitHubContributions').then((m) => ({
+    default: m.GitHubContributions,
+  }))
+);
 
 interface ExperienceSectionProps {
   onAskSkill?: (skill: string) => void;
@@ -64,7 +69,7 @@ export function ExperienceSection({
   return (
     <section
       id="experience"
-      className="border-b border-zinc-950/[0.08] bg-[#FCFCFB] py-12 dark:border-white/[0.09] dark:bg-[#09090B] sm:py-20"
+      className="section-deferred border-b border-zinc-950/[0.08] bg-[#FCFCFB] py-12 dark:border-white/[0.09] dark:bg-[#09090B] sm:py-20"
     >
       <div
         ref={revealRef}
@@ -234,10 +239,19 @@ export function ExperienceSection({
           onAskSkill={onAskSkill}
         />
 
-        <GitHubContributions
-          githubUrl={portfolio.contact.githubUrl}
-          isVisible={isVisible}
-        />
+        <Suspense
+          fallback={
+            <div
+              className="mt-10 min-h-[220px] border-t border-zinc-950/[0.08] pt-8 dark:border-white/[0.09] sm:mt-12 sm:pt-10"
+              aria-hidden="true"
+            />
+          }
+        >
+          <LazyGitHubContributions
+            githubUrl={portfolio.contact.githubUrl}
+            isVisible={isVisible}
+          />
+        </Suspense>
       </div>
     </section>
   );

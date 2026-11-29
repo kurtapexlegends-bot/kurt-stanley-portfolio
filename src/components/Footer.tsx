@@ -19,7 +19,7 @@ export function Footer({ onOpenCommandMenu, inert = false }: FooterProps) {
   return (
     <footer
       inert={inert}
-      className="border-t border-zinc-950/[0.08] bg-[#FCFCFB] pt-8 pb-[calc(5.5rem+env(safe-area-inset-bottom))] dark:border-white/[0.09] dark:bg-[#09090B] sm:pt-10 sm:pb-12"
+      className="section-deferred border-t border-zinc-950/[0.08] bg-[#FCFCFB] pt-8 pb-[calc(5.5rem+env(safe-area-inset-bottom))] dark:border-white/[0.09] dark:bg-[#09090B] sm:pt-10 sm:pb-12"
     >
       <div className="mx-auto flex max-w-5xl flex-col items-start justify-between gap-4 px-5 sm:flex-row sm:items-center sm:px-6">
         <p className="font-mono text-xs tabular-nums text-zinc-600 dark:text-zinc-400">

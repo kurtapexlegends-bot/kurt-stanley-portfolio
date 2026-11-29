@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import type { SkillGroup } from '../../data/portfolio';
 
 export interface SkillsSectionProps {
@@ -7,7 +7,7 @@ export interface SkillsSectionProps {
   onAskSkill?: (skill: string) => void;
 }
 
-export function SkillsSection({
+export const SkillsSection = memo(function SkillsSection({
   skills,
   isVisible,
   onAskSkill,
@@ -248,4 +248,4 @@ export function SkillsSection({
       )}
     </div>
   );
-}
+});

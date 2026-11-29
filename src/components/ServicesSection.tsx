@@ -78,7 +78,7 @@ export function ServicesSection({ onInquireService }: ServicesSectionProps) {
   return (
     <section
       id="services"
-      className="border-b border-zinc-950/[0.08] bg-[#FCFCFB] py-12 dark:border-white/[0.09] dark:bg-[#09090B] sm:py-20"
+      className="section-deferred border-b border-zinc-950/[0.08] bg-[#FCFCFB] py-12 dark:border-white/[0.09] dark:bg-[#09090B] sm:py-20"
     >
       <div
         ref={revealRef}
