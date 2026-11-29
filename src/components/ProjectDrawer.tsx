@@ -269,6 +269,7 @@ export function ProjectDrawer({
 
             <ProjectMediaStage
               project={renderedProject}
+              isOpen={Boolean(project)}
               imageSrc={imageSrc}
               showImage={showImage}
               onImageError={markProjectImageFailed}

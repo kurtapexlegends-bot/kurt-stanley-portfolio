@@ -126,87 +126,151 @@ const FALLBACK_SPEC: ArchSpec = {
 export function ProjectArchitectureDiagram({ projectId }: { projectId: string }) {
   const spec = ARCH_SPECS[projectId] ?? FALLBACK_SPEC;
 
+  const tiers = [
+    {
+      label: 'Interfaces & Inputs',
+      nodes: spec.nodes.filter((n) => n.x < 180),
+    },
+    {
+      label: 'Core Engine & API',
+      nodes: spec.nodes.filter((n) => n.x >= 180 && n.x < 400),
+    },
+    {
+      label: 'Storage & Integrations',
+      nodes: spec.nodes.filter((n) => n.x >= 400),
+    },
+  ].filter((tier) => tier.nodes.length > 0);
+
   return (
-    <div className="relative flex h-full w-full flex-col justify-between bg-[#FCFCFB] p-3 text-zinc-950 dark:bg-[#0D0D10] dark:text-zinc-100 sm:p-4">
-      <svg
-        viewBox="0 0 640 330"
-        role="img"
+    <div className="relative h-full w-full bg-[#FCFCFB] p-3 text-zinc-950 dark:bg-[#0D0D10] dark:text-zinc-100 sm:p-4">
+      {/* Mobile stacked vertical architecture flow (legible >= 11px text on phones) */}
+      <div
+        role="region"
         aria-label={`System architecture diagram: ${spec.caption}`}
-        className="h-full w-full overflow-visible"
+        className="flex flex-col gap-2.5 sm:hidden"
       >
-        <defs>
-          <pattern
-            id={`arch-grid-${projectId}`}
-            width="24"
-            height="24"
-            patternUnits="userSpaceOnUse"
-          >
-            <circle cx="1" cy="1" r="0.8" fill="currentColor" fillOpacity="0.14" />
-          </pattern>
-        </defs>
+        {tiers.map((tier, tierIdx) => (
+          <div key={tier.label} className="flex flex-col gap-1.5">
+            {tierIdx > 0 && (
+              <div
+                aria-hidden="true"
+                className="flex items-center justify-center py-0.5 font-mono text-[11px] leading-none text-zinc-400 dark:text-zinc-500"
+              >
+                ↓
+              </div>
+            )}
+            <p className="font-mono text-[10px] uppercase tracking-[0.08em] text-zinc-500 dark:text-zinc-400">
+              {tier.label}
+            </p>
+            <div className="grid grid-cols-1 gap-1.5 min-[420px]:grid-cols-2">
+              {tier.nodes.map((node) => (
+                <div
+                  key={node.title}
+                  className={`rounded-md px-3 py-2 ring-1 ${
+                    node.emphasis
+                      ? 'bg-zinc-950/[0.04] ring-zinc-950/30 dark:bg-white/[0.06] dark:ring-white/35 min-[420px]:col-span-2'
+                      : 'bg-white ring-zinc-950/[0.09] dark:bg-[#141417] dark:ring-white/[0.12]'
+                  }`}
+                >
+                  <p className="font-mono text-xs font-medium text-zinc-950 dark:text-zinc-50">
+                    {node.title}
+                  </p>
+                  <p className="mt-0.5 text-[11px] leading-snug text-zinc-600 dark:text-zinc-400">
+                    {node.sub}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </div>
+        ))}
 
-        <rect
-          x="0"
-          y="0"
-          width="640"
-          height="330"
-          rx="6"
-          fill={`url(#arch-grid-${projectId})`}
-        />
+        <div className="mt-1 border-t border-zinc-950/[0.08] pt-2 font-mono text-[11px] leading-snug text-zinc-500 dark:border-white/[0.08] dark:text-zinc-400">
+          {spec.caption}
+        </div>
+      </div>
 
-        {spec.edges.map((edge, idx) => (
-          <path
-            key={idx}
-            d={edge.d}
-            fill="none"
-            stroke="currentColor"
-            strokeOpacity={edge.dashed ? 0.35 : 0.42}
-            strokeWidth="1.25"
-            strokeDasharray={edge.dashed ? '4 4' : undefined}
+      {/* Tablet & desktop horizontal SVG architecture diagram */}
+      <div className="hidden h-full w-full flex-col justify-between sm:flex">
+        <svg
+          viewBox="0 0 640 330"
+          role="img"
+          aria-label={`System architecture diagram: ${spec.caption}`}
+          className="h-full w-full overflow-visible"
+        >
+          <defs>
+            <pattern
+              id={`arch-grid-${projectId}`}
+              width="24"
+              height="24"
+              patternUnits="userSpaceOnUse"
+            >
+              <circle cx="1" cy="1" r="0.8" fill="currentColor" fillOpacity="0.14" />
+            </pattern>
+          </defs>
+
+          <rect
+            x="0"
+            y="0"
+            width="640"
+            height="330"
+            rx="6"
+            fill={`url(#arch-grid-${projectId})`}
           />
-        ))}
 
-        {spec.nodes.map((node) => (
-          <g key={node.title} transform={`translate(${node.x}, ${node.y})`}>
-            <rect
-              width={node.w}
-              height={node.h}
-              rx="6"
-              fill={node.emphasis ? 'currentColor' : '#FFFFFF'}
-              fillOpacity={node.emphasis ? 0.06 : 0.92}
+          {spec.edges.map((edge, idx) => (
+            <path
+              key={idx}
+              d={edge.d}
+              fill="none"
               stroke="currentColor"
-              strokeOpacity={node.emphasis ? 0.45 : 0.18}
-              strokeWidth={node.emphasis ? '1.35' : '1'}
-              className="dark:[&:not([data-emphasis='true'])]:fill-[#141417]"
-              data-emphasis={node.emphasis ? 'true' : 'false'}
+              strokeOpacity={edge.dashed ? 0.35 : 0.42}
+              strokeWidth="1.25"
+              strokeDasharray={edge.dashed ? '4 4' : undefined}
             />
-            <text
-              x="12"
-              y={node.h / 2 - 5}
-              fill="currentColor"
-              fontSize="12.5"
-              fontWeight="600"
-              fontFamily="JetBrains Mono, ui-monospace, monospace"
-            >
-              {node.title}
-            </text>
-            <text
-              x="12"
-              y={node.h / 2 + 14}
-              fill="currentColor"
-              fillOpacity="0.62"
-              fontSize="10.5"
-              fontFamily="Inter, system-ui, sans-serif"
-            >
-              {node.sub}
-            </text>
-          </g>
-        ))}
-      </svg>
+          ))}
 
-      <div className="flex items-center justify-between border-t border-zinc-950/[0.08] pt-2 font-mono text-[10px] text-zinc-500 dark:border-white/[0.08] dark:text-zinc-400">
-        <span className="truncate">{spec.caption}</span>
-        <span className="hidden shrink-0 sm:inline">System Flow</span>
+          {spec.nodes.map((node) => (
+            <g key={node.title} transform={`translate(${node.x}, ${node.y})`}>
+              <rect
+                width={node.w}
+                height={node.h}
+                rx="6"
+                fill={node.emphasis ? 'currentColor' : '#FFFFFF'}
+                fillOpacity={node.emphasis ? 0.06 : 0.92}
+                stroke="currentColor"
+                strokeOpacity={node.emphasis ? 0.45 : 0.18}
+                strokeWidth={node.emphasis ? '1.35' : '1'}
+                className="dark:[&:not([data-emphasis='true'])]:fill-[#141417]"
+                data-emphasis={node.emphasis ? 'true' : 'false'}
+              />
+              <text
+                x="12"
+                y={node.h / 2 - 5}
+                fill="currentColor"
+                fontSize="12.5"
+                fontWeight="600"
+                fontFamily="JetBrains Mono, ui-monospace, monospace"
+              >
+                {node.title}
+              </text>
+              <text
+                x="12"
+                y={node.h / 2 + 14}
+                fill="currentColor"
+                fillOpacity="0.62"
+                fontSize="10.5"
+                fontFamily="Inter, system-ui, sans-serif"
+              >
+                {node.sub}
+              </text>
+            </g>
+          ))}
+        </svg>
+
+        <div className="flex items-center justify-between border-t border-zinc-950/[0.08] pt-2 font-mono text-[10px] text-zinc-500 dark:border-white/[0.08] dark:text-zinc-400">
+          <span className="truncate">{spec.caption}</span>
+          <span className="hidden shrink-0 sm:inline">System Flow</span>
+        </div>
       </div>
     </div>
   );

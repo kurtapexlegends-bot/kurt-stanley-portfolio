@@ -41,7 +41,7 @@ export function MobileProjectsCarousel({
         aria-roledescription="carousel"
         aria-label="Projects"
         {...trackHandlers}
-        className="relative -mx-5 flex gap-3.5 overflow-x-auto overscroll-x-contain px-5 pb-1 no-scrollbar sm:-mx-6 sm:px-6"
+        className="relative -mx-5 flex gap-3.5 overflow-x-auto overscroll-x-contain px-5 pb-1 no-scrollbar sm:-mx-6 sm:px-6 md:mx-0 md:grid md:grid-cols-2 md:gap-4 md:overflow-visible md:px-0 md:pb-0"
       >
         {projects.map((project, idx) => {
           const liveHref = safeHref(project.liveUrl);
@@ -59,7 +59,9 @@ export function MobileProjectsCarousel({
               key={project.id}
               ref={(el) => setCardRef(idx, el)}
               className={`relative flex shrink-0 flex-col overflow-hidden rounded-lg bg-white ring-1 ring-zinc-950/[0.08] dark:bg-[#111113] dark:ring-white/[0.1] ${
-                projectCount === 1 ? 'w-full' : 'w-[84vw] max-w-[340px]'
+                projectCount === 1
+                  ? 'w-full md:col-span-2'
+                  : 'w-[84vw] max-w-[340px] md:w-full md:max-w-none'
               }`}
             >
               <div className="aspect-[16/10] w-full overflow-hidden border-b border-zinc-950/[0.06] bg-zinc-50 dark:border-white/[0.08] dark:bg-zinc-900">
@@ -167,7 +169,7 @@ export function MobileProjectsCarousel({
       </div>
 
       {canAutoScroll && (
-        <div className="mt-4 flex items-center justify-between gap-4">
+        <div className="mt-4 flex items-center justify-between gap-4 md:hidden">
           <div className="flex items-center gap-3">
             <span className="font-mono text-[11px] tabular-nums text-zinc-600 dark:text-zinc-400">
               {String(activeIndex + 1).padStart(2, '0')} /{' '}
@@ -184,7 +186,7 @@ export function MobileProjectsCarousel({
                     aria-label={`Show project ${idx + 1}: ${project.title}`}
                     aria-pressed={isActive}
                     onClick={() => scrollToIndex(idx)}
-                    className="inline-flex min-h-[44px] min-w-[32px] items-center justify-center px-1"
+                    className="inline-flex min-h-[44px] min-w-[36px] items-center justify-center px-1"
                   >
                     <span
                       className={`h-[2px] w-4 rounded-none transition-colors duration-150 ${
