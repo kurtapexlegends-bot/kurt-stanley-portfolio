@@ -5,16 +5,12 @@ import {
 import { ArrowUp, RotateCcw, X } from 'lucide-react';
 import { usePortfolio } from '../context/PortfolioContext';
 import type { ProjectItem } from '../data/portfolio';
-import {
-  generateChatReply,
-  type ChatAction,
-  type ChatConversationContext,
-  type ChatResponse,
-} from '../utils/chatEngine';
+import { generateChatReply, type ChatAction, type ChatConversationContext, type ChatResponse } from '../utils/chatEngine';
 import { copyTextToClipboard } from '../utils/clipboard';
 import { isExternalHttpUrl, safeHref } from '../utils/url';
 import { ChatMessageList, type ChatMessage } from './chat/ChatMessageList';
 import { ChatStarterChips } from './chat/ChatStarterChips';
+import { isCoarsePointer, useMobileChatViewport } from './chat/useMobileChatViewport';
 
 export interface PortfolioChatbotProps {
   open: boolean;
@@ -43,30 +39,14 @@ function prefersReducedMotion(): boolean {
 }
 
 function isElementVisible(el: HTMLElement | null | undefined): el is HTMLElement {
-  return Boolean(
-    el &&
-      el.isConnected &&
-      el.getClientRects().length > 0 &&
-      window.getComputedStyle(el).visibility !== 'hidden'
-  );
+  return Boolean(el && el.isConnected && el.getClientRects().length > 0 && window.getComputedStyle(el).visibility !== 'hidden');
 }
 
-function restoreFocusOnClose(
-  triggerRef: RefObject<HTMLButtonElement | null> | undefined,
-  previousFocusRef: { current: HTMLElement | null }
-) {
+function restoreFocusOnClose(triggerRef: RefObject<HTMLButtonElement | null> | undefined, previousFocusRef: { current: HTMLElement | null }) {
   if (document.querySelector('dialog[open]')) return;
-  if (isElementVisible(triggerRef?.current)) {
-    triggerRef.current.focus();
-    return;
-  }
-  if (isElementVisible(previousFocusRef.current)) {
-    previousFocusRef.current.focus({ preventScroll: true });
-    return;
-  }
-  const fallback = document.querySelector<HTMLElement>(
-    'header button[aria-label="Open command menu"], header a[href="#top"]'
-  );
+  if (isElementVisible(triggerRef?.current)) { triggerRef.current.focus(); return; }
+  if (isElementVisible(previousFocusRef.current)) { previousFocusRef.current.focus({ preventScroll: true }); return; }
+  const fallback = document.querySelector<HTMLElement>('header button[aria-label="Open command menu"], header a[href="#top"]');
   if (isElementVisible(fallback)) fallback.focus({ preventScroll: true });
 }
 
@@ -95,21 +75,9 @@ function triggerResumeDownload(resumeUrl: string, resumeFileName: string) {
   window.setTimeout(() => anchor.remove(), 150);
 }
 
-function PortfolioChatbotImpl({
-  open,
-  onOpenChange,
-  externalPrompt,
-  onSelectProject,
-  onInquireService,
-  onOpenResume,
-  offsetBottom = false,
-  triggerRef,
-}: PortfolioChatbotProps) {
+function PortfolioChatbotImpl({ open, onOpenChange, externalPrompt, onSelectProject, onInquireService, onOpenResume, offsetBottom = false, triggerRef }: PortfolioChatbotProps) {
   const { data } = usePortfolio();
-  const firstName = useMemo(
-    () => data.profile.name.trim().split(/\s+/)[0] || data.profile.name,
-    [data.profile.name]
-  );
+  const firstName = useMemo(() => data.profile.name.trim().split(/\s+/)[0] || data.profile.name, [data.profile.name]);
 
   const buildGreetingMessage = useCallback(
     (): ChatMessage => ({
@@ -127,6 +95,7 @@ function PortfolioChatbotImpl({
     reply: ChatResponse;
   } | null>(null);
   const isTyping = pendingReply !== null;
+  const mobilePanelStyle = useMobileChatViewport(open);
   const [copiedActionKey, setCopiedActionKey] = useState<string | null>(null);
   const [liveAnnouncement, setLiveAnnouncement] = useState('');
 
@@ -229,7 +198,10 @@ function PortfolioChatbotImpl({
         active && active !== document.body && !panelRef.current?.contains(active) && !active.closest('dialog')
           ? active
           : null;
-      window.requestAnimationFrame(() => inputRef.current?.focus());
+      window.requestAnimationFrame(() => {
+        if (isCoarsePointer()) panelRef.current?.focus({ preventScroll: true });
+        else inputRef.current?.focus();
+      });
     } else if (justClosed) {
       const shouldSkip = skipFocusRestoreRef.current || Boolean(document.querySelector('dialog[open]'));
       skipFocusRestoreRef.current = false;
@@ -300,7 +272,7 @@ function PortfolioChatbotImpl({
     setInput('');
     setMessages([buildGreetingMessage()]);
     window.requestAnimationFrame(() => {
-      inputRef.current?.focus();
+      if (!isCoarsePointer()) inputRef.current?.focus();
     });
   }, [buildGreetingMessage]);
 
@@ -377,11 +349,7 @@ function PortfolioChatbotImpl({
         }
       }
     },
-    [
-      data.projects, data.contact.email, data.profile.resumeUrl,
-      data.profile.resumeFileName, onSelectProject, onOpenChange,
-      onInquireService, onOpenResume, announce,
-    ]
+    [data.projects, data.contact.email, data.profile.resumeUrl, data.profile.resumeFileName, onSelectProject, onOpenChange, onInquireService, onOpenResume, announce]
   );
 
   const showStarterChips = messages.length <= 1;
@@ -399,11 +367,13 @@ function PortfolioChatbotImpl({
         ref={panelRef}
         id="portfolio-chatbot-panel"
         role="dialog"
+        tabIndex={-1}
         aria-label="Portfolio assistant"
         aria-hidden={!open}
         inert={!open}
         data-open={open ? 'true' : 'false'}
-        className={`chatbot-panel fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 flex max-h-[min(82dvh,calc(100dvh-1.5rem-env(safe-area-inset-bottom)))] origin-bottom-right flex-col overflow-hidden rounded-lg bg-white text-zinc-950 shadow-[0_24px_64px_-12px_rgba(9,9,11,0.16)] ring-1 ring-zinc-950/[0.1] dark:bg-[#111113] dark:text-zinc-50 dark:shadow-[0_24px_64px_-12px_rgba(0,0,0,0.72)] dark:ring-white/[0.12] sm:inset-x-auto sm:right-6 sm:w-[380px] sm:max-h-[min(75dvh,540px)] ${
+        style={mobilePanelStyle}
+        className={`chatbot-panel fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 flex max-h-[min(82dvh,calc(100dvh-1.5rem-env(safe-area-inset-bottom)))] origin-bottom-right flex-col overflow-hidden rounded-lg bg-white text-zinc-950 shadow-[0_24px_64px_-12px_rgba(9,9,11,0.16)] ring-1 ring-zinc-950/[0.1] focus:outline-none dark:bg-[#111113] dark:text-zinc-50 dark:shadow-[0_24px_64px_-12px_rgba(0,0,0,0.72)] dark:ring-white/[0.12] sm:inset-x-auto sm:right-6 sm:w-[380px] sm:max-h-[min(75dvh,540px)] ${
           offsetBottom ? 'sm:bottom-[7.5rem]' : 'sm:bottom-20'
         }`}
       >

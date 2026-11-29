@@ -41,7 +41,7 @@ export function MobileProjectsCarousel({
         aria-roledescription="carousel"
         aria-label="Projects"
         {...trackHandlers}
-        className="relative -mx-5 flex gap-3.5 overflow-x-auto overscroll-x-contain px-5 pb-1 no-scrollbar sm:-mx-6 sm:px-6 md:mx-0 md:grid md:grid-cols-2 md:gap-4 md:overflow-visible md:px-0 md:pb-0"
+        className="relative -mx-5 flex touch-manipulation gap-3.5 overflow-x-auto overscroll-x-contain px-5 pb-1 no-scrollbar sm:-mx-6 sm:px-6 md:mx-0 md:grid md:grid-cols-2 md:gap-4 md:overflow-visible md:px-0 md:pb-0"
       >
         {projects.map((project, idx) => {
           const liveHref = safeHref(project.liveUrl);
@@ -58,6 +58,9 @@ export function MobileProjectsCarousel({
             <article
               key={project.id}
               ref={(el) => setCardRef(idx, el)}
+              role="group"
+              aria-roledescription="slide"
+              aria-label={`${idx + 1} of ${projectCount}`}
               className={`relative flex shrink-0 flex-col overflow-hidden rounded-lg bg-white ring-1 ring-zinc-950/[0.08] dark:bg-[#111113] dark:ring-white/[0.1] ${
                 projectCount === 1
                   ? 'w-full md:col-span-2'
@@ -169,9 +172,9 @@ export function MobileProjectsCarousel({
       </div>
 
       {canAutoScroll && (
-        <div className="mt-4 flex items-center justify-between gap-4 md:hidden">
-          <div className="flex items-center gap-3">
-            <span className="font-mono text-[11px] tabular-nums text-zinc-600 dark:text-zinc-400">
+        <div className="mt-4 flex items-center justify-between gap-2 md:hidden">
+          <div className="flex min-w-0 items-center gap-2">
+            <span className="shrink-0 font-mono text-[11px] tabular-nums text-zinc-600 dark:text-zinc-400">
               {String(activeIndex + 1).padStart(2, '0')} /{' '}
               {String(projectCount).padStart(2, '0')}
             </span>
@@ -184,13 +187,15 @@ export function MobileProjectsCarousel({
                     key={project.id}
                     type="button"
                     aria-label={`Show project ${idx + 1}: ${project.title}`}
-                    aria-pressed={isActive}
+                    aria-current={isActive ? 'true' : undefined}
                     onClick={() => scrollToIndex(idx)}
-                    className="inline-flex min-h-[44px] min-w-[36px] items-center justify-center px-1"
+                    className="inline-flex min-h-[44px] min-w-[24px] touch-manipulation items-center justify-center px-1"
                   >
                     <span
-                      className={`h-[2px] w-4 rounded-none transition-colors duration-150 ${
-                        isActive ? 'bg-zinc-950 dark:bg-zinc-100' : 'bg-zinc-950/15 dark:bg-white/20'
+                      className={`transition-[width,height,background-color] duration-150 motion-reduce:transition-none ${
+                        isActive
+                          ? 'h-[2.5px] w-5 bg-zinc-950 dark:bg-zinc-100'
+                          : 'h-[2px] w-2 bg-zinc-950/20 dark:bg-white/25'
                       }`}
                     />
                   </button>
@@ -199,12 +204,12 @@ export function MobileProjectsCarousel({
             </div>
           </div>
 
-          <div className="flex items-center gap-1.5">
+          <div className="flex shrink-0 items-center gap-1.5">
             <button
               type="button"
               onClick={() => scrollToIndex(activeIndex - 1)}
               aria-label="Previous project"
-              className="inline-flex h-11 w-11 items-center justify-center rounded-md bg-white text-zinc-950 ring-1 ring-zinc-950/[0.1] transition-[color,background-color,transform] duration-150 hover:bg-zinc-50 active:scale-[0.97] motion-reduce:transition-none motion-reduce:transform-none dark:bg-[#111113] dark:text-zinc-100 dark:ring-white/[0.12] dark:hover:bg-zinc-900"
+              className="inline-flex h-11 w-11 touch-manipulation items-center justify-center rounded-md bg-white text-zinc-950 ring-1 ring-zinc-950/[0.1] transition-[color,background-color,transform] duration-150 hover:bg-zinc-50 active:scale-[0.97] motion-reduce:transition-none motion-reduce:transform-none dark:bg-[#111113] dark:text-zinc-100 dark:ring-white/[0.12] dark:hover:bg-zinc-900"
             >
               <ChevronLeft className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -212,7 +217,7 @@ export function MobileProjectsCarousel({
               type="button"
               onClick={() => scrollToIndex(activeIndex + 1)}
               aria-label="Next project"
-              className="inline-flex h-11 w-11 items-center justify-center rounded-md bg-white text-zinc-950 ring-1 ring-zinc-950/[0.1] transition-[color,background-color,transform] duration-150 hover:bg-zinc-50 active:scale-[0.97] motion-reduce:transition-none motion-reduce:transform-none dark:bg-[#111113] dark:text-zinc-100 dark:ring-white/[0.12] dark:hover:bg-zinc-900"
+              className="inline-flex h-11 w-11 touch-manipulation items-center justify-center rounded-md bg-white text-zinc-950 ring-1 ring-zinc-950/[0.1] transition-[color,background-color,transform] duration-150 hover:bg-zinc-50 active:scale-[0.97] motion-reduce:transition-none motion-reduce:transform-none dark:bg-[#111113] dark:text-zinc-100 dark:ring-white/[0.12] dark:hover:bg-zinc-900"
             >
               <ChevronRight className="h-4 w-4" aria-hidden="true" />
             </button>

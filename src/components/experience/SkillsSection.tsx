@@ -66,12 +66,20 @@ export const SkillsSection = memo(function SkillsSection({
       className="mt-10 border-t border-zinc-950/[0.08] pt-8 dark:border-white/[0.09] sm:mt-12 sm:pt-10"
     >
       <div className="flex flex-wrap items-center justify-between gap-3 pb-4 sm:pb-5">
-        <h3
-          id="skills-heading"
-          className="font-mono text-[11px] uppercase tracking-[0.08em] text-zinc-500 dark:text-zinc-400"
-        >
-          Skills
-        </h3>
+        <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
+          <h3
+            id="skills-heading"
+            className="font-mono text-[11px] uppercase tracking-[0.08em] text-zinc-500 dark:text-zinc-400"
+          >
+            Skills
+          </h3>
+          {onAskSkill && (
+            <span className="font-mono text-[11px] text-zinc-500 dark:text-zinc-400">
+              <span className="sm:hidden">Tap a skill to ask</span>
+              <span className="hidden sm:inline">Click a skill to ask</span>
+            </span>
+          )}
+        </div>
 
         <div
           role="group"
@@ -161,14 +169,14 @@ export const SkillsSection = memo(function SkillsSection({
                       data-chat-trigger="true"
                       onClick={() => onAskSkill(skill)}
                       aria-label={`Ask assistant about ${skill}`}
-                      className="inline-flex min-h-[32px] items-center rounded-md bg-[#FCFCFB] px-2.5 py-1 text-xs font-medium text-zinc-800 ring-1 ring-zinc-950/[0.08] transition-[color,background-color,box-shadow,transform] duration-150 hover:bg-zinc-50 hover:text-zinc-950 hover:ring-zinc-950/25 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none dark:bg-[#0D0D10] dark:text-zinc-200 dark:ring-white/[0.1] dark:hover:bg-zinc-900 dark:hover:text-zinc-50 dark:hover:ring-white/25"
+                      className="inline-flex min-h-[44px] touch-manipulation items-center rounded-md bg-[#FCFCFB] px-3 py-1.5 text-xs font-medium text-zinc-800 ring-1 ring-zinc-950/[0.08] transition-[color,background-color,box-shadow,transform] duration-150 hover:bg-zinc-50 hover:text-zinc-950 hover:ring-zinc-950/25 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none dark:bg-[#0D0D10] dark:text-zinc-200 dark:ring-white/[0.1] dark:hover:bg-zinc-900 dark:hover:text-zinc-50 dark:hover:ring-white/25 sm:min-h-[34px] sm:px-2.5 sm:py-1"
                     >
                       {skill}
                     </button>
                   ) : (
                     <span
                       key={`${group.category}-${skill}`}
-                      className="inline-flex min-h-[32px] items-center rounded-md bg-[#FCFCFB] px-2.5 py-1 text-xs font-medium text-zinc-800 ring-1 ring-zinc-950/[0.08] dark:bg-[#0D0D10] dark:text-zinc-200 dark:ring-white/[0.1]"
+                      className="inline-flex min-h-[34px] items-center rounded-md bg-[#FCFCFB] px-2.5 py-1 text-xs font-medium text-zinc-800 ring-1 ring-zinc-950/[0.08] dark:bg-[#0D0D10] dark:text-zinc-200 dark:ring-white/[0.1]"
                     >
                       {skill}
                     </span>
