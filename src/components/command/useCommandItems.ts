@@ -180,8 +180,8 @@ export function useCommandItems({
       keywords: 'theme dark mode light appearance color scheme toggle',
       icon: resolved === 'dark' ? Sun : Moon,
       run: () => {
-        toggle();
         closeDialog(false);
+        toggle();
       },
     });
 
@@ -194,8 +194,8 @@ export function useCommandItems({
         keywords: 'system default auto theme color scheme reset',
         icon: Monitor,
         run: () => {
-          setPreference('system');
           closeDialog(false);
+          setPreference('system');
         },
       });
     }

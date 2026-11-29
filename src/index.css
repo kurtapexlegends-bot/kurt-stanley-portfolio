@@ -1,11 +1,11 @@
 @import "tailwindcss";
 
 @custom-variant dark {
-  &:where(:root:has(> head > meta[name="color-scheme"][content="dark"]), :root:has(> head > meta[name="color-scheme"][content="dark"]) *) {
+  &:where(.dark, .dark *) {
     @slot;
   }
   @media (prefers-color-scheme: dark) {
-    &:where(:root:not(:has(> head > meta[name="color-scheme"][content="light"])), :root:not(:has(> head > meta[name="color-scheme"][content="light"])) *) {
+    &:where(:root:not(.light), :root:not(.light) *) {
       @slot;
     }
   }
@@ -19,186 +19,123 @@
 :root {
   color-scheme: light dark;
 
-  --canvas-light: #fcfcfb;
-  --canvas-dark: #09090b;
-  --surface-light: #ffffff;
-  --surface-dark: #111113;
-  --ink-light: #09090b;
-  --ink-dark: #fafafa;
-  --hairline-light: rgba(9, 9, 11, 0.08);
-  --hairline-dark: rgba(255, 255, 255, 0.09);
+  --canvas: #fcfcfb;
+  --surface: #ffffff;
+  --ink: #09090b;
+  --hairline: rgba(9, 9, 11, 0.08);
+  --scrollbar-thumb: rgba(9, 9, 11, 0.14);
+  --scrollbar-thumb-hover: rgba(9, 9, 11, 0.28);
+  --backdrop: rgba(9, 9, 11, 0.42);
+  --palette-backdrop: rgba(9, 9, 11, 0.36);
+  --drawer-shadow: -12px 0 40px rgba(9, 9, 11, 0.08);
+  --drawer-mobile-shadow: 0 -16px 40px rgba(9, 9, 11, 0.14);
+  --palette-shadow: 0 24px 64px -12px rgba(9, 9, 11, 0.2), 0 0 0 1px rgba(9, 9, 11, 0.08);
+  --field-error-border: #b91c1c;
+  --field-error-bg: #fef2f2;
+  --marquee-dim: #a1a1aa;
 
-  --scrollbar-thumb-light: rgba(9, 9, 11, 0.14);
-  --scrollbar-thumb-dark: rgba(255, 255, 255, 0.18);
-  --scrollbar-thumb-hover-light: rgba(9, 9, 11, 0.28);
-  --scrollbar-thumb-hover-dark: rgba(255, 255, 255, 0.34);
-
-  --backdrop-light: rgba(9, 9, 11, 0.42);
-  --backdrop-dark: rgba(0, 0, 0, 0.68);
-  --palette-backdrop-light: rgba(9, 9, 11, 0.36);
-  --palette-backdrop-dark: rgba(0, 0, 0, 0.64);
-
-  --drawer-shadow-light: -12px 0 40px rgba(9, 9, 11, 0.08);
-  --drawer-shadow-dark: -16px 0 48px rgba(0, 0, 0, 0.65);
-  --drawer-mobile-shadow-light: 0 -16px 40px rgba(9, 9, 11, 0.14);
-  --drawer-mobile-shadow-dark: 0 -16px 48px rgba(0, 0, 0, 0.72);
-  --palette-shadow-light: 0 24px 64px -12px rgba(9, 9, 11, 0.2), 0 0 0 1px rgba(9, 9, 11, 0.08);
-  --palette-shadow-dark: 0 24px 64px -12px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(255, 255, 255, 0.12);
-
-  --field-error-border-light: #b91c1c;
-  --field-error-border-dark: #f87171;
-  --field-error-bg-light: #fef2f2;
-  --field-error-bg-dark: rgba(127, 29, 29, 0.18);
-
-  --marquee-dim-light: #a1a1aa;
-  --marquee-dim-dark: #52525b;
-
-  --schematic-bg-light: #fcfcfb;
-  --schematic-bg-dark: #0b0b0e;
-  --schematic-surface-light: #ffffff;
-  --schematic-surface-dark: #141418;
-  --schematic-panel-light: #f4f4f5;
-  --schematic-panel-dark: #1d1d22;
-  --schematic-hairline-light: rgba(9, 9, 11, 0.1);
-  --schematic-hairline-dark: rgba(255, 255, 255, 0.1);
-  --schematic-ink-light: #09090b;
-  --schematic-ink-dark: #fafafa;
-  --schematic-muted-light: #27272a;
-  --schematic-muted-dark: #e4e4e7;
-  --schematic-subtle-light: #52525b;
-  --schematic-subtle-dark: #a1a1aa;
-  --schematic-faint-light: #d4d4d8;
-  --schematic-faint-dark: #3f3f46;
-
-  --canvas: var(--canvas-light);
-  --surface: var(--surface-light);
-  --ink: var(--ink-light);
-  --hairline: var(--hairline-light);
-  --scrollbar-thumb: var(--scrollbar-thumb-light);
-  --scrollbar-thumb-hover: var(--scrollbar-thumb-hover-light);
-  --backdrop: var(--backdrop-light);
-  --palette-backdrop: var(--palette-backdrop-light);
-  --drawer-shadow: var(--drawer-shadow-light);
-  --drawer-mobile-shadow: var(--drawer-mobile-shadow-light);
-  --palette-shadow: var(--palette-shadow-light);
-  --field-error-border: var(--field-error-border-light);
-  --field-error-bg: var(--field-error-bg-light);
-  --marquee-dim: var(--marquee-dim-light);
-
-  --schematic-bg: var(--schematic-bg-light);
-  --schematic-surface: var(--schematic-surface-light);
-  --schematic-panel: var(--schematic-panel-light);
-  --schematic-hairline: var(--schematic-hairline-light);
-  --schematic-ink: var(--schematic-ink-light);
-  --schematic-muted: var(--schematic-muted-light);
-  --schematic-subtle: var(--schematic-subtle-light);
-  --schematic-faint: var(--schematic-faint-light);
+  --schematic-bg: #fcfcfb;
+  --schematic-surface: #ffffff;
+  --schematic-panel: #f4f4f5;
+  --schematic-hairline: rgba(9, 9, 11, 0.1);
+  --schematic-ink: #09090b;
+  --schematic-muted: #27272a;
+  --schematic-subtle: #52525b;
+  --schematic-faint: #d4d4d8;
 
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+}
 
-  @media (prefers-color-scheme: dark) {
-    --canvas: var(--canvas-dark);
-    --surface: var(--surface-dark);
-    --ink: var(--ink-dark);
-    --hairline: var(--hairline-dark);
-    --scrollbar-thumb: var(--scrollbar-thumb-dark);
-    --scrollbar-thumb-hover: var(--scrollbar-thumb-hover-dark);
-    --backdrop: var(--backdrop-dark);
-    --palette-backdrop: var(--palette-backdrop-dark);
-    --drawer-shadow: var(--drawer-shadow-dark);
-    --drawer-mobile-shadow: var(--drawer-mobile-shadow-dark);
-    --palette-shadow: var(--palette-shadow-dark);
-    --field-error-border: var(--field-error-border-dark);
-    --field-error-bg: var(--field-error-bg-dark);
-    --marquee-dim: var(--marquee-dim-dark);
+:root.light {
+  color-scheme: light;
+}
 
-    --schematic-bg: var(--schematic-bg-dark);
-    --schematic-surface: var(--schematic-surface-dark);
-    --schematic-panel: var(--schematic-panel-dark);
-    --schematic-hairline: var(--schematic-hairline-dark);
-    --schematic-ink: var(--schematic-ink-dark);
-    --schematic-muted: var(--schematic-muted-dark);
-    --schematic-subtle: var(--schematic-subtle-dark);
-    --schematic-faint: var(--schematic-faint-dark);
-  }
+:root.dark {
+  color-scheme: dark;
 
-  &:has(> head > meta[name="color-scheme"][content="dark"]) {
+  --canvas: #09090b;
+  --surface: #111113;
+  --ink: #fafafa;
+  --hairline: rgba(255, 255, 255, 0.09);
+  --scrollbar-thumb: rgba(255, 255, 255, 0.18);
+  --scrollbar-thumb-hover: rgba(255, 255, 255, 0.34);
+  --backdrop: rgba(0, 0, 0, 0.68);
+  --palette-backdrop: rgba(0, 0, 0, 0.64);
+  --drawer-shadow: -16px 0 48px rgba(0, 0, 0, 0.65);
+  --drawer-mobile-shadow: 0 -16px 48px rgba(0, 0, 0, 0.72);
+  --palette-shadow: 0 24px 64px -12px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(255, 255, 255, 0.12);
+  --field-error-border: #f87171;
+  --field-error-bg: rgba(127, 29, 29, 0.18);
+  --marquee-dim: #52525b;
+
+  --schematic-bg: #0b0b0e;
+  --schematic-surface: #141418;
+  --schematic-panel: #1d1d22;
+  --schematic-hairline: rgba(255, 255, 255, 0.1);
+  --schematic-ink: #fafafa;
+  --schematic-muted: #e4e4e7;
+  --schematic-subtle: #a1a1aa;
+  --schematic-faint: #3f3f46;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not(.light) {
     color-scheme: dark;
-    --canvas: var(--canvas-dark);
-    --surface: var(--surface-dark);
-    --ink: var(--ink-dark);
-    --hairline: var(--hairline-dark);
-    --scrollbar-thumb: var(--scrollbar-thumb-dark);
-    --scrollbar-thumb-hover: var(--scrollbar-thumb-hover-dark);
-    --backdrop: var(--backdrop-dark);
-    --palette-backdrop: var(--palette-backdrop-dark);
-    --drawer-shadow: var(--drawer-shadow-dark);
-    --drawer-mobile-shadow: var(--drawer-mobile-shadow-dark);
-    --palette-shadow: var(--palette-shadow-dark);
-    --field-error-border: var(--field-error-border-dark);
-    --field-error-bg: var(--field-error-bg-dark);
-    --marquee-dim: var(--marquee-dim-dark);
 
-    --schematic-bg: var(--schematic-bg-dark);
-    --schematic-surface: var(--schematic-surface-dark);
-    --schematic-panel: var(--schematic-panel-dark);
-    --schematic-hairline: var(--schematic-hairline-dark);
-    --schematic-ink: var(--schematic-ink-dark);
-    --schematic-muted: var(--schematic-muted-dark);
-    --schematic-subtle: var(--schematic-subtle-dark);
-    --schematic-faint: var(--schematic-faint-dark);
+    --canvas: #09090b;
+    --surface: #111113;
+    --ink: #fafafa;
+    --hairline: rgba(255, 255, 255, 0.09);
+    --scrollbar-thumb: rgba(255, 255, 255, 0.18);
+    --scrollbar-thumb-hover: rgba(255, 255, 255, 0.34);
+    --backdrop: rgba(0, 0, 0, 0.68);
+    --palette-backdrop: rgba(0, 0, 0, 0.64);
+    --drawer-shadow: -16px 0 48px rgba(0, 0, 0, 0.65);
+    --drawer-mobile-shadow: 0 -16px 48px rgba(0, 0, 0, 0.72);
+    --palette-shadow: 0 24px 64px -12px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(255, 255, 255, 0.12);
+    --field-error-border: #f87171;
+    --field-error-bg: rgba(127, 29, 29, 0.18);
+    --marquee-dim: #52525b;
+
+    --schematic-bg: #0b0b0e;
+    --schematic-surface: #141418;
+    --schematic-panel: #1d1d22;
+    --schematic-hairline: rgba(255, 255, 255, 0.1);
+    --schematic-ink: #fafafa;
+    --schematic-muted: #e4e4e7;
+    --schematic-subtle: #a1a1aa;
+    --schematic-faint: #3f3f46;
   }
+}
 
-  &:has(> head > meta[name="color-scheme"][content="light"]) {
-    color-scheme: light;
-    --canvas: var(--canvas-light);
-    --surface: var(--surface-light);
-    --ink: var(--ink-light);
-    --hairline: var(--hairline-light);
-    --scrollbar-thumb: var(--scrollbar-thumb-light);
-    --scrollbar-thumb-hover: var(--scrollbar-thumb-hover-light);
-    --backdrop: var(--backdrop-light);
-    --palette-backdrop: var(--palette-backdrop-light);
-    --drawer-shadow: var(--drawer-shadow-light);
-    --drawer-mobile-shadow: var(--drawer-mobile-shadow-light);
-    --palette-shadow: var(--palette-shadow-light);
-    --field-error-border: var(--field-error-border-light);
-    --field-error-bg: var(--field-error-bg-light);
-    --marquee-dim: var(--marquee-dim-light);
+html.theme-transitioning::view-transition {
+  pointer-events: none;
+}
 
-    --schematic-bg: var(--schematic-bg-light);
-    --schematic-surface: var(--schematic-surface-light);
-    --schematic-panel: var(--schematic-panel-light);
-    --schematic-hairline: var(--schematic-hairline-light);
-    --schematic-ink: var(--schematic-ink-light);
-    --schematic-muted: var(--schematic-muted-light);
-    --schematic-subtle: var(--schematic-subtle-light);
-    --schematic-faint: var(--schematic-faint-light);
-  }
+html.theme-transitioning *,
+html.theme-transitioning *::before,
+html.theme-transitioning *::after {
+  transition: none !important;
+}
 
-  @supports (color: light-dark(white, black)) {
-    --canvas: light-dark(var(--canvas-light), var(--canvas-dark));
-    --surface: light-dark(var(--surface-light), var(--surface-dark));
-    --ink: light-dark(var(--ink-light), var(--ink-dark));
-    --hairline: light-dark(var(--hairline-light), var(--hairline-dark));
-    --scrollbar-thumb: light-dark(var(--scrollbar-thumb-light), var(--scrollbar-thumb-dark));
-    --scrollbar-thumb-hover: light-dark(var(--scrollbar-thumb-hover-light), var(--scrollbar-thumb-hover-dark));
-    --backdrop: light-dark(var(--backdrop-light), var(--backdrop-dark));
-    --palette-backdrop: light-dark(var(--palette-backdrop-light), var(--palette-backdrop-dark));
-    --field-error-border: light-dark(var(--field-error-border-light), var(--field-error-border-dark));
-    --field-error-bg: light-dark(var(--field-error-bg-light), var(--field-error-bg-dark));
-    --marquee-dim: light-dark(var(--marquee-dim-light), var(--marquee-dim-dark));
+html.theme-transitioning::view-transition-old(root),
+html.theme-transitioning::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
 
-    --schematic-bg: light-dark(var(--schematic-bg-light), var(--schematic-bg-dark));
-    --schematic-surface: light-dark(var(--schematic-surface-light), var(--schematic-surface-dark));
-    --schematic-panel: light-dark(var(--schematic-panel-light), var(--schematic-panel-dark));
-    --schematic-hairline: light-dark(var(--schematic-hairline-light), var(--schematic-hairline-dark));
-    --schematic-ink: light-dark(var(--schematic-ink-light), var(--schematic-ink-dark));
-    --schematic-muted: light-dark(var(--schematic-muted-light), var(--schematic-muted-dark));
-    --schematic-subtle: light-dark(var(--schematic-subtle-light), var(--schematic-subtle-dark));
-    --schematic-faint: light-dark(var(--schematic-faint-light), var(--schematic-faint-dark));
-  }
+html.theme-transitioning::view-transition-old(root) {
+  z-index: 1;
+}
+
+html.theme-transitioning::view-transition-new(root) {
+  z-index: 2;
+}
+
+.section-deferred {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 720px;
 }
 
 html {
@@ -881,6 +818,12 @@ dialog.resume-modal[open]::backdrop {
 
   .skills-marquee-group[aria-hidden='true'] {
     display: none;
+  }
+
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
   }
 }
 

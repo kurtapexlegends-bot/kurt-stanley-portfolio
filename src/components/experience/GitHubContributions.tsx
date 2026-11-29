@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowUpRight } from 'lucide-react';
 import { safeHref } from '../../utils/url';
 
@@ -57,7 +57,7 @@ function formatDayReadout(day: ContributionDay): string {
 }
 
 /** Lazily loaded monochrome GitHub contributions heatmap paired with Experience & Skills. */
-export function GitHubContributions({
+export const GitHubContributions = memo(function GitHubContributions({
   githubUrl,
   isVisible,
 }: GitHubContributionsProps) {
@@ -363,4 +363,4 @@ export function GitHubContributions({
       </div>
     </div>
   );
-}
+});

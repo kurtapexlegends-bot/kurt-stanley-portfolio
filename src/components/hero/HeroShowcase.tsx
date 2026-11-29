@@ -186,10 +186,9 @@ export function HeroShowcase({
           {projects.map((project, idx) => {
             const isActive = idx === safeIndex;
             const shouldEagerLoad =
-              idx === 0 ||
-              idx === safeIndex ||
-              idx === nextIndex ||
-              idx === prevIndex;
+              isActive ||
+              ((cycleNonce > 0 || safeIndex > 0) &&
+                (idx === nextIndex || idx === prevIndex));
             const imageSrc = safeHref(project.imageUrl, {
               httpsOrRootOnly: true,
             });
@@ -209,6 +208,8 @@ export function HeroShowcase({
                   <img
                     src={imageSrc}
                     alt=""
+                    width={1280}
+                    height={800}
                     loading={shouldEagerLoad ? 'eager' : 'lazy'}
                     decoding="async"
                     fetchPriority={idx === 0 ? 'high' : 'low'}
