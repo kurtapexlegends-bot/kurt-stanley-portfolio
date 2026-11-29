@@ -30,8 +30,8 @@ export function ContactFallbackView({
 }: ContactFallbackViewProps) {
   if (status === 'sent') {
     return (
-      <div className="contact-status-enter space-y-4 py-6">
-        <div className="contact-check-pop inline-flex h-9 w-9 items-center justify-center rounded-md bg-zinc-950 text-white dark:bg-zinc-100 dark:text-zinc-950">
+      <div className="space-y-4 py-6">
+        <div className="inline-flex h-9 w-9 items-center justify-center rounded-md bg-zinc-950 text-white dark:bg-zinc-100 dark:text-zinc-950">
           <Check className="h-4 w-4" aria-hidden="true" />
         </div>
         <h3
@@ -59,7 +59,7 @@ export function ContactFallbackView({
   if (!submitted) return null;
 
   return (
-    <div className="contact-status-enter space-y-5">
+    <div className="space-y-5">
       <div
         className={`border-b pb-4 ${
           status === 'error'
@@ -120,24 +120,24 @@ export function ContactFallbackView({
         >
           <span className="relative h-3.5 w-3.5 shrink-0" aria-hidden="true">
             <Copy
-              className={`absolute inset-0 h-3.5 w-3.5 transition-[transform,opacity,filter] duration-[180ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
+              className={`absolute inset-0 h-3.5 w-3.5 transition-[transform,opacity] duration-150 motion-reduce:transition-none ${
                 inquiryCopyState === 'idle'
-                  ? 'scale-100 blur-0 opacity-100'
-                  : 'scale-[0.88] blur-[2px] opacity-0'
+                  ? 'scale-100 opacity-100'
+                  : 'scale-75 opacity-0'
               }`}
             />
             <Check
-              className={`absolute inset-0 h-3.5 w-3.5 transition-[transform,opacity,filter] duration-[180ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
+              className={`absolute inset-0 h-3.5 w-3.5 transition-[transform,opacity] duration-150 motion-reduce:transition-none ${
                 inquiryCopyState === 'copied'
-                  ? 'scale-100 blur-0 opacity-100'
-                  : 'scale-[0.88] blur-[2px] opacity-0'
+                  ? 'scale-100 opacity-100'
+                  : 'scale-75 opacity-0'
               }`}
             />
             <AlertCircle
-              className={`absolute inset-0 h-3.5 w-3.5 text-red-700 transition-[transform,opacity,filter] duration-[180ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none dark:text-red-400 ${
+              className={`absolute inset-0 h-3.5 w-3.5 text-red-700 transition-[transform,opacity] duration-150 motion-reduce:transition-none dark:text-red-400 ${
                 inquiryCopyState === 'failed'
-                  ? 'scale-100 blur-0 opacity-100'
-                  : 'scale-[0.88] blur-[2px] opacity-0'
+                  ? 'scale-100 opacity-100'
+                  : 'scale-75 opacity-0'
               }`}
             />
           </span>

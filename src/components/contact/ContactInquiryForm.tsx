@@ -1,5 +1,5 @@
 import type { FormEvent, RefObject } from 'react';
-import { AlertCircle, ChevronDown, Loader2, Mail, Send } from 'lucide-react';
+import { AlertCircle, ChevronDown, Mail, Send } from 'lucide-react';
 import { INQUIRY_OPTIONS } from './useContactFormValidation';
 
 export interface ContactInquiryFormProps {
@@ -164,15 +164,10 @@ export function ContactInquiryForm({
         <button
           type="submit"
           disabled={isSubmitting}
-          className="group inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-md bg-zinc-950 px-5 py-2.5 text-sm font-medium text-white transition-[color,background-color,box-shadow,transform] duration-150 ease-out hover:bg-zinc-800 disabled:opacity-60 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-white sm:w-auto"
+          className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-md bg-zinc-950 px-5 py-2.5 text-sm font-medium text-white transition-[color,background-color,box-shadow,transform] duration-150 ease-out hover:bg-zinc-800 disabled:opacity-60 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-white sm:w-auto"
         >
-          {isSubmitting ? (
-            <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />
-          ) : hasDirectEndpoint ? (
-            <Send
-              className="h-4 w-4 transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 motion-reduce:transition-none motion-reduce:transform-none"
-              aria-hidden="true"
-            />
+          {hasDirectEndpoint ? (
+            <Send className="h-4 w-4" aria-hidden="true" />
           ) : (
             <Mail className="h-4 w-4" aria-hidden="true" />
           )}

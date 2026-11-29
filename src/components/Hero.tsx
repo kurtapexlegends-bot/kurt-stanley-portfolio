@@ -271,12 +271,9 @@ export function Hero({ onSelectProject }: HeroProps) {
           <div className={hasProjects ? 'min-w-0 lg:col-span-7' : ''}>
             <div className="hero-stagger-1 inline-flex items-center gap-2">
               <span
-                className="relative mt-[5px] inline-flex h-1.5 w-1.5 shrink-0 self-start"
+                className="mt-[5px] h-1.5 w-1.5 shrink-0 self-start rounded-full bg-emerald-600 dark:bg-emerald-400"
                 aria-hidden="true"
-              >
-                <span className="hero-availability-pulse absolute inset-0 rounded-full bg-emerald-500/70 dark:bg-emerald-400/70" />
-                <span className="relative h-1.5 w-1.5 rounded-full bg-emerald-600 dark:bg-emerald-400" />
-              </span>
+              />
               <span className="font-mono text-xs text-zinc-600 dark:text-zinc-400">
                 {profile.availabilityLabel}
               </span>

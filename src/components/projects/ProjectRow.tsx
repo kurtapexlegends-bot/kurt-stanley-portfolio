@@ -60,7 +60,7 @@ export const ProjectRow = memo(function ProjectRow({
           onRowBlur(project.id);
         }
       }}
-      className="focus-dim-item group relative z-10 px-1 py-5 transition-[box-shadow,opacity] duration-150 has-[.project-row-trigger:focus-visible]:ring-2 has-[.project-row-trigger:focus-visible]:ring-inset has-[.project-row-trigger:focus-visible]:ring-zinc-950 motion-reduce:transition-none dark:has-[.project-row-trigger:focus-visible]:ring-zinc-100 sm:px-4 sm:py-7"
+      className="group relative z-10 px-1 py-5 transition-[box-shadow] duration-150 has-[.project-row-trigger:focus-visible]:ring-2 has-[.project-row-trigger:focus-visible]:ring-inset has-[.project-row-trigger:focus-visible]:ring-zinc-950 motion-reduce:transition-none dark:has-[.project-row-trigger:focus-visible]:ring-zinc-100 sm:px-4 sm:py-7"
     >
       <div className="grid grid-cols-1 gap-2.5 lg:grid-cols-12 lg:items-start lg:gap-6">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 font-mono text-xs text-zinc-500 dark:text-zinc-400 lg:col-span-3 lg:flex-col lg:items-start lg:gap-1 lg:pt-1">
@@ -85,9 +85,7 @@ export const ProjectRow = memo(function ProjectRow({
               }}
               className="project-row-trigger text-left decoration-zinc-300 underline-offset-4 after:absolute after:inset-0 after:content-[''] focus-visible:outline-2 focus-visible:outline-transparent group-hover:underline dark:decoration-zinc-700"
             >
-              <span className="inline-block transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] [@media(hover:hover)_and_(pointer:fine)]:group-hover:translate-x-1 motion-reduce:transition-none motion-reduce:transform-none">
-                {project.title}
-              </span>
+              {project.title}
             </button>
           </h3>
 
