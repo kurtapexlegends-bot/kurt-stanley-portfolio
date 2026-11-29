@@ -169,8 +169,8 @@ export function ProjectMediaStage({
   return (
     <div className="overflow-hidden rounded-lg bg-white ring-1 ring-zinc-950/[0.08] dark:bg-[#111113] dark:ring-white/[0.1]">
       <div className="flex flex-nowrap items-center justify-between gap-2 border-b border-zinc-950/[0.08] bg-[#FCFCFB] px-3 py-1.5 dark:border-white/[0.09] dark:bg-[#0D0D10] sm:py-2">
-        <div className="flex min-w-0 items-center gap-2">
-          <span className="hidden items-center gap-1 sm:flex" aria-hidden="true">
+        <div className="hidden min-w-0 items-center gap-2 sm:flex">
+          <span className="flex items-center gap-1" aria-hidden="true">
             <span className="h-1.5 w-1.5 rounded-full bg-zinc-950/20 dark:bg-white/20" />
             <span className="h-1.5 w-1.5 rounded-full bg-zinc-950/20 dark:bg-white/20" />
             <span className="h-1.5 w-1.5 rounded-full bg-zinc-950/20 dark:bg-white/20" />
@@ -189,13 +189,15 @@ export function ProjectMediaStage({
         <div
           role="group"
           aria-label="Visual display mode"
-          className="inline-flex shrink-0 flex-nowrap rounded-md bg-white p-0.5 ring-1 ring-zinc-950/[0.08] dark:bg-[#141417] dark:ring-white/[0.1]"
+          className={`grid w-full shrink-0 flex-nowrap rounded-md bg-white p-0.5 ring-1 ring-zinc-950/[0.08] dark:bg-[#141417] dark:ring-white/[0.1] sm:inline-flex sm:w-auto ${
+            walkthroughSrc ? 'grid-cols-3' : 'grid-cols-2'
+          }`}
         >
           <button
             type="button"
             aria-pressed={effectiveViewMode === 'preview'}
             onClick={() => setViewMode('preview')}
-            className={`min-h-[40px] whitespace-nowrap rounded px-2 text-xs font-medium transition-colors duration-150 motion-reduce:transition-none sm:min-h-[30px] sm:px-2.5 sm:text-[11px] ${
+            className={`min-h-[44px] touch-manipulation whitespace-nowrap rounded px-2 text-xs font-medium transition-colors duration-150 motion-reduce:transition-none sm:min-h-[30px] sm:px-2.5 sm:text-[11px] ${
               effectiveViewMode === 'preview'
                 ? 'bg-zinc-950 text-white dark:bg-zinc-100 dark:text-zinc-950'
                 : 'text-zinc-600 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-zinc-50'
@@ -208,7 +210,7 @@ export function ProjectMediaStage({
               type="button"
               aria-pressed={effectiveViewMode === 'walkthrough'}
               onClick={() => setViewMode('walkthrough')}
-              className={`min-h-[40px] whitespace-nowrap rounded px-2 text-xs font-medium transition-colors duration-150 motion-reduce:transition-none sm:min-h-[30px] sm:px-2.5 sm:text-[11px] ${
+              className={`min-h-[44px] touch-manipulation whitespace-nowrap rounded px-2 text-xs font-medium transition-colors duration-150 motion-reduce:transition-none sm:min-h-[30px] sm:px-2.5 sm:text-[11px] ${
                 effectiveViewMode === 'walkthrough'
                   ? 'bg-zinc-950 text-white dark:bg-zinc-100 dark:text-zinc-950'
                   : 'text-zinc-600 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-zinc-50'
@@ -221,7 +223,7 @@ export function ProjectMediaStage({
             type="button"
             aria-pressed={effectiveViewMode === 'architecture'}
             onClick={() => setViewMode('architecture')}
-            className={`min-h-[40px] whitespace-nowrap rounded px-2 text-xs font-medium transition-colors duration-150 motion-reduce:transition-none sm:min-h-[30px] sm:px-2.5 sm:text-[11px] ${
+            className={`min-h-[44px] touch-manipulation whitespace-nowrap rounded px-2 text-xs font-medium transition-colors duration-150 motion-reduce:transition-none sm:min-h-[30px] sm:px-2.5 sm:text-[11px] ${
               effectiveViewMode === 'architecture'
                 ? 'bg-zinc-950 text-white dark:bg-zinc-100 dark:text-zinc-950'
                 : 'text-zinc-600 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-zinc-50'
@@ -337,20 +339,6 @@ export function ProjectMediaStage({
             />
 
             {hasValidMobile && (
-              <button
-                type="button"
-                onClick={() =>
-                  setMobileFrameMode((prev) =>
-                    prev === 'desktop' ? 'mobile' : 'desktop'
-                  )
-                }
-                className="absolute right-2.5 bottom-2.5 inline-flex min-h-[36px] items-center rounded-md bg-white/95 px-2.5 font-mono text-[11px] font-medium text-zinc-950 ring-1 ring-zinc-950/15 backdrop-blur-sm transition-colors hover:bg-white dark:bg-[#111113]/95 dark:text-zinc-100 dark:ring-white/20 sm:hidden"
-              >
-                {mobileFrameMode === 'desktop' ? 'Mobile view' : 'Desktop view'}
-              </button>
-            )}
-
-            {hasValidMobile && (
               <div className="pointer-events-none absolute right-3 bottom-3 hidden w-[23%] overflow-hidden rounded-md bg-white p-[3px] ring-1 ring-zinc-950/20 dark:bg-[#141417] dark:ring-white/25 sm:block">
                 <div className="flex items-center justify-center border-b border-zinc-950/[0.06] py-1 dark:border-white/[0.08]">
                   <span className="h-[2px] w-5 rounded-full bg-zinc-950/25 dark:bg-white/25" />
@@ -385,7 +373,37 @@ export function ProjectMediaStage({
           screens={screens}
           activeIndex={safeScreenIndex}
           onSelect={setActiveScreenIndex}
+          mobileToggle={
+            hasValidMobile
+              ? {
+                  isMobile: mobileFrameMode === 'mobile',
+                  onToggle: () =>
+                    setMobileFrameMode((prev) =>
+                      prev === 'desktop' ? 'mobile' : 'desktop'
+                    ),
+                }
+              : undefined
+          }
         />
+      )}
+
+      {effectiveViewMode === 'preview' && screens.length <= 1 && hasValidMobile && (
+        <div className="flex items-center justify-between border-t border-zinc-950/[0.08] bg-[#FCFCFB] px-3 py-1.5 dark:border-white/[0.09] dark:bg-[#0D0D10] sm:hidden">
+          <span className="font-mono text-[11px] text-zinc-500 dark:text-zinc-400">
+            {mobileFrameMode === 'desktop' ? 'Desktop preview' : 'Mobile preview'}
+          </span>
+          <button
+            type="button"
+            onClick={() =>
+              setMobileFrameMode((prev) =>
+                prev === 'desktop' ? 'mobile' : 'desktop'
+              )
+            }
+            className="inline-flex min-h-[44px] touch-manipulation items-center rounded-md bg-white px-3 font-mono text-xs font-medium text-zinc-950 ring-1 ring-zinc-950/[0.1] transition-colors hover:bg-zinc-50 dark:bg-[#141417] dark:text-zinc-100 dark:ring-white/[0.12] dark:hover:bg-zinc-800"
+          >
+            {mobileFrameMode === 'desktop' ? 'Mobile view' : 'Desktop view'}
+          </button>
+        </div>
       )}
     </div>
   );
