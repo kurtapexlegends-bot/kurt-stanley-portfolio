@@ -64,10 +64,52 @@ export const STOP_WORDS = new Set([
   'without', 'would', 'your', 'yours', 'yourself', 'yourselves',
 ]);
 
+export const EXTRA_SHORT_STOP_WORDS = new Set([
+  'and', 'are', 'but', 'can', 'did', 'for', 'get', 'got', 'had', 'has',
+  'her', 'him', 'his', 'how', 'its', 'not', 'one', 'our', 'out', 'she',
+  'the', 'two', 'use', 'was', 'who', 'why', 'yes', 'you',
+]);
+
+export const EXTERNAL_TECH_GAPS: Array<{ terms: string[]; label: string }> = [
+  { terms: ['python', 'django', 'flask', 'fastapi'], label: 'Python' },
+  { terms: ['docker', 'container', 'containers'], label: 'Docker' },
+  { terms: ['kubernetes', 'k8s'], label: 'Kubernetes' },
+  { terms: ['aws', 'amazon web services'], label: 'AWS' },
+  { terms: ['azure'], label: 'Azure' },
+  { terms: ['gcp', 'google cloud'], label: 'Google Cloud' },
+  { terms: ['vue', 'vuejs', 'vue.js', 'nuxt'], label: 'Vue / Nuxt' },
+  { terms: ['angular'], label: 'Angular' },
+  { terms: ['svelte', 'sveltekit'], label: 'Svelte' },
+  { terms: ['rust'], label: 'Rust' },
+  { terms: ['golang', 'go'], label: 'Go' },
+  { terms: ['java', 'spring', 'spring boot'], label: 'Java / Spring' },
+  { terms: ['c#', 'csharp', '.net', 'dotnet'], label: 'C# / .NET' },
+  { terms: ['ruby', 'rails', 'ruby on rails'], label: 'Ruby on Rails' },
+  { terms: ['flutter', 'dart'], label: 'Flutter' },
+  { terms: ['swift', 'ios'], label: 'Swift / iOS' },
+  { terms: ['kotlin'], label: 'Kotlin' },
+  { terms: ['react native'], label: 'React Native' },
+  { terms: ['mongodb', 'mongo'], label: 'MongoDB' },
+  { terms: ['graphql'], label: 'GraphQL' },
+  { terms: ['redis'], label: 'Redis' },
+  { terms: ['wordpress'], label: 'WordPress' },
+  { terms: ['shopify'], label: 'Shopify' },
+];
+
+const MATTER_IDIOM_REGEX =
+  /\b(?:doesn'?t|does\s+it|no|what'?s\s+the|not\s+a|a)\s+matter\b/i;
+
+const GENERIC_TITLE_WORDS = new Set([
+  'interactive', 'event', 'invitation', 'admin', 'portal', 'platform',
+  'desktop', 'tracker', 'multi', 'terminal', 'agent', 'extension',
+  'franchise', 'operations', 'marketplace', 'suite',
+]);
+
 const SKILL_ALIASES: Record<string, string[]> = {
   typescript: ['typescript', 'ts'],
   'javascript (es2024)': ['javascript', 'es2024', 'js'],
   'php 8.2+': ['php', 'php 8.2'],
+  sql: ['sql', 'postgresql', 'mysql', 'relational'],
   'html5 & css3': ['html', 'html5', 'css', 'css3'],
   'react 18/19': ['react', 'react 18', 'react 19'],
   'next.js': ['next.js', 'nextjs', 'next.js 15'],
@@ -77,8 +119,9 @@ const SKILL_ALIASES: Record<string, string[]> = {
   'laravel 12': ['laravel', 'laravel 12'],
   'node.js / express': ['node.js', 'nodejs', 'node', 'express'],
   'postgresql (neon)': ['postgresql', 'postgres', 'psql', 'neon'],
+  mysql: ['mysql', 'sql', 'relational'],
   'supabase real-time': ['supabase', 'supabase real-time', 'realtime'],
-  'git & github': ['git', 'github'],
+  'git & github': ['git', 'git workflow'],
   'vercel serverless': ['vercel', 'vercel serverless', 'vercel blob'],
   'phpunit / playwright': ['phpunit', 'playwright', 'testing', 'tests'],
   'paymongo & lalamove apis': ['paymongo', 'lalamove', 'webhooks'],
@@ -176,7 +219,7 @@ export function buildSkillCatalog(data: PortfolioData): SkillCatalogEntry[] {
 
     for (const part of key.split(/\s*[/&]\s*/)) {
       const cleanPart = part.replace(/\([^)]*\)/g, '').trim();
-      if (cleanPart.length >= 2) {
+      if (cleanPart.length >= 2 && !/^\d+$/.test(cleanPart)) {
         terms.add(cleanPart);
       }
     }
@@ -243,16 +286,28 @@ export function findMatchingProjectsByName(
   }
   const candidateList = Array.from(queryCandidates);
 
+  const hasMatterIdiom = MATTER_IDIOM_REGEX.test(queryLower);
+
   for (const project of projects) {
-    let score = 0;
+    let directScore = 0;
     const idLower = project.id.toLowerCase();
     const titleLower = project.title.toLowerCase();
     const rawShort = splitProjectTitle(project.title).shortTitle;
     const shortLower = rawShort.toLowerCase();
 
-    if (hasTerm(queryLower, idLower)) score += 10;
-    if (hasTerm(queryLower, titleLower)) score += 10;
-    if (shortLower.length >= 3 && hasTerm(queryLower, shortLower)) score += 9;
+    if (!(idLower === 'matter' && hasMatterIdiom) && hasTerm(queryLower, idLower)) {
+      directScore += 10;
+    }
+    if (hasTerm(queryLower, titleLower)) {
+      directScore += 10;
+    }
+    if (
+      shortLower.length >= 3 &&
+      !(shortLower === 'matter' && hasMatterIdiom) &&
+      hasTerm(queryLower, shortLower)
+    ) {
+      directScore += 9;
+    }
 
     const splitCamelWords = rawShort
       .replace(/([a-z])([A-Z])/g, '$1 $2')
@@ -267,19 +322,30 @@ export function findMatchingProjectsByName(
       ])
     ).filter((w) => w.length >= 4);
 
+    let wordScore = 0;
+    let specificMatches = 0;
+    let genericMatches = 0;
+
     for (const word of titleWords) {
+      if (word === 'matter' && hasMatterIdiom) continue;
+      const isGeneric = GENERIC_TITLE_WORDS.has(word);
       if (hasTerm(queryLower, word)) {
-        score += 4;
+        wordScore += 4;
+        if (isGeneric) genericMatches += 1;
+        else specificMatches += 1;
       } else if (
-        score === 0 &&
+        directScore === 0 &&
+        wordScore === 0 &&
         candidateList.some((c) => isFuzzyWordMatch(c, word))
       ) {
-        score += 6;
+        wordScore += 6;
+        if (isGeneric) genericMatches += 1;
+        else specificMatches += 1;
       }
     }
 
-    if (score > 0) {
-      scored.push({ project, score });
+    if (directScore > 0 || specificMatches >= 1 || genericMatches >= 3) {
+      scored.push({ project, score: directScore + wordScore });
     }
   }
 

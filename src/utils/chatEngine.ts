@@ -7,6 +7,7 @@ import {
   formatGreetingReply,
   formatProjectsOverviewReply,
   formatRemoteReadinessReply,
+  formatResumeReply,
   formatServicesReply,
   formatSingleProjectReply,
   formatSkillGapReply,
@@ -15,6 +16,8 @@ import {
 } from './chat/chatFormatters';
 import {
   buildSkillCatalog,
+  EXTERNAL_TECH_GAPS,
+  EXTRA_SHORT_STOP_WORDS,
   findMatchingProjectsByName,
   fuzzyHasToken,
   getFirstName,
@@ -34,43 +37,11 @@ export type {
   ChatResponse,
 } from './chat/chatTypes';
 
-const EXTRA_SHORT_STOP_WORDS = new Set([
-  'and', 'are', 'but', 'can', 'did', 'for', 'get', 'got', 'had', 'has',
-  'her', 'him', 'his', 'how', 'its', 'not', 'one', 'our', 'out', 'she',
-  'the', 'two', 'use', 'was', 'who', 'why', 'yes', 'you',
-]);
-
 const GREETING_ONLY_REGEX =
   /^(?:hi|hello|hey|yo|sup|kumusta|good\s+(?:morning|afternoon|evening))[\s!?.]*$/i;
 
 const THANKS_ONLY_REGEX =
   /^(?:thanks|thank\s+you|ty|cool|nice|awesome|got\s+it|great|ok|okay|noted)[\s!?.]*$/i;
-
-const EXTERNAL_TECH_GAPS: Array<{ terms: string[]; label: string }> = [
-  { terms: ['python', 'django', 'flask', 'fastapi'], label: 'Python' },
-  { terms: ['docker', 'container', 'containers'], label: 'Docker' },
-  { terms: ['kubernetes', 'k8s'], label: 'Kubernetes' },
-  { terms: ['aws', 'amazon web services'], label: 'AWS' },
-  { terms: ['azure'], label: 'Azure' },
-  { terms: ['gcp', 'google cloud'], label: 'Google Cloud' },
-  { terms: ['vue', 'vuejs', 'vue.js', 'nuxt'], label: 'Vue / Nuxt' },
-  { terms: ['angular'], label: 'Angular' },
-  { terms: ['svelte', 'sveltekit'], label: 'Svelte' },
-  { terms: ['rust'], label: 'Rust' },
-  { terms: ['golang', 'go'], label: 'Go' },
-  { terms: ['java', 'spring', 'spring boot'], label: 'Java / Spring' },
-  { terms: ['c#', 'csharp', '.net', 'dotnet'], label: 'C# / .NET' },
-  { terms: ['ruby', 'rails', 'ruby on rails'], label: 'Ruby on Rails' },
-  { terms: ['flutter', 'dart'], label: 'Flutter' },
-  { terms: ['swift', 'ios'], label: 'Swift / iOS' },
-  { terms: ['kotlin'], label: 'Kotlin' },
-  { terms: ['react native'], label: 'React Native' },
-  { terms: ['mongodb', 'mongo'], label: 'MongoDB' },
-  { terms: ['graphql'], label: 'GraphQL' },
-  { terms: ['redis'], label: 'Redis' },
-  { terms: ['wordpress'], label: 'WordPress' },
-  { terms: ['shopify'], label: 'Shopify' },
-];
 
 function extractQueryTokens(queryLower: string): string[] {
   return queryLower
@@ -261,6 +232,19 @@ export function generateChatReply(
     };
   }
 
+  // Explicit contact / social link queries before skill matcher so GitHub isn't shadowed by "Git & GitHub"
+  const asksSocialOrContactLink =
+    hasAnyKeyword(q, ['github', 'linkedin', 'email', 'mail', 'contact']) &&
+    !hasAnyKeyword(q, ['git workflow', 'version control']) &&
+    (hasAnyKeyword(q, [
+      'link', 'links', 'url', 'profile', 'reach', 'contact', 'email',
+      'mail', 'account', 'handle', 'what is', 'where is', 'share',
+    ]) ||
+      ['github', 'linkedin', 'email'].includes(q));
+  if (asksSocialOrContactLink) {
+    return formatContactReply(data);
+  }
+
   // Specific skill match (exact or fuzzy)
   const catalog = buildSkillCatalog(data);
   const queryTokens = extractQueryTokens(q);
@@ -333,6 +317,17 @@ export function generateChatReply(
     hasAnyKeyword(q, ['resume', 'cv'])
   ) {
     return formatContactReply(data);
+  }
+
+  // Dedicated resume / CV intent
+  if (
+    hasAnyKeyword(q, ['resume', 'cv']) &&
+    !hasAnyKeyword(q, [
+      'education', 'degree', 'university', 'college', 'school',
+      'work history', 'experience', 'ncst', 'pcu', 'dnnhs',
+    ])
+  ) {
+    return formatResumeReply(data);
   }
 
   // Tech stack overview
@@ -435,13 +430,7 @@ export function generateChatReply(
     });
   }
 
-  // Specific employer / role match before generic 'work' -> projects
-  const matchedExperience = findMatchingExperience(queryTokens, data.experience);
-  if (matchedExperience.length > 0) {
-    return formatExperienceReply(data, false, matchedExperience);
-  }
-
-  // General projects / work / case studies
+  // General projects / work / case studies (before generic experience corpus match)
   if (
     hasAnyKeyword(q, [
       'key projects', 'projects', 'project', 'work', 'portfolio',
@@ -450,6 +439,12 @@ export function generateChatReply(
     ])
   ) {
     return formatProjectsOverviewReply(data);
+  }
+
+  // Specific employer / role match before generic contact & corpus fallback
+  const matchedExperience = findMatchingExperience(queryTokens, data.experience);
+  if (matchedExperience.length > 0) {
+    return formatExperienceReply(data, false, matchedExperience);
   }
 
   // Contact / Email / GitHub / LinkedIn
@@ -474,7 +469,7 @@ export function generateChatReply(
     { type: 'scroll', sectionId: 'contact', label: 'Contact' },
   ];
   if (safeHref(data.profile.resumeUrl, { httpsOrRootOnly: true })) {
-    fallbackActions.push({ type: 'resume', label: 'Download Resume' });
+    fallbackActions.push({ type: 'resume', label: 'Preview Resume' });
   }
   return {
     text: `I only answer questions based on ${firstName}'s portfolio — projects, tech stack, experience, services, and OJT/freelance availability. Pick a topic below or reach out directly via Contact.`,
