@@ -600,6 +600,22 @@ dialog.command-palette[open]::backdrop {
   }
 }
 
+@media (max-height: 480px) and (max-width: 900px) {
+  dialog.project-drawer {
+    max-height: 96dvh;
+    border-radius: 0.375rem 0.375rem 0 0;
+  }
+
+  dialog.command-palette {
+    margin-top: 0.5rem;
+    max-height: calc(100dvh - 1rem);
+  }
+
+  .chatbot-panel {
+    max-height: calc(100dvh - 1rem);
+  }
+}
+
 /* Native <dialog> centered PDF resume viewer modal */
 dialog.resume-modal {
   contain: layout style paint;
