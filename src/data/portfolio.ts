@@ -1,6 +1,7 @@
 import rawDefaultPortfolio from './portfolio.json';
 import {
   MAX_PORTFOLIO_BYTES,
+  MAX_PROJECT_GALLERY_ITEMS,
   isValidPortfolioData,
   sanitizeAndValidatePortfolio,
   type ExperienceItem,
@@ -9,12 +10,14 @@ import {
   type ProcessStep,
   type ProjectCategory,
   type ProjectItem,
+  type ProjectMediaItem,
   type ServiceItem,
   type SkillGroup,
 } from './portfolioSchema';
 
 export {
   MAX_PORTFOLIO_BYTES,
+  MAX_PROJECT_GALLERY_ITEMS,
   isValidPortfolioData,
   sanitizeAndValidatePortfolio,
   type ExperienceItem,
@@ -23,6 +26,7 @@ export {
   type ProcessStep,
   type ProjectCategory,
   type ProjectItem,
+  type ProjectMediaItem,
   type ServiceItem,
   type SkillGroup,
 };
@@ -47,8 +51,9 @@ function validateDefaultPortfolio(raw: unknown): PortfolioData {
   return result.data;
 }
 
-export let defaultPortfolio: PortfolioData =
-  validateDefaultPortfolio(rawDefaultPortfolio);
+export let defaultPortfolio: PortfolioData = import.meta.env.DEV
+  ? validateDefaultPortfolio(rawDefaultPortfolio)
+  : (rawDefaultPortfolio as PortfolioData);
 
 const defaultPortfolioListeners = new Set<(next: PortfolioData) => void>();
 
