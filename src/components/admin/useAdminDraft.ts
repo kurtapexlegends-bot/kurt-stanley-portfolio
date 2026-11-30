@@ -58,6 +58,7 @@ export function useAdminDraft({
       services: 0,
       experience: 0,
       contact: 0,
+      inquiries: 0,
     };
     if (!showValidation) return counts;
     for (const key of Object.keys(allErrors)) {

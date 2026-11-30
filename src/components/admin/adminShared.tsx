@@ -19,7 +19,8 @@ export type EditorTab =
   | 'projects'
   | 'services'
   | 'experience'
-  | 'contact';
+  | 'contact'
+  | 'inquiries';
 
 export type AdminDialogKind = 'reset' | 'leave-view' | 'leave-lock' | null;
 

@@ -135,7 +135,125 @@ function isAllowedLocalRequest(req: IncomingMessage): boolean {
   return contentType.includes('application/json');
 }
 
-function kurtaccessSavePlugin(expectedHash: string): Plugin {
+const VALID_INQUIRY_STATUSES = new Set(['new', 'read', 'replied', 'archived']);
+
+interface KurtAccessRequestBody {
+  keyHash?: unknown;
+  data?: unknown;
+  action?: unknown;
+  id?: unknown;
+  status?: unknown;
+}
+
+async function authenticateKurtAccessPost(
+  req: IncomingMessage,
+  res: ServerResponse,
+  expectedHash: string,
+  authAttempts: Map<string, AuthAttemptState>
+): Promise<KurtAccessRequestBody | null> {
+  if (req.method !== 'POST') {
+    sendJson(res, 405, { ok: false, error: 'Method not allowed' });
+    return null;
+  }
+
+  if (!isAllowedLocalRequest(req)) {
+    sendJson(res, 403, { ok: false, error: 'Forbidden origin or content type' });
+    return null;
+  }
+
+  if (!expectedHash) {
+    sendJson(res, 500, {
+      ok: false,
+      error: 'VITE_ADMIN_KEY_HASH is not configured in .env.local',
+    });
+    return null;
+  }
+
+  const clientKey = req.socket?.remoteAddress ?? 'local';
+  const now = Date.now();
+  const attemptState = authAttempts.get(clientKey);
+  if (attemptState && attemptState.lockedUntil > now) {
+    const retryAfterSeconds = Math.ceil((attemptState.lockedUntil - now) / 1000);
+    res.setHeader('Retry-After', String(retryAfterSeconds));
+    sendJson(res, 429, {
+      ok: false,
+      error: `Too many failed attempts. Retry in ${retryAfterSeconds}s.`,
+    });
+    return null;
+  }
+
+  try {
+    const body = (await readJsonBody(req)) as KurtAccessRequestBody;
+    const keyHash =
+      typeof body?.keyHash === 'string' ? body.keyHash.trim().toLowerCase() : '';
+    if (!constantTimeHexEqual(keyHash, expectedHash.toLowerCase())) {
+      const failedAttempts = (attemptState?.failedAttempts ?? 0) + 1;
+      const cooldownSeconds =
+        AUTH_BACKOFF_SECONDS[
+          Math.min(failedAttempts - 1, AUTH_BACKOFF_SECONDS.length - 1)
+        ];
+      const lockedUntil = cooldownSeconds > 0 ? Date.now() + cooldownSeconds * 1000 : 0;
+      if (authAttempts.size >= MAX_AUTH_ATTEMPT_ENTRIES && !authAttempts.has(clientKey)) {
+        const pruneNow = Date.now();
+        for (const [key, state] of authAttempts) {
+          if (state.lockedUntil > 0 && state.lockedUntil <= pruneNow) {
+            authAttempts.delete(key);
+          }
+        }
+        if (authAttempts.size >= MAX_AUTH_ATTEMPT_ENTRIES) {
+          const oldestKey = authAttempts.keys().next().value;
+          if (oldestKey !== undefined) authAttempts.delete(oldestKey);
+        }
+      }
+      authAttempts.set(clientKey, { failedAttempts, lockedUntil });
+      sendJson(res, 401, {
+        ok: false,
+        error:
+          cooldownSeconds > 0
+            ? `Unauthorized access key. Locked for ${cooldownSeconds}s.`
+            : 'Unauthorized access key',
+      });
+      return null;
+    }
+
+    authAttempts.delete(clientKey);
+    return body;
+  } catch (err) {
+    if (err instanceof PayloadTooLargeError) {
+      if (!res.writableEnded) {
+        res.setHeader('Connection', 'close');
+        sendJson(res, 413, { ok: false, error: err.message }, () => {
+          req.destroy();
+        });
+      }
+      return null;
+    }
+    if (err instanceof InvalidJsonError) {
+      sendJson(res, 400, { ok: false, error: err.message });
+      return null;
+    }
+    const message = err instanceof Error ? err.message : 'Invalid request payload';
+    sendJson(res, 500, { ok: false, error: message });
+    return null;
+  }
+}
+
+function getSupabaseInquiryConfig(env: Record<string, string>) {
+  const supabaseUrl = (env.SUPABASE_URL || process.env.SUPABASE_URL || '').trim();
+  const secretKey = (
+    env.SUPABASE_SECRET_KEY ||
+    process.env.SUPABASE_SECRET_KEY ||
+    env.SUPABASE_SERVICE_ROLE_KEY ||
+    process.env.SUPABASE_SERVICE_ROLE_KEY ||
+    ''
+  ).trim();
+  return { supabaseUrl, secretKey };
+}
+
+function kurtaccessSavePlugin(
+  expectedHash: string,
+  env: Record<string, string>
+): Plugin {
   const authAttempts = new Map<string, AuthAttemptState>();
 
   return {
@@ -143,83 +261,10 @@ function kurtaccessSavePlugin(expectedHash: string): Plugin {
     apply: 'serve',
     configureServer(server) {
       server.middlewares.use('/__kurtaccess/save', async (req, res) => {
-        if (req.method !== 'POST') {
-          sendJson(res, 405, { ok: false, error: 'Method not allowed' });
-          return;
-        }
-
-        if (!isAllowedLocalRequest(req)) {
-          sendJson(res, 403, { ok: false, error: 'Forbidden origin or content type' });
-          return;
-        }
-
-        if (!expectedHash) {
-          sendJson(res, 500, {
-            ok: false,
-            error: 'VITE_ADMIN_KEY_HASH is not configured in .env.local',
-          });
-          return;
-        }
-
-        const clientKey = req.socket?.remoteAddress ?? 'local';
-        const now = Date.now();
-        const attemptState = authAttempts.get(clientKey);
-        if (attemptState && attemptState.lockedUntil > now) {
-          const retryAfterSeconds = Math.ceil(
-            (attemptState.lockedUntil - now) / 1000
-          );
-          res.setHeader('Retry-After', String(retryAfterSeconds));
-          sendJson(res, 429, {
-            ok: false,
-            error: `Too many failed attempts. Retry in ${retryAfterSeconds}s.`,
-          });
-          return;
-        }
+        const body = await authenticateKurtAccessPost(req, res, expectedHash, authAttempts);
+        if (!body) return;
 
         try {
-          const body = (await readJsonBody(req)) as {
-            keyHash?: unknown;
-            data?: unknown;
-          };
-
-          const keyHash =
-            typeof body?.keyHash === 'string' ? body.keyHash.trim().toLowerCase() : '';
-          if (!constantTimeHexEqual(keyHash, expectedHash.toLowerCase())) {
-            const failedAttempts = (attemptState?.failedAttempts ?? 0) + 1;
-            const cooldownSeconds =
-              AUTH_BACKOFF_SECONDS[
-                Math.min(failedAttempts - 1, AUTH_BACKOFF_SECONDS.length - 1)
-              ];
-            const lockedUntil =
-              cooldownSeconds > 0 ? Date.now() + cooldownSeconds * 1000 : 0;
-            if (
-              authAttempts.size >= MAX_AUTH_ATTEMPT_ENTRIES &&
-              !authAttempts.has(clientKey)
-            ) {
-              const pruneNow = Date.now();
-              for (const [key, state] of authAttempts) {
-                if (state.lockedUntil > 0 && state.lockedUntil <= pruneNow) {
-                  authAttempts.delete(key);
-                }
-              }
-              if (authAttempts.size >= MAX_AUTH_ATTEMPT_ENTRIES) {
-                const oldestKey = authAttempts.keys().next().value;
-                if (oldestKey !== undefined) authAttempts.delete(oldestKey);
-              }
-            }
-            authAttempts.set(clientKey, { failedAttempts, lockedUntil });
-            sendJson(res, 401, {
-              ok: false,
-              error:
-                cooldownSeconds > 0
-                  ? `Unauthorized access key. Locked for ${cooldownSeconds}s.`
-                  : 'Unauthorized access key',
-            });
-            return;
-          }
-
-          authAttempts.delete(clientKey);
-
           const validation = sanitizeAndValidatePortfolio(body?.data);
           if (!validation.ok) {
             sendJson(res, 400, { ok: false, error: validation.error });
@@ -247,21 +292,122 @@ function kurtaccessSavePlugin(expectedHash: string): Plugin {
 
           sendJson(res, 200, { ok: true, savedToDisk: true });
         } catch (err) {
-          if (err instanceof PayloadTooLargeError) {
-            if (!res.writableEnded) {
-              res.setHeader('Connection', 'close');
-              sendJson(res, 413, { ok: false, error: err.message }, () => {
-                req.destroy();
-              });
-            }
-            return;
-          }
-          if (err instanceof InvalidJsonError) {
-            sendJson(res, 400, { ok: false, error: err.message });
-            return;
-          }
           const message = err instanceof Error ? err.message : 'Failed to save portfolio';
           sendJson(res, 500, { ok: false, error: message });
+        }
+      });
+
+      server.middlewares.use('/__kurtaccess/inquiries', async (req, res) => {
+        const body = await authenticateKurtAccessPost(req, res, expectedHash, authAttempts);
+        if (!body) return;
+
+        const { supabaseUrl, secretKey } = getSupabaseInquiryConfig(env);
+        if (!supabaseUrl || !secretKey) {
+          sendJson(res, 200, {
+            ok: false,
+            unconfigured: true,
+            error:
+              'Add SUPABASE_SECRET_KEY to .env.local to view and manage inquiries in /kurtaccess.',
+          });
+          return;
+        }
+
+        const base = supabaseUrl.replace(/\/+$/, '');
+        const authHeaders: Record<string, string> = {
+          apikey: secretKey,
+          ...(secretKey.startsWith('sb_')
+            ? {}
+            : { Authorization: `Bearer ${secretKey}` }),
+        };
+
+        try {
+          const action = typeof body.action === 'string' ? body.action : '';
+
+          if (action === 'list') {
+            const upstream = await fetch(
+              `${base}/rest/v1/contact_inquiries?select=id,name,email,inquiry_type,message,status,source_origin,created_at&order=created_at.desc&limit=100`,
+              { headers: authHeaders, signal: AbortSignal.timeout(8_000) }
+            );
+            if (!upstream.ok) {
+              const details = await upstream.text().catch(() => '');
+              sendJson(res, 502, {
+                ok: false,
+                error: `Supabase query failed (${upstream.status})${details ? `: ${details}` : ''}`,
+              });
+              return;
+            }
+            const inquiries = (await upstream.json()) as unknown[];
+            sendJson(res, 200, { ok: true, inquiries });
+            return;
+          }
+
+          const id =
+            typeof body.id === 'number' && Number.isSafeInteger(body.id) && body.id > 0
+              ? body.id
+              : null;
+          if (id === null) {
+            sendJson(res, 400, { ok: false, error: 'Valid positive inquiry id is required.' });
+            return;
+          }
+
+          if (action === 'update-status') {
+            const status = typeof body.status === 'string' ? body.status : '';
+            if (!VALID_INQUIRY_STATUSES.has(status)) {
+              sendJson(res, 400, { ok: false, error: 'Invalid inquiry status.' });
+              return;
+            }
+            const upstream = await fetch(
+              `${base}/rest/v1/contact_inquiries?id=eq.${id}`,
+              {
+                method: 'PATCH',
+                headers: {
+                  ...authHeaders,
+                  'Content-Type': 'application/json',
+                  Prefer: 'return=representation',
+                },
+                body: JSON.stringify({ status }),
+                signal: AbortSignal.timeout(8_000),
+              }
+            );
+            if (!upstream.ok) {
+              const details = await upstream.text().catch(() => '');
+              sendJson(res, 502, {
+                ok: false,
+                error: `Failed to update status (${upstream.status})${details ? `: ${details}` : ''}`,
+              });
+              return;
+            }
+            const rows = (await upstream.json()) as unknown[];
+            sendJson(res, 200, { ok: true, inquiry: rows[0] ?? null });
+            return;
+          }
+
+          if (action === 'delete') {
+            const upstream = await fetch(
+              `${base}/rest/v1/contact_inquiries?id=eq.${id}`,
+              {
+                method: 'DELETE',
+                headers: authHeaders,
+                signal: AbortSignal.timeout(8_000),
+              }
+            );
+            if (!upstream.ok) {
+              const details = await upstream.text().catch(() => '');
+              sendJson(res, 502, {
+                ok: false,
+                error: `Failed to delete inquiry (${upstream.status})${details ? `: ${details}` : ''}`,
+              });
+              return;
+            }
+            sendJson(res, 200, { ok: true, deletedId: id });
+            return;
+          }
+
+          sendJson(res, 400, { ok: false, error: 'Unsupported action.' });
+        } catch (err) {
+          const message =
+            err instanceof Error ? err.message : 'Failed to communicate with Supabase.';
+          sendJson(res, 502, { ok: false, error: message });
         }
       });
     },
@@ -281,6 +427,15 @@ function contactDevPlugin(env: Record<string, string>): Plugin {
         }
         if (env.SUPABASE_PUBLISHABLE_KEY && !process.env.SUPABASE_PUBLISHABLE_KEY) {
           process.env.SUPABASE_PUBLISHABLE_KEY = env.SUPABASE_PUBLISHABLE_KEY;
+        }
+        if (env.RESEND_API_KEY && !process.env.RESEND_API_KEY) {
+          process.env.RESEND_API_KEY = env.RESEND_API_KEY;
+        }
+        if (env.CONTACT_NOTIFY_EMAIL && !process.env.CONTACT_NOTIFY_EMAIL) {
+          process.env.CONTACT_NOTIFY_EMAIL = env.CONTACT_NOTIFY_EMAIL;
+        }
+        if (env.RESEND_FROM_EMAIL && !process.env.RESEND_FROM_EMAIL) {
+          process.env.RESEND_FROM_EMAIL = env.RESEND_FROM_EMAIL;
         }
 
         try {
@@ -392,7 +547,7 @@ export default defineConfig(({ mode }) => {
     plugins: [
       react(),
       tailwindcss(),
-      kurtaccessSavePlugin(env.VITE_ADMIN_KEY_HASH ?? ''),
+      kurtaccessSavePlugin(env.VITE_ADMIN_KEY_HASH ?? '', env),
       contactDevPlugin(env),
       githubDevPlugin(env),
     ],

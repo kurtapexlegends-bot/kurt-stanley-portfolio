@@ -1,4 +1,4 @@
-import { useRef, type KeyboardEvent } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { clearUnlockedHash } from '../../utils/auth';
 import { AdminHeader } from './AdminHeader';
 import {
@@ -8,6 +8,8 @@ import {
 } from './adminShared';
 import { ContactEditor } from './ContactEditor';
 import { ExperienceEditor } from './ExperienceEditor';
+import { InquiriesInbox } from './InquiriesInbox';
+import { fetchAdminInquiries } from './inquiriesApi';
 import { ProfileEditor } from './ProfileEditor';
 import { ProjectsEditor } from './ProjectsEditor';
 import { ServicesEditor } from './ServicesEditor';
@@ -24,10 +26,12 @@ const TABS: Array<{ id: EditorTab; num: string; label: string }> = [
   { id: 'services', num: '03', label: 'Services & Process' },
   { id: 'experience', num: '04', label: 'Experience & Skills' },
   { id: 'contact', num: '05', label: 'Contact & Links' },
+  { id: 'inquiries', num: '06', label: 'Inquiries' },
 ];
 
 export function AdminEditor({ onLock, onViewSite }: AdminEditorProps) {
   const tabRefs = useRef<Partial<Record<EditorTab, HTMLButtonElement | null>>>({});
+  const [unreadInquiries, setUnreadInquiries] = useState<number | undefined>(undefined);
   const {
     draft,
     draftRevision,
@@ -78,10 +82,22 @@ export function AdminEditor({ onLock, onViewSite }: AdminEditorProps) {
     tabRefs.current[nextTab.id]?.focus();
   };
 
+  useEffect(() => {
+    let cancelled = false;
+    void fetchAdminInquiries().then((res) => {
+      if (cancelled || !res.ok) return;
+      setUnreadInquiries(res.inquiries.filter((i) => i.status === 'new').length);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   const countByTab: Partial<Record<EditorTab, number>> = {
     projects: draft.projects.length,
     services: draft.services.length,
     experience: draft.experience.length,
+    inquiries: unreadInquiries,
   };
 
   const targetLabel =
@@ -250,6 +266,9 @@ export function AdminEditor({ onLock, onViewSite }: AdminEditorProps) {
                 errors={visibleErrors}
                 onChange={(contact) => updateDraft((prev) => ({ ...prev, contact }))}
               />
+            )}
+            {activeTab === 'inquiries' && (
+              <InquiriesInbox onUnreadCountChange={setUnreadInquiries} />
             )}
           </div>
         </main>
