@@ -6,6 +6,91 @@ const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const CONTROL_CHARS_INLINE_REGEX = /[\u0000-\u001f\u007f]/g;
 const CONTROL_CHARS_MULTILINE_REGEX = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g;
 const RATE_LIMIT_BUCKETS = new Map<string, number[]>();
+const DEFAULT_NOTIFY_EMAIL = 'kurtstanleytalastas@gmail.com';
+const DEFAULT_FROM_EMAIL = 'Kurt Portfolio <onboarding@resend.dev>';
+
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+interface ValidatedInquiry {
+  name: string;
+  email: string;
+  inquiry_type: string;
+  message: string;
+}
+
+/** Sends a best-effort email notification via Resend without failing the persisted inquiry. */
+async function sendInquiryNotification(
+  inquiry: ValidatedInquiry,
+  sourceOrigin: string | null
+): Promise<boolean> {
+  const resendKey = process.env.RESEND_API_KEY?.trim();
+  if (!resendKey) return false;
+
+  const to = process.env.CONTACT_NOTIFY_EMAIL?.trim() || DEFAULT_NOTIFY_EMAIL;
+  const from = process.env.RESEND_FROM_EMAIL?.trim() || DEFAULT_FROM_EMAIL;
+  const subject = `[Portfolio] ${inquiry.inquiry_type} — ${inquiry.name}`;
+  const originLine = sourceOrigin ? `\nSource: ${sourceOrigin}` : '';
+
+  const text = [
+    'New portfolio inquiry received:',
+    '',
+    `Name: ${inquiry.name}`,
+    `Email: ${inquiry.email}`,
+    `Topic: ${inquiry.inquiry_type}${originLine}`,
+    '',
+    'Message:',
+    inquiry.message,
+  ].join('\n');
+
+  const html = `
+    <div style="font-family:Inter,system-ui,-apple-system,sans-serif;max-width:560px;margin:0 auto;padding:24px;color:#09090b;background:#fcfcfb;border:1px solid rgba(9,9,11,0.08);border-radius:8px;">
+      <p style="margin:0 0 8px;font-family:monospace;font-size:11px;letter-spacing:0.08em;text-transform:uppercase;color:#52525b;">New Portfolio Inquiry</p>
+      <h2 style="margin:0 0 16px;font-size:18px;font-weight:600;color:#09090b;">${escapeHtml(inquiry.inquiry_type)}</h2>
+      <div style="background:#ffffff;border:1px solid rgba(9,9,11,0.08);border-radius:6px;padding:16px;margin-bottom:16px;">
+        <p style="margin:0 0 6px;font-size:13px;"><strong>From:</strong> ${escapeHtml(inquiry.name)} &lt;${escapeHtml(inquiry.email)}&gt;</p>
+        ${sourceOrigin ? `<p style="margin:0 0 12px;font-size:12px;color:#52525b;"><strong>Source:</strong> ${escapeHtml(sourceOrigin)}</p>` : '<div style="height:6px;"></div>'}
+        <p style="margin:0;font-size:14px;line-height:1.6;white-space:pre-wrap;color:#18181b;">${escapeHtml(inquiry.message)}</p>
+      </div>
+      <p style="margin:0;font-size:12px;color:#71717a;">Reply directly to respond to ${escapeHtml(inquiry.name)} (${escapeHtml(inquiry.email)}).</p>
+    </div>
+  `.trim();
+
+  try {
+    const res = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${resendKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        from,
+        to: [to],
+        reply_to: inquiry.email,
+        subject,
+        text,
+        html,
+      }),
+      signal: AbortSignal.timeout(6_000),
+    });
+
+    if (!res.ok) {
+      const details = await res.text().catch(() => '');
+      console.error(`Resend email notification failed (${res.status}): ${details}`);
+      return false;
+    }
+    return true;
+  } catch (err) {
+    console.error('Resend email notification error:', err);
+    return false;
+  }
+}
 
 interface InquiryBody {
   name?: unknown;
@@ -281,7 +366,8 @@ async function handlePost(request: Request): Promise<Response> {
       );
     }
 
-    return jsonResponse({ ok: true }, 201);
+    const emailed = await sendInquiryNotification(validation.data, sourceOrigin);
+    return jsonResponse({ ok: true, emailed }, 201);
   } catch (err) {
     console.error('Supabase contact request error:', err);
     return jsonResponse(
