@@ -353,8 +353,7 @@ export function Navbar({
       <div
         ref={progressBarRef}
         aria-hidden="true"
-        className="pointer-events-none absolute right-0 bottom-0 left-0 z-30 h-[1.5px] origin-left bg-[#09090B] will-change-transform motion-reduce:transition-none dark:bg-zinc-100"
-        style={{ transform: 'scaleX(0)' }}
+        className="scroll-progress-x-native pointer-events-none absolute right-0 bottom-0 left-0 z-30 h-[1.5px] origin-left bg-[#09090B] will-change-transform motion-reduce:transition-none dark:bg-zinc-100"
       />
     </header>
   );
