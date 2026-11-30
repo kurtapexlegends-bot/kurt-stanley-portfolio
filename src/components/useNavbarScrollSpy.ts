@@ -19,6 +19,15 @@ export function useNavbarScrollSpy(sectionIds: readonly string[]) {
 
   useEffect(() => {
     const ids = idsKey ? idsKey.split('|') : [];
+    const reducedMotion =
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const useNativeProgress =
+      !reducedMotion &&
+      typeof CSS !== 'undefined' &&
+      typeof CSS.supports === 'function' &&
+      CSS.supports('animation-timeline', 'scroll()');
     let cachedDocHeight = 0;
     let cachedWinHeight = 0;
     let cachedMaxScroll = 0;
@@ -50,15 +59,17 @@ export function useNavbarScrollSpy(sectionIds: readonly string[]) {
       scrollRafId = 0;
 
       const scrollY = window.scrollY;
-      const progress =
-        cachedMaxScroll > 0
-          ? Math.min(1, Math.max(0, scrollY / cachedMaxScroll))
-          : 0;
-      const progressStr = progress.toFixed(4);
+      if (!useNativeProgress && progressBarRef.current) {
+        const progress =
+          cachedMaxScroll > 0
+            ? Math.min(1, Math.max(0, scrollY / cachedMaxScroll))
+            : 0;
+        const progressStr = progress.toFixed(4);
 
-      if (progressBarRef.current && progressStr !== lastProgress) {
-        lastProgress = progressStr;
-        progressBarRef.current.style.transform = `scaleX(${progressStr})`;
+        if (progressStr !== lastProgress) {
+          lastProgress = progressStr;
+          progressBarRef.current.style.transform = `scaleX(${progressStr})`;
+        }
       }
 
       const nextScrolled = scrollY > 12;

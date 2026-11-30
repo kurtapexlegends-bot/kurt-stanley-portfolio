@@ -237,7 +237,7 @@ export function ProjectMediaStage({
       <div
         className={`relative w-full overflow-hidden bg-zinc-50 dark:bg-zinc-900 ${
           effectiveViewMode === 'architecture'
-            ? 'min-h-[240px] sm:aspect-[16/10]'
+            ? 'min-h-[300px]'
             : 'aspect-[16/10]'
         }`}
       >
