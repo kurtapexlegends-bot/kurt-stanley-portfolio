@@ -7,7 +7,7 @@ import {
   type GalleryScreenItem,
 } from './ProjectGalleryStrip';
 import { ProjectSchematicPreview } from './ProjectSchematicPreview';
-import { hasProjectDemo } from './ProjectDemoFrame';
+import { hasProjectDemo } from './demoSpecs';
 
 const loadProjectArchitectureDiagram = () =>
   import('./ProjectArchitectureDiagram').then((m) => ({
