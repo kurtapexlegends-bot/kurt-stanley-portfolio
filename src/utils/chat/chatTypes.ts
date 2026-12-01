@@ -1,8 +1,20 @@
 import type { PortfolioData, ProjectItem } from '../../data/portfolio';
 
+export type ProjectDrawerTab = 'preview' | 'architecture' | 'walkthrough';
+
 export type ChatAction =
-  | { type: 'project'; projectId: string; label: string }
-  | { type: 'inquire'; serviceTitle: string; label: string }
+  | {
+      type: 'project';
+      projectId: string;
+      label: string;
+      initialTab?: ProjectDrawerTab;
+    }
+  | {
+      type: 'inquire';
+      serviceTitle: string;
+      label: string;
+      customMessage?: string;
+    }
   | {
       type: 'scroll';
       sectionId: 'work' | 'services' | 'experience' | 'contact';
@@ -20,13 +32,18 @@ export interface ChatConversationContext {
     | 'experience'
     | 'services'
     | 'availability'
-    | 'contact';
+    | 'contact'
+    | 'github'
+    | 'comparison'
+    | 'why-hire';
   lastSkill?: string;
 }
 
 export interface ChatResponse {
   text: string;
   actions?: ChatAction[];
+  followUps?: string[];
+  shouldEscalateToAi?: boolean;
   nextContext?: ChatConversationContext;
 }
 
@@ -111,7 +128,9 @@ const NON_PROJECT_FUZZY_WORDS = new Set([
   'linkedin', 'email', 'mail', 'skills', 'skill', 'stack', 'education',
   'school', 'college', 'university', 'degree', 'availability', 'available',
   'intern', 'internship', 'hire', 'hiring', 'pricing', 'rates', 'social',
-  'message', 'reach',
+  'message', 'reach', 'ojt', 'hours', 'compare', 'comparison', 'difference',
+  'architecture', 'walkthrough', 'commit', 'commits', 'streak', 'laravel',
+  'spatie', 'sanctum', 'kailan', 'saan', 'magkano', 'bakit',
 ]);
 
 const SKILL_ALIASES: Record<string, string[]> = {
@@ -119,25 +138,26 @@ const SKILL_ALIASES: Record<string, string[]> = {
   'javascript (es2024)': [
     'javascript', 'es2024', 'js', 'react', 'node.js', 'inertia.js', 'three.js',
   ],
-  'php 8.2+': ['php', 'php 8.2', 'laravel', 'laravel 12'],
-  sql: ['sql', 'postgresql', 'mysql', 'relational'],
+  'php 8.2+': ['php', 'php 8.2', 'php 8.3', 'laravel', 'laravel 12', 'laravel 13'],
+  sql: ['sql', 'postgresql', 'mysql', 'relational', 'fifo'],
   'html5 & css3': ['html', 'html5', 'css', 'css3'],
   'react 18/19': ['react', 'react 18', 'react 19'],
-  'next.js': ['next.js', 'nextjs', 'next.js 15'],
+  'next.js': ['next.js', 'nextjs', 'next.js 15', 'next.js 16'],
+  'next.js 16': ['next.js', 'nextjs', 'next.js 16', 'swr'],
   'inertia.js': ['inertia', 'inertia.js'],
   'tailwind css': ['tailwind css', 'tailwind', 'tailwindcss', 'tailwind css v4'],
-  'three.js / framer motion': ['three.js', 'threejs', 'webgl', 'framer motion'],
-  'laravel 12': ['laravel', 'laravel 12'],
-  'node.js / express': ['node.js', 'nodejs', 'node', 'express'],
+  'three.js / framer motion': ['three.js', 'threejs', 'webgl', 'framer motion', 'zod'],
+  'laravel 12': ['laravel', 'laravel 12', 'laravel 13', 'spatie', 'sanctum', 'rbac'],
+  'node.js / express': ['node.js', 'nodejs', 'node', 'express', 'vite'],
   'postgresql (neon)': ['postgresql', 'postgres', 'psql', 'neon'],
   mysql: ['mysql', 'sql', 'relational', 'laravel', 'migrations'],
   'supabase real-time': ['supabase', 'supabase real-time', 'realtime'],
   'git & github': ['git', 'git workflow'],
   'vercel serverless': ['vercel', 'vercel serverless', 'vercel blob'],
   'phpunit / playwright': [
-    'phpunit', 'playwright', 'testing', 'tests', 'test suites', 'assertions',
+    'phpunit', 'playwright', 'testing', 'tests', 'test suites', 'assertions', 'dole',
   ],
-  'paymongo & lalamove apis': ['paymongo', 'lalamove', 'webhooks'],
+  'paymongo & lalamove apis': ['paymongo', 'lalamove', 'webhooks', 'recharts'],
   'electron & vs code api': ['electron', 'vs code', 'vscode', 'xterm.js'],
 };
 

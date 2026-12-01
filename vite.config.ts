@@ -541,6 +541,71 @@ function githubDevPlugin(env: Record<string, string>): Plugin {
   };
 }
 
+function chatDevPlugin(env: Record<string, string>): Plugin {
+  return {
+    name: 'chat-api-dev',
+    apply: 'serve',
+    configureServer(server) {
+      server.middlewares.use('/api/chat', async (req, res) => {
+        if (env.GEMINI_API_KEY && !process.env.GEMINI_API_KEY) {
+          process.env.GEMINI_API_KEY = env.GEMINI_API_KEY;
+        }
+        if (env.GEMINI_MODEL && !process.env.GEMINI_MODEL) {
+          process.env.GEMINI_MODEL = env.GEMINI_MODEL;
+        }
+        if (env.GEMINI_API_BASE_URL && !process.env.GEMINI_API_BASE_URL) {
+          process.env.GEMINI_API_BASE_URL = env.GEMINI_API_BASE_URL;
+        }
+
+        try {
+          const method = (req.method ?? 'GET').toUpperCase();
+          let mod: { default: { fetch: (r: Request) => Promise<Response> } };
+          try {
+            mod = (await server.ssrLoadModule('/api/chat.ts')) as typeof mod;
+          } catch {
+            mod = (await import('./api/chat.ts')) as typeof mod;
+          }
+
+          const chunks: Buffer[] = [];
+          let totalBytes = 0;
+          for await (const chunk of req) {
+            const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+            totalBytes += buf.length;
+            if (totalBytes > 10 * 1024) {
+              sendJson(res, 413, { ok: false, error: 'Request payload too large.' });
+              req.destroy();
+              return;
+            }
+            chunks.push(buf);
+          }
+
+          const headers = new Headers();
+          for (const [k, v] of Object.entries(req.headers)) {
+            if (typeof v === 'string') headers.set(k, v);
+            else if (Array.isArray(v)) headers.set(k, v.join(', '));
+          }
+
+          const hasBody = method !== 'GET' && method !== 'HEAD';
+          const webReq = new Request(
+            `http://${req.headers.host ?? 'localhost'}${req.url ?? '/api/chat'}`,
+            { method, headers, body: hasBody ? Buffer.concat(chunks) : undefined }
+          );
+
+          const response = await mod.default.fetch(webReq);
+          res.statusCode = response.status;
+          response.headers.forEach((value, key) => {
+            res.setHeader(key, value);
+          });
+          res.end(await response.text());
+        } catch (err) {
+          console.error('Dev /api/chat error:', err);
+          sendJson(res, 500, { ok: false, error: 'Internal dev middleware error.' });
+        }
+      });
+    },
+  };
+}
+
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
   return {
@@ -550,6 +615,7 @@ export default defineConfig(({ mode }) => {
       kurtaccessSavePlugin(env.VITE_ADMIN_KEY_HASH ?? '', env),
       contactDevPlugin(env),
       githubDevPlugin(env),
+      chatDevPlugin(env),
     ],
     build: {
       target: 'es2022',

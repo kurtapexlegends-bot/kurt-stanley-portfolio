@@ -59,6 +59,8 @@ export default function App() {
   const [pathname, setPathname] = useState(() => window.location.pathname);
   const [unlocked, setUnlocked] = useState(false);
   const [selectedProjectId, setSelectedProjectId] = useState<string | null>(getInitialProjectId);
+  const [selectedProjectTab, setSelectedProjectTab] = useState<'preview' | 'architecture' | 'walkthrough' | undefined>(undefined);
+  const [selectedProjectTabNonce, setSelectedProjectTabNonce] = useState(0);
   const [activeProjectList, setActiveProjectList] = useState<ProjectItem[] | null>(null);
   const selectedProjectIdRef = useRef<string | null>(selectedProjectId);
   const pushedDrawerRef = useRef(false);
@@ -188,6 +190,7 @@ export default function App() {
       const wasClosed = !data.projects.some(
         (p) => p.id === selectedProjectIdRef.current
       );
+      setSelectedProjectTab(undefined);
       if (visibleList !== undefined) {
         setActiveProjectList(visibleList);
       } else if (wasClosed) {
@@ -207,6 +210,15 @@ export default function App() {
       }
     },
     [data.projects]
+  );
+
+  const handleSelectProjectFromChat = useCallback(
+    (project: ProjectItem, initialTab?: 'preview' | 'architecture' | 'walkthrough') => {
+      handleSelectProject(project);
+      setSelectedProjectTab(initialTab ?? 'preview');
+      setSelectedProjectTabNonce((n) => n + 1);
+    },
+    [handleSelectProject]
   );
 
   const handleCloseProject = useCallback(() => {
@@ -329,14 +341,18 @@ export default function App() {
     scrollToContactMessage();
   }, []);
 
-  const handleInquireService = useCallback((serviceTitle: string) => {
-    setPrefillInquiry({
-      type: mapServiceToInquiryType(serviceTitle),
-      serviceTitle,
-      nonce: Date.now(),
-    });
-    scrollToContactMessage();
-  }, []);
+  const handleInquireService = useCallback(
+    (serviceTitle: string, customMessage?: string) => {
+      setPrefillInquiry({
+        type: mapServiceToInquiryType(serviceTitle),
+        serviceTitle,
+        customMessage,
+        nonce: Date.now(),
+      });
+      scrollToContactMessage();
+    },
+    []
+  );
 
   const handleLock = useCallback(() => {
     if (!import.meta.env.DEV) return;
@@ -409,6 +425,8 @@ export default function App() {
           <LazyProjectDrawer
             project={selectedProject}
             projects={activeProjects}
+            initialTab={selectedProjectTab}
+            initialTabNonce={selectedProjectTabNonce}
             onClose={handleCloseProject}
             onSelectProject={handleSelectProject}
             onInquireProject={handleInquireProject}
@@ -458,7 +476,7 @@ export default function App() {
               open={chatOpen}
               onOpenChange={setChatOpen}
               externalPrompt={chatPrompt}
-              onSelectProject={handleSelectProject}
+              onSelectProject={handleSelectProjectFromChat}
               onInquireService={handleInquireService}
               onOpenResume={handleOpenResume}
               offsetBottom={Boolean(import.meta.env.DEV && unlocked)}
