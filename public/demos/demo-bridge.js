@@ -6,6 +6,12 @@
   const currentRole = meta('demo-role');
   const currentModule = meta('demo-module');
 
+  const demoPrefix = project ? `/demos/${project}/` : '';
+  const currentFile =
+    demoPrefix && window.location.pathname.startsWith(demoPrefix)
+      ? window.location.pathname.slice(demoPrefix.length)
+      : '';
+
   const routeMap =
     (typeof window !== 'undefined' && window.__DEMO_ROUTES__) || {};
   const buttonMap =
@@ -99,11 +105,35 @@
     return raw.replace(/\s+/g, ' ').trim().slice(0, 64);
   }
 
+  function navigateSingleShot(match) {
+    if (!match || !match.file) return;
+    const nextUrl = `/demos/${project}/${match.file}`;
+    try {
+      const target = new URL(nextUrl, window.location.origin);
+      if (
+        window.location.pathname === target.pathname &&
+        window.location.search === target.search
+      ) {
+        return;
+      }
+    } catch {
+      // Fall through to direct navigation.
+    }
+    postToParent({
+      type: 'demo:navigate',
+      project,
+      role: match.role,
+      file: match.file,
+    });
+    window.location.replace(nextUrl);
+  }
+
   postToParent({
     type: 'demo:ready',
     project,
     role: currentRole,
     module: currentModule,
+    file: currentFile,
   });
 
   document.addEventListener(
@@ -120,13 +150,7 @@
         const match = findRouteTarget(resolved);
         e.preventDefault();
         if (match) {
-          postToParent({
-            type: 'demo:navigate',
-            project,
-            role: match.role,
-            file: match.file,
-          });
-          window.location.href = `/demos/${project}/${match.file}`;
+          navigateSingleShot(match);
           return;
         }
         const label = getLabel(anchor);
@@ -144,13 +168,7 @@
         const btnMatch = findButtonTarget(label, button);
         e.preventDefault();
         if (btnMatch) {
-          postToParent({
-            type: 'demo:navigate',
-            project,
-            role: btnMatch.role,
-            file: btnMatch.file,
-          });
-          window.location.href = `/demos/${project}/${btnMatch.file}`;
+          navigateSingleShot(btnMatch);
           return;
         }
         postToParent({

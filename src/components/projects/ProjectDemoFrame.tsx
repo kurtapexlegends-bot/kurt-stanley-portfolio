@@ -2,54 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Lock, Maximize2, X } from 'lucide-react';
 import { useDialogBackdropClose } from '../../hooks/useDialogBackdropClose';
 import { toast } from '../../utils/toast';
-
-export interface DemoRoleSpec {
-  id: string;
-  label: string;
-  entryFile: string;
-}
-
-export interface ProjectDemoSpec {
-  projectId: string;
-  appTitle: string;
-  roles: DemoRoleSpec[];
-}
-
-const DEMO_SPECS: Record<string, ProjectDemoSpec> = {
-  'likhang-kamay': {
-    projectId: 'likhang-kamay',
-    appTitle: 'LikhangKamay',
-    roles: [
-      { id: 'guest', label: 'Guest', entryFile: 'guest/storefront.html' },
-      { id: 'buyer', label: 'Buyer', entryFile: 'buyer/storefront.html' },
-      { id: 'artisan', label: 'Artisan', entryFile: 'artisan/dashboard.html' },
-      { id: 'staff', label: 'Staff', entryFile: 'staff/dashboard.html' },
-      { id: 'supplier', label: 'Supplier', entryFile: 'supplier/dashboard.html' },
-      { id: 'super-admin', label: 'Super Admin', entryFile: 'super-admin/dashboard.html' },
-    ],
-  },
-  'pastil-ni-liling': {
-    projectId: 'pastil-ni-liling',
-    appTitle: 'Pastil ni Liling',
-    roles: [
-      { id: 'guest', label: 'Guest', entryFile: 'guest/storefront.html' },
-      { id: 'customer', label: 'Customer', entryFile: 'customer/dashboard.html' },
-      { id: 'franchisee', label: 'Branch / POS', entryFile: 'franchisee/pos-cashier.html' },
-      { id: 'admin', label: 'Super Admin', entryFile: 'admin/analytics.html' },
-    ],
-  },
-  'linggit-event-suite': {
-    projectId: 'linggit-event-suite',
-    appTitle: 'Linggit Event Suite',
-    roles: [
-      { id: 'guest', label: 'Guest', entryFile: 'guest/invitation.html' },
-    ],
-  },
-};
-
-export function hasProjectDemo(projectId: string): boolean {
-  return Boolean(DEMO_SPECS[projectId]);
-}
+import { DEMO_SPECS } from './demoSpecs';
 
 export interface ProjectDemoFrameProps {
   projectId: string;
@@ -58,22 +11,101 @@ export interface ProjectDemoFrameProps {
 const DESKTOP_CANVAS_WIDTH = 1280;
 const COMPACT_STAGE_HEIGHT = 420;
 
+const prefetchedDemoUrls = new Set<string>();
+
+function prefetchDemoUrl(url: string) {
+  if (!url || prefetchedDemoUrls.has(url) || typeof document === 'undefined') {
+    return;
+  }
+  prefetchedDemoUrls.add(url);
+  const link = document.createElement('link');
+  if (link.relList?.supports?.('prefetch')) {
+    link.rel = 'prefetch';
+    link.as = 'document';
+    link.href = url;
+    document.head.appendChild(link);
+    return;
+  }
+  void fetch(url, { credentials: 'same-origin' }).catch(() => {});
+}
+
+function DemoLoadingChrome({
+  isLoading,
+  hasLoadedOnce,
+}: {
+  isLoading: boolean;
+  hasLoadedOnce: boolean;
+}) {
+  if (!isLoading) return null;
+
+  return (
+    <>
+      <div
+        role="progressbar"
+        aria-label="Loading interactive preview"
+        aria-busy="true"
+        className="pointer-events-none absolute inset-x-0 top-0 z-20 h-[2px] overflow-hidden bg-zinc-950/[0.08] dark:bg-white/[0.1]"
+      >
+        <div className="h-full w-1/2 animate-pulse bg-zinc-950 motion-reduce:animate-none dark:bg-zinc-100" />
+      </div>
+
+      {!hasLoadedOnce && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 z-10 flex flex-col gap-4 bg-[#FCFCFB] p-5 dark:bg-[#0D0D10]"
+        >
+          <div className="flex items-center justify-between gap-3">
+            <div className="h-4 w-32 animate-pulse rounded-md bg-zinc-950/[0.07] motion-reduce:animate-none dark:bg-white/[0.08]" />
+            <div className="flex items-center gap-2">
+              <div className="h-4 w-16 animate-pulse rounded-md bg-zinc-950/[0.05] motion-reduce:animate-none dark:bg-white/[0.06]" />
+              <div className="h-4 w-16 animate-pulse rounded-md bg-zinc-950/[0.05] motion-reduce:animate-none dark:bg-white/[0.06]" />
+            </div>
+          </div>
+          <div className="grid flex-1 grid-cols-12 gap-3">
+            <div className="col-span-3 animate-pulse rounded-md bg-zinc-950/[0.05] motion-reduce:animate-none dark:bg-white/[0.06]" />
+            <div className="col-span-9 flex flex-col gap-3">
+              <div className="h-24 animate-pulse rounded-md bg-zinc-950/[0.06] motion-reduce:animate-none dark:bg-white/[0.07]" />
+              <div className="grid flex-1 grid-cols-2 gap-3">
+                <div className="animate-pulse rounded-md bg-zinc-950/[0.05] motion-reduce:animate-none dark:bg-white/[0.06]" />
+                <div className="animate-pulse rounded-md bg-zinc-950/[0.05] motion-reduce:animate-none dark:bg-white/[0.06]" />
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
+
 /** Interactive frozen real-app viewer with Role Switcher, native app sidebar navigation, read-only toast bridge, and fullscreen Expand modal. */
 export function ProjectDemoFrame({ projectId }: ProjectDemoFrameProps) {
   const spec = DEMO_SPECS[projectId];
-  const [roleId, setRoleId] = useState(spec?.roles[0]?.id ?? '');
-  const [activeFile, setActiveFile] = useState(spec?.roles[0]?.entryFile ?? '');
+  const initialRole = spec?.roles[0];
+  const [roleId, setRoleId] = useState(initialRole?.id ?? '');
+  const [iframeMountState, setIframeMountState] = useState(() => ({
+    projectId,
+    file: initialRole?.entryFile ?? '',
+  }));
   const [isExpanded, setIsExpanded] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
+  const [hasLoadedOnce, setHasLoadedOnce] = useState(false);
   const [containerWidth, setContainerWidth] = useState(560);
 
   const stageWrapRef = useRef<HTMLDivElement>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const compactIframeRef = useRef<HTMLIFrameElement>(null);
+  const expandedIframeRef = useRef<HTMLIFrameElement>(null);
+  const currentFileRef = useRef(initialRole?.entryFile ?? '');
 
   useEffect(() => {
     const first = spec?.roles[0];
+    const nextFile = first?.entryFile ?? '';
     setRoleId(first?.id ?? '');
-    setActiveFile(first?.entryFile ?? '');
+    setIframeMountState({ projectId, file: nextFile });
+    currentFileRef.current = nextFile;
     setIsExpanded(false);
+    setIsLoading(true);
+    setHasLoadedOnce(false);
   }, [projectId, spec]);
 
   useEffect(() => {
@@ -108,10 +140,20 @@ export function ProjectDemoFrame({ projectId }: ProjectDemoFrameProps) {
   useEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog) return;
-    const onClose = () => setIsExpanded(false);
+    const onClose = () => {
+      setIsExpanded((prev) => {
+        if (!prev) return false;
+        if (currentFileRef.current) {
+          setIframeMountState({ projectId, file: currentFileRef.current });
+        }
+        setIsLoading(true);
+        setHasLoadedOnce(false);
+        return false;
+      });
+    };
     dialog.addEventListener('close', onClose);
     return () => dialog.removeEventListener('close', onClose);
-  }, []);
+  }, [projectId]);
 
   useEffect(() => {
     const onMessage = (event: MessageEvent) => {
@@ -127,12 +169,16 @@ export function ProjectDemoFrame({ projectId }: ProjectDemoFrameProps) {
 
       if (payload.type === 'demo:navigate') {
         if (payload.role) setRoleId(payload.role);
-        if (payload.file) setActiveFile(payload.file);
+        if (payload.file) currentFileRef.current = payload.file;
+        setIsLoading(true);
         return;
       }
 
-      if (payload.type === 'demo:ready' && payload.role) {
-        setRoleId(payload.role);
+      if (payload.type === 'demo:ready') {
+        if (payload.role) setRoleId(payload.role);
+        if (payload.file) currentFileRef.current = payload.file;
+        setIsLoading(false);
+        setHasLoadedOnce(true);
         return;
       }
 
@@ -156,15 +202,54 @@ export function ProjectDemoFrame({ projectId }: ProjectDemoFrameProps) {
 
   if (!spec || !activeRole) return null;
 
-  const iframeSrc = `/demos/${spec.projectId}/${activeFile || activeRole.entryFile}`;
+  const effectiveIframeFile =
+    iframeMountState.projectId === projectId
+      ? iframeMountState.file
+      : spec.roles[0]?.entryFile ?? '';
+  const iframeSrc = `/demos/${spec.projectId}/${effectiveIframeFile || activeRole.entryFile}`;
   const scale = Math.min(1, containerWidth / DESKTOP_CANVAS_WIDTH);
   const scaledIframeHeight = Math.round(COMPACT_STAGE_HEIGHT / scale);
 
   const handleSelectRole = (nextRoleId: string) => {
     const target = spec.roles.find((r) => r.id === nextRoleId);
     if (!target) return;
+    const nextFile = target.entryFile;
+    if (roleId === target.id && currentFileRef.current === nextFile) {
+      return;
+    }
     setRoleId(target.id);
-    setActiveFile(target.entryFile);
+    currentFileRef.current = nextFile;
+    setIsLoading(true);
+    const nextUrl = `/demos/${spec.projectId}/${nextFile}`;
+    const activeIframe = isExpanded
+      ? expandedIframeRef.current
+      : compactIframeRef.current;
+    if (activeIframe?.contentWindow) {
+      try {
+        activeIframe.contentWindow.location.replace(nextUrl);
+        return;
+      } catch {
+        // Fall through to src prop update if contentWindow is unavailable.
+      }
+    }
+    setIframeMountState({ projectId: spec.projectId, file: nextFile });
+  };
+
+  const handleToggleExpand = (nextExpanded: boolean) => {
+    if (currentFileRef.current) {
+      setIframeMountState({
+        projectId: spec.projectId,
+        file: currentFileRef.current,
+      });
+    }
+    setIsLoading(true);
+    setHasLoadedOnce(false);
+    setIsExpanded(nextExpanded);
+  };
+
+  const handleIframeLoad = () => {
+    setIsLoading(false);
+    setHasLoadedOnce(true);
   };
 
   const renderRoleBar = (expandedMode: boolean) => (
@@ -176,6 +261,12 @@ export function ProjectDemoFrame({ projectId }: ProjectDemoFrameProps) {
       >
         {spec.roles.map((role) => {
           const isSelected = role.id === activeRole.id;
+          const roleUrl = `/demos/${spec.projectId}/${role.entryFile}`;
+          const handlePrefetch = () => {
+            if (!isSelected) {
+              prefetchDemoUrl(roleUrl);
+            }
+          };
           return (
             <button
               key={role.id}
@@ -183,6 +274,8 @@ export function ProjectDemoFrame({ projectId }: ProjectDemoFrameProps) {
               role="tab"
               aria-selected={isSelected}
               onClick={() => handleSelectRole(role.id)}
+              onMouseEnter={handlePrefetch}
+              onFocus={handlePrefetch}
               className={`min-h-[28px] rounded-md px-2.5 text-[11px] font-medium transition-colors ${
                 isSelected
                   ? 'bg-zinc-950 text-white dark:bg-zinc-100 dark:text-zinc-950'
@@ -203,7 +296,7 @@ export function ProjectDemoFrame({ projectId }: ProjectDemoFrameProps) {
         {expandedMode ? (
           <button
             type="button"
-            onClick={() => setIsExpanded(false)}
+            onClick={() => handleToggleExpand(false)}
             aria-label="Close expanded interactive preview"
             className="inline-flex h-7 w-7 items-center justify-center rounded-md bg-white text-zinc-600 ring-1 ring-zinc-950/[0.1] transition-colors hover:text-zinc-950 dark:bg-[#141417] dark:text-zinc-300 dark:ring-white/[0.12] dark:hover:text-zinc-50"
           >
@@ -212,7 +305,7 @@ export function ProjectDemoFrame({ projectId }: ProjectDemoFrameProps) {
         ) : (
           <button
             type="button"
-            onClick={() => setIsExpanded(true)}
+            onClick={() => handleToggleExpand(true)}
             aria-label="Expand interactive preview fullscreen"
             className="inline-flex min-h-[28px] items-center gap-1 rounded-md bg-white px-2 font-mono text-[10px] font-medium text-zinc-700 ring-1 ring-zinc-950/[0.1] transition-colors hover:bg-zinc-50 hover:text-zinc-950 dark:bg-[#141417] dark:text-zinc-300 dark:ring-white/[0.12] dark:hover:bg-zinc-900 dark:hover:text-zinc-50"
           >
@@ -234,19 +327,29 @@ export function ProjectDemoFrame({ projectId }: ProjectDemoFrameProps) {
         className="relative w-full overflow-hidden bg-white"
       >
         {!isExpanded && (
-          <iframe
-            key={iframeSrc}
-            src={iframeSrc}
-            title={`${spec.appTitle} — ${activeRole.label} preview`}
-            sandbox="allow-scripts allow-same-origin"
-            style={{
-              width: `${DESKTOP_CANVAS_WIDTH}px`,
-              height: `${scaledIframeHeight}px`,
-              transform: `scale(${scale})`,
-              transformOrigin: 'top left',
-            }}
-            className="block border-0 bg-white"
-          />
+          <>
+            <DemoLoadingChrome
+              isLoading={isLoading}
+              hasLoadedOnce={hasLoadedOnce}
+            />
+            <iframe
+              key={spec.projectId}
+              ref={compactIframeRef}
+              src={iframeSrc}
+              onLoad={handleIframeLoad}
+              title={`${spec.appTitle} — ${activeRole.label} preview`}
+              sandbox="allow-scripts allow-same-origin"
+              style={{
+                width: `${DESKTOP_CANVAS_WIDTH}px`,
+                height: `${scaledIframeHeight}px`,
+                transform: `scale(${scale})`,
+                transformOrigin: 'top left',
+              }}
+              className={`block border-0 bg-white transition-opacity duration-150 motion-reduce:transition-none ${
+                isLoading && hasLoadedOnce ? 'opacity-65' : 'opacity-100'
+              }`}
+            />
+          </>
         )}
       </div>
 
@@ -258,13 +361,21 @@ export function ProjectDemoFrame({ projectId }: ProjectDemoFrameProps) {
         {isExpanded && (
           <div className="flex h-full flex-col">
             {renderRoleBar(true)}
-            <div className="min-h-0 flex-1 bg-white">
+            <div className="relative min-h-0 flex-1 bg-white">
+              <DemoLoadingChrome
+                isLoading={isLoading}
+                hasLoadedOnce={hasLoadedOnce}
+              />
               <iframe
-                key={`expanded-${iframeSrc}`}
+                key={`expanded-${spec.projectId}`}
+                ref={expandedIframeRef}
                 src={iframeSrc}
+                onLoad={handleIframeLoad}
                 title={`${spec.appTitle} — ${activeRole.label} preview (expanded)`}
                 sandbox="allow-scripts allow-same-origin"
-                className="block h-full w-full border-0 bg-white"
+                className={`block h-full w-full border-0 bg-white transition-opacity duration-150 motion-reduce:transition-none ${
+                  isLoading && hasLoadedOnce ? 'opacity-65' : 'opacity-100'
+                }`}
               />
             </div>
           </div>
