@@ -89,7 +89,7 @@
       "role": "Full-Stack Developer",
       "timeline": "2026",
       "stack": [
-        "Next.js",
+        "Next.js 16",
         "React 19",
         "TypeScript",
         "Laravel",
@@ -98,11 +98,11 @@
       ],
       "outcome": "128 passing automated tests (976 assertions) across 5 RBAC roles, 66 REST API endpoints, and strict hub_id multi-tenant isolation",
       "problem": "Franchise branches and central hubs needed isolated ordering, inventory, payroll, and analytics flows without cross-hub data leaks or stale cache rollups.",
-      "approach": "Separated a slim-controller Laravel REST API (Sanctum + Spatie Permission RBAC and dedicated service classes) from a modular Next.js App Router / React 19 frontend with strict 44px mobile ergonomics.",
+      "approach": "Separated a slim-controller Laravel REST API (Sanctum + Spatie Permission RBAC and dedicated service classes) from a modular Next.js 16 App Router / React 19 frontend with strict 44px mobile ergonomics.",
       "highlights": [
         "5-role Spatie RBAC and strict hub_id tenant isolation across 66 REST endpoints, 20 controllers, and 34 Form Requests",
-        "Multi-channel branch POS (walk-in, Grab, Foodpanda, Shopee, TikTok) with shift tracking, 5% sales commissions, and ACID payroll/order transactions",
-        "FIFO batch inventory, recipe-level COGS & food-waste analytics, and InvalidatesAnalyticsCache model trait across 32 additive migrations"
+        "Dual Retail & Wholesale/B2B branch POS with live inventory counts, zero-minute shift auditing, NCR baseline pay (₱80.63/hr), and 5% commissions",
+        "FIFO batch stock valuation, consumed recipe COGS vs. food-waste analytics, and InvalidatesAnalyticsCache trait across 32 migrations"
       ],
       "index": "02",
       "previewType": "dashboard",
@@ -113,33 +113,33 @@
         {
           "label": "Storefront",
           "src": "/projects/pastil-ni-liling.webp",
-          "caption": "Direct-to-consumer storefront with live settings, featured Mindanao pastil catalog, and branch trust metrics.",
+          "caption": "Direct-to-consumer storefront featuring an above-the-fold quick-order preview for banana-leaf wraps (from ₱25), 220g bottled jars, and chili garlic oil.",
           "mobileSrc": "/projects/pastil-ni-liling-mobile.webp"
         },
         {
           "label": "Admin",
           "src": "/projects/pastil-ni-liling-admin.webp",
-          "caption": "HQ control center managing B2C customer orders, B2B commissary restocks, and validated fulfillment transitions."
+          "caption": "HQ control center separating B2C customer orders from B2B commissary restocks with timestamps, status badges, search filtering, and itemized fees."
         },
         {
           "label": "Cashier POS",
           "src": "/projects/pastil-ni-liling-cashier.webp",
-          "caption": "Branch POS terminal with live hub stock counts, category filters, offline sync buffer, and multi-channel checkout."
+          "caption": "Branch POS terminal separating retail menu SKUs from wholesale B2B packs with live hub stock counts, +2/+5 quick-add tiles, and multi-channel checkout."
         },
         {
           "label": "Inventory",
           "src": "/projects/pastil-ni-liling-inventory.webp",
-          "caption": "Commissary raw ingredients, FIFO production batch tracking, expiry markdowns, and recipe formulation mappings."
+          "caption": "Commissary raw materials ledger tracking filtered stock valuation (₱), par-level stock bars, earliest expiry alerts, spoilage logging, and FIFO batch formulation coverage."
         },
         {
           "label": "Payroll",
           "src": "/projects/pastil-ni-liling-payroll.webp",
-          "caption": "Branch shift attendance registry and payout calculator combining hourly shift logs with 5% cashier POS commissions."
+          "caption": "Branch-aligned shift registry auditing zero-minute and short clock-ins with semi-monthly cutoff presets, NCR statutory baseline wages, 10% night differential, 5% POS commissions, and live payslip previews."
         },
         {
           "label": "Analytics",
           "src": "/projects/pastil-ni-liling-analytics.webp",
-          "caption": "Executive intelligence dashboard computing revenue vs. COGS, labor, FIFO food waste, and safety-stock ratios."
+          "caption": "Executive intelligence hub tracking multi-channel revenue against consumed recipe COGS, labor, food waste, and operating overhead across 7D/30D/Month/All-Time scopes."
         }
       ],
       "repoUrl": "https://github.com/kurtapexlegends-bot/pastil-ni-liling"

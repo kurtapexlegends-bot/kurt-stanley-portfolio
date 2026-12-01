@@ -123,9 +123,16 @@ function runWithThemeTransition(applyDomUpdate: () => void, source?: unknown): v
   safetyTimer = window.setTimeout(cleanup, THEME_TRANSITION_DURATION_MS + 400);
 
   root.classList.add('theme-transitioning');
-  const transition = docWithVt.startViewTransition(() => {
+  let transition: ReturnType<NonNullable<DocumentWithViewTransition['startViewTransition']>>;
+  try {
+    transition = docWithVt.startViewTransition(() => {
+      applyDomUpdate();
+    });
+  } catch {
     applyDomUpdate();
-  });
+    cleanup();
+    return;
+  }
 
   transition.ready
     .then(() => {

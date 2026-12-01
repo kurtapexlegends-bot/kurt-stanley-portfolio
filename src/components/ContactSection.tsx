@@ -265,7 +265,7 @@ export function ContactSection({ prefillInquiry }: ContactSectionProps) {
     setStatus('submitting');
     const controller = new AbortController();
     abortControllerRef.current = controller;
-    timeoutRef.current = window.setTimeout(() => controller.abort(), 10_000);
+    timeoutRef.current = window.setTimeout(() => controller.abort(), 11_500);
     try {
       const response = await fetch(endpoint, {
         method: 'POST',
@@ -332,7 +332,7 @@ export function ContactSection({ prefillInquiry }: ContactSectionProps) {
     : directMailHref;
 
   return (
-    <section id="contact" className="section-deferred bg-[#FCFCFB] py-12 dark:bg-[#09090B] sm:py-20">
+    <section id="contact" className="section-deferred [--section-intrinsic-h:760px] bg-[#FCFCFB] py-12 dark:bg-[#09090B] sm:py-20">
       <div
         ref={revealRef}
         className={`reveal mx-auto max-w-5xl px-5 sm:px-6 ${isVisible ? 'reveal-visible' : ''}`}

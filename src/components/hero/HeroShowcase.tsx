@@ -182,7 +182,7 @@ export function HeroShowcase({
         aria-label={`Open ${shortTitle} case study`}
         className="group block w-full text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-zinc-950 dark:focus-visible:outline-zinc-100"
       >
-        <div className="relative aspect-[16/10] w-full overflow-hidden border-b border-zinc-950/[0.08] bg-zinc-50 dark:border-white/[0.09] dark:bg-zinc-900">
+        <div className="relative aspect-[16/10] w-full overflow-hidden border-b border-zinc-950/[0.08] bg-zinc-50 [contain:layout_style_paint] dark:border-white/[0.09] dark:bg-zinc-900">
           {projects.map((project, idx) => {
             const isActive = idx === safeIndex;
             const shouldEagerLoad =

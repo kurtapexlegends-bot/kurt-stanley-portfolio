@@ -38,10 +38,10 @@ export function useTimelineSpine(itemCount: number) {
     let lastProgress = '';
     const reachedStates: Array<boolean | null> = new Array(itemCount).fill(null);
 
-    const measureMetrics = () => {
+    const measureMetrics = (): number | null => {
       const activeContainer = containerRef.current;
       const activeFill = fillRef.current;
-      if (!activeContainer || !activeFill) return;
+      if (!activeContainer || !activeFill) return null;
 
       const containerTop = activeContainer.getBoundingClientRect().top;
       cachedRailTop = activeFill.offsetTop;
@@ -57,9 +57,10 @@ export function useTimelineSpine(itemCount: number) {
         const rect = node.getBoundingClientRect();
         cachedNodeCenters[i] = rect.top - containerTop + rect.height / 2;
       }
+      return containerTop;
     };
 
-    const updateSpine = () => {
+    const updateSpine = (preMeasuredContainerTop?: number | null) => {
       rafId = 0;
       const activeContainer = containerRef.current;
       const activeFill = fillRef.current;
@@ -80,7 +81,8 @@ export function useTimelineSpine(itemCount: number) {
         return;
       }
 
-      const containerTop = activeContainer.getBoundingClientRect().top;
+      const containerTop =
+        preMeasuredContainerTop ?? activeContainer.getBoundingClientRect().top;
       const triggerY = window.innerHeight * TRIGGER_VIEWPORT_RATIO;
       const filledPx = Math.min(
         cachedRailHeight,
@@ -105,15 +107,15 @@ export function useTimelineSpine(itemCount: number) {
 
     const scheduleUpdate = () => {
       if (rafId !== 0) return;
-      rafId = window.requestAnimationFrame(updateSpine);
+      rafId = window.requestAnimationFrame(() => updateSpine());
     };
 
     const scheduleMeasureAndUpdate = () => {
-      if (measureRafId !== 0) return;
+      if (!isNearViewport || measureRafId !== 0) return;
       measureRafId = window.requestAnimationFrame(() => {
         measureRafId = 0;
-        measureMetrics();
-        updateSpine();
+        const measuredTop = measureMetrics();
+        updateSpine(measuredTop);
       });
     };
 
@@ -132,8 +134,8 @@ export function useTimelineSpine(itemCount: number) {
       window.removeEventListener('scroll', scheduleUpdate);
     };
 
-    measureMetrics();
-    updateSpine();
+    const initialTop = measureMetrics();
+    updateSpine(initialTop);
     if (isNearViewport) attachScroll();
 
     let viewportObserver: IntersectionObserver | undefined;
@@ -145,7 +147,7 @@ export function useTimelineSpine(itemCount: number) {
           isNearViewport = near;
           if (near) {
             attachScroll();
-            scheduleUpdate();
+            scheduleMeasureAndUpdate();
           } else {
             detachScroll();
           }

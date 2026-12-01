@@ -113,15 +113,21 @@ export function Hero({ onSelectProject }: HeroProps) {
       }
     };
 
+    const onScroll = () => {
+      ctaRectRef.current = null;
+    };
+
     syncCapabilities();
     finePointerMq.addEventListener('change', syncCapabilities);
     reducedMotionMq.addEventListener('change', syncCapabilities);
     window.addEventListener('resize', onViewportChange, { passive: true });
+    window.addEventListener('scroll', onScroll, { passive: true });
 
     return () => {
       finePointerMq.removeEventListener('change', syncCapabilities);
       reducedMotionMq.removeEventListener('change', syncCapabilities);
       window.removeEventListener('resize', onViewportChange);
+      window.removeEventListener('scroll', onScroll);
       if (ctaRafRef.current !== 0) {
         window.cancelAnimationFrame(ctaRafRef.current);
       }

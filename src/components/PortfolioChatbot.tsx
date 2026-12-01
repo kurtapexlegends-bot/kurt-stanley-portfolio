@@ -359,7 +359,7 @@ function PortfolioChatbotImpl({ open, onOpenChange, externalPrompt, onSelectProj
       <div
         aria-hidden="true"
         onClick={() => onOpenChange(false)}
-        className={`fixed inset-0 z-30 bg-zinc-950/25 backdrop-blur-[1px] transition-opacity duration-200 motion-reduce:transition-none dark:bg-black/50 sm:hidden ${
+        className={`fixed inset-0 z-30 bg-zinc-950/30 transition-opacity duration-200 motion-reduce:transition-none dark:bg-black/55 sm:hidden ${
           open ? 'opacity-100' : 'pointer-events-none opacity-0'
         }`}
       />

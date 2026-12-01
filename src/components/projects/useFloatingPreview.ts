@@ -21,6 +21,7 @@ export function useFloatingPreview(visibleProjects: ProjectItem[]) {
   });
   const hasPointerOriginRef = useRef(false);
   const previewRafRef = useRef<number>(0);
+  const lastTickTsRef = useRef<number>(0);
 
   const hoveredProject =
     canShowFloatingPreview && hoveredRowId
@@ -64,6 +65,7 @@ export function useFloatingPreview(visibleProjects: ProjectItem[]) {
   }, []);
 
   const stopPreviewRaf = useCallback(() => {
+    lastTickTsRef.current = 0;
     if (previewRafRef.current !== 0) {
       window.cancelAnimationFrame(previewRafRef.current);
       previewRafRef.current = 0;
@@ -73,10 +75,17 @@ export function useFloatingPreview(visibleProjects: ProjectItem[]) {
   const schedulePreviewTick = useCallback(() => {
     if (previewRafRef.current !== 0) return;
 
-    const tick = () => {
+    const tick = (ts: number) => {
       previewRafRef.current = 0;
       const cardEl = previewCardRef.current;
-      if (!cardEl) return;
+      if (!cardEl) {
+        lastTickTsRef.current = 0;
+        return;
+      }
+
+      const prevTs = lastTickTsRef.current;
+      lastTickTsRef.current = ts;
+      const dt = prevTs > 0 ? Math.min(Math.max(ts - prevTs, 1), 50) : 16.67;
 
       const { width: cardWidth, height: cardHeight } = previewSizeRef.current;
       const { width: viewportWidth, height: viewportHeight } =
@@ -96,13 +105,15 @@ export function useFloatingPreview(visibleProjects: ProjectItem[]) {
 
       if (Math.abs(dx) < 0.15 && Math.abs(dy) < 0.15) {
         pointerCurrentRef.current = clamped;
+        lastTickTsRef.current = 0;
         cardEl.style.transform = `translate3d(${clamped.x.toFixed(1)}px, ${clamped.y.toFixed(1)}px, 0)`;
         return;
       }
 
+      const alpha = 1 - Math.exp(-dt * (PREVIEW_LERP / 12));
       const next = {
-        x: cur.x + dx * PREVIEW_LERP,
-        y: cur.y + dy * PREVIEW_LERP,
+        x: cur.x + dx * alpha,
+        y: cur.y + dy * alpha,
       };
       pointerCurrentRef.current = next;
       cardEl.style.transform = `translate3d(${next.x.toFixed(1)}px, ${next.y.toFixed(1)}px, 0)`;

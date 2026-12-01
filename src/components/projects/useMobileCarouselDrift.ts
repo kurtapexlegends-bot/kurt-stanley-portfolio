@@ -32,6 +32,10 @@ export function useMobileCarouselDrift(projectCount: number, resetKey: string) {
   const isHoldingRef = useRef(false);
   const isHoveredRef = useRef(false);
   const isFocusedRef = useRef(false);
+  const prefersReducedMotionRef = useRef(
+    typeof window !== 'undefined' &&
+      Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
+  );
   const layoutRef = useRef<{ maxScroll: number; cardTargets: number[] }>({
     maxScroll: 0,
     cardTargets: [],
@@ -95,7 +99,7 @@ export function useMobileCarouselDrift(projectCount: number, resetKey: string) {
     ) {
       return false;
     }
-    return !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    return !prefersReducedMotionRef.current;
   }, [canAutoScroll]);
 
   const clearSmoothTarget = useCallback(() => {
@@ -287,7 +291,9 @@ export function useMobileCarouselDrift(projectCount: number, resetKey: string) {
     if (typeof window === 'undefined') return;
 
     const reducedMq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    prefersReducedMotionRef.current = reducedMq.matches;
     const handleEnvironmentChange = () => {
+      prefersReducedMotionRef.current = reducedMq.matches;
       if (document.hidden || reducedMq.matches) {
         pauseAutoDrift();
       } else if (isInViewRef.current) {

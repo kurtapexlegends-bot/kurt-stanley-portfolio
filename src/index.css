@@ -135,7 +135,13 @@ html.theme-transitioning::view-transition-new(root) {
 
 .section-deferred {
   content-visibility: auto;
-  contain-intrinsic-size: auto 720px;
+  contain-intrinsic-block-size: auto var(--section-intrinsic-h, 720px);
+}
+
+@supports not (content-visibility: auto) {
+  .section-deferred {
+    contain: layout style paint;
+  }
 }
 
 html {
@@ -151,6 +157,7 @@ body {
   background-color: var(--canvas);
   color: var(--ink);
   font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  font-size-adjust: from-font;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
@@ -187,19 +194,19 @@ body {
 }
 
 .hero-stagger-1 {
-  animation: hero-enter 360ms var(--ease-out) 0ms both;
+  animation: hero-enter 280ms var(--ease-out) 0ms both;
 }
 
 .hero-stagger-2 {
-  animation: hero-enter-lcp 380ms var(--ease-out) 0ms both;
+  animation: hero-enter-lcp 300ms var(--ease-out) 0ms both;
 }
 
 .hero-stagger-3 {
-  animation: hero-enter-lcp 380ms var(--ease-out) 70ms both;
+  animation: hero-enter-lcp 300ms var(--ease-out) 40ms both;
 }
 
 .hero-stagger-4 {
-  animation: hero-enter 380ms var(--ease-out) 150ms both;
+  animation: hero-enter-lcp 300ms var(--ease-out) 60ms both;
 }
 
 @keyframes hero-showcase-fill {
@@ -679,21 +686,30 @@ dialog.resume-modal[open]::backdrop {
 }
 
 .skills-marquee-band {
+  position: relative;
   overflow: hidden;
-  -webkit-mask-image: linear-gradient(
-    to right,
-    transparent 0%,
-    black 7%,
-    black 93%,
-    transparent 100%
-  );
-  mask-image: linear-gradient(
-    to right,
-    transparent 0%,
-    black 7%,
-    black 93%,
-    transparent 100%
-  );
+  contain: layout style paint;
+}
+
+.skills-marquee-band::before,
+.skills-marquee-band::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 1;
+  width: 7%;
+  pointer-events: none;
+}
+
+.skills-marquee-band::before {
+  left: 0;
+  background: linear-gradient(to right, var(--canvas), transparent);
+}
+
+.skills-marquee-band::after {
+  right: 0;
+  background: linear-gradient(to left, var(--canvas), transparent);
 }
 
 .skills-marquee-track {
@@ -803,9 +819,9 @@ dialog.resume-modal[open]::backdrop {
     transition: none;
   }
 
-  .skills-marquee-band {
-    -webkit-mask-image: none;
-    mask-image: none;
+  .skills-marquee-band::before,
+  .skills-marquee-band::after {
+    display: none;
   }
 
   .skills-marquee-track {

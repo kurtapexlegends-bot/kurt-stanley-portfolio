@@ -95,7 +95,7 @@
       ]
     },
     {
-      "source": "/api/(.*)",
+      "source": "/api/((?!github$).*)",
       "headers": [
         {
           "key": "Cache-Control",
@@ -108,19 +108,6 @@
         {
           "key": "Vary",
           "value": "Sec-Fetch-Dest, Sec-Fetch-Mode, Sec-Fetch-Site"
-        }
-      ]
-    },
-    {
-      "source": "/api/github",
-      "headers": [
-        {
-          "key": "Cache-Control",
-          "value": "public, max-age=300, s-maxage=3600, stale-while-revalidate=86400"
-        },
-        {
-          "key": "X-Content-Type-Options",
-          "value": "nosniff"
         }
       ]
     }

@@ -71,6 +71,8 @@ export function ProjectHoverPreview({
             <img
               src={previewImageSrc}
               alt=""
+              width={1280}
+              height={800}
               decoding="async"
               onError={() => onImageError(project.id)}
               className="h-full w-full object-cover object-top"
