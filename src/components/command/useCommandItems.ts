@@ -14,6 +14,7 @@ import {
 import type { PortfolioData, ProjectItem } from '../../data/portfolio';
 import { copyTextToClipboard } from '../../utils/clipboard';
 import { useColorScheme } from '../../utils/theme';
+import { toast } from '../../utils/toast';
 import { isExternalHttpUrl, safeHref } from '../../utils/url';
 
 export type CommandGroup = 'Sections' | 'Case Studies' | 'Quick Actions';
@@ -216,6 +217,10 @@ export function useCommandItems({
           clearCopyTimer();
           if (ok) {
             setCopyState('copied');
+            toast.success('Email copied to clipboard', {
+              id: 'copy-email',
+              description: portfolio.contact.email,
+            });
             copyTimerRef.current = window.setTimeout(() => {
               if (gen === openGenRef.current) {
                 closeDialog(false);
@@ -223,6 +228,7 @@ export function useCommandItems({
             }, 650);
           } else {
             setCopyState('error');
+            toast.error('Unable to copy email', { id: 'copy-email' });
             copyTimerRef.current = window.setTimeout(() => {
               if (gen === openGenRef.current) {
                 setCopyState('idle');
