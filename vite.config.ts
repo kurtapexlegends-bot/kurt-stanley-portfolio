@@ -272,7 +272,7 @@ function kurtaccessSavePlugin(
           }
 
           const targetPath = path.resolve(process.cwd(), 'src/data/portfolio.json');
-          const tmpPath = `${targetPath}.${process.pid}.${Date.now()}.tmp`;
+          const tmpPath = `${targetPath}.${process.pid}.${Date.now()}.${crypto.randomUUID()}.tmp`;
           try {
             fs.writeFileSync(
               tmpPath,

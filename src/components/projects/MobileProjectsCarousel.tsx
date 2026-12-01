@@ -72,8 +72,11 @@ export function MobileProjectsCarousel({
                   <img
                     src={imageSrc}
                     alt=""
+                    width={1280}
+                    height={800}
                     loading={idx === 0 ? 'eager' : 'lazy'}
                     decoding="async"
+                    fetchPriority={idx === 0 ? undefined : 'low'}
                     onError={() => markProjectImageFailed(project.id)}
                     className="h-full w-full object-cover object-top"
                   />

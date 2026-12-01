@@ -7,7 +7,11 @@ export function clearProjectQueryParam(): void {
   const url = new URL(window.location.href);
   if (!url.searchParams.has('project')) return;
   url.searchParams.delete('project');
-  window.history.replaceState({}, '', `${url.pathname}${url.search}${url.hash}`);
+  window.history.replaceState(
+    window.history.state,
+    '',
+    `${url.pathname}${url.search}${url.hash}`
+  );
 }
 
 export function getInitialProjectId(): string | null {

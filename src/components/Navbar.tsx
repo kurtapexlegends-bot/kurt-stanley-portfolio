@@ -23,19 +23,49 @@ const NAV_LINKS: NavLinkItem[] = [
 
 const SECTION_IDS = NAV_LINKS.map((link) => link.href.slice(1));
 
-interface PillGeometry {
+interface PillInset {
+  top: number;
+  right: number;
+  bottom: number;
   left: number;
-  width: number;
-  visible: boolean;
-  animateMove: boolean;
 }
 
-const EMPTY_PILL: PillGeometry = {
-  left: 0,
-  width: 0,
-  visible: false,
-  animateMove: false,
-};
+const PILL_MOVE_CLASSES = [
+  'transition-[clip-path,opacity]',
+  'duration-[200ms]',
+  'ease-[cubic-bezier(0.22,1,0.36,1)]',
+] as const;
+const ACTIVE_PILL_MOVE_CLASSES = [
+  'transition-[clip-path,opacity]',
+  'duration-[240ms]',
+  'ease-[cubic-bezier(0.22,1,0.36,1)]',
+] as const;
+const PILL_FADE_CLASSES = [
+  'transition-opacity',
+  'duration-150',
+  'ease-out',
+] as const;
+
+function applyClipPill(
+  pillEl: HTMLSpanElement | null,
+  metrics: PillInset | undefined,
+  wasVisibleRef: { current: boolean },
+  moveClasses: readonly string[]
+) {
+  if (!pillEl) return;
+  if (!metrics) {
+    wasVisibleRef.current = false;
+    pillEl.style.opacity = '0';
+    return;
+  }
+
+  const animateMove = wasVisibleRef.current;
+  wasVisibleRef.current = true;
+  pillEl.classList.remove(...moveClasses, ...PILL_FADE_CLASSES);
+  pillEl.classList.add(...(animateMove ? moveClasses : PILL_FADE_CLASSES));
+  pillEl.style.clipPath = `inset(${metrics.top}px ${metrics.right}px ${metrics.bottom}px ${metrics.left}px round 6px)`;
+  pillEl.style.opacity = '1';
+}
 
 export function Navbar({
   onOpenCommandMenu,
@@ -46,15 +76,17 @@ export function Navbar({
   const { data: portfolio } = usePortfolio();
   const { isScrolled, activeSection, progressBarRef, lockActiveSection } =
     useNavbarScrollSpy(SECTION_IDS);
-  const [hoveredHref, setHoveredHref] = useState('');
   const [shortcutLabel] = useState<string>(() => getShortcutLabel());
-  const [activePill, setActivePill] = useState<PillGeometry>(EMPTY_PILL);
-  const [hoverPill, setHoverPill] = useState<PillGeometry>(EMPTY_PILL);
 
   const headerRef = useRef<HTMLElement>(null);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const navRef = useRef<HTMLElement>(null);
   const navLinkRefs = useRef<Record<string, HTMLAnchorElement | null>>({});
+  const hoverPillRef = useRef<HTMLSpanElement>(null);
+  const activePillRef = useRef<HTMLSpanElement>(null);
+  const pillMetricsRef = useRef<Record<string, PillInset>>({});
+  const hoveredHrefRef = useRef('');
+  const activeSectionRef = useRef(activeSection);
   const wasActiveVisibleRef = useRef(false);
   const wasHoverVisibleRef = useRef(false);
   const resumeHref = safeHref(portfolio.profile.resumeUrl, {
@@ -62,51 +94,80 @@ export function Navbar({
   });
   const isExternalResume = isExternalHttpUrl(resumeHref);
 
-  const measurePill = useCallback(
-    (
-      href: string,
-      wasVisibleRef: { current: boolean },
-      setter: React.Dispatch<React.SetStateAction<PillGeometry>>
-    ) => {
-      const navEl = navRef.current;
-      const targetLink = href ? navLinkRefs.current[href] : null;
-      if (!navEl || !targetLink || targetLink.offsetWidth === 0) {
-        wasVisibleRef.current = false;
-        setter((prev) =>
-          prev.visible ? { ...prev, visible: false, animateMove: false } : prev
-        );
-        return;
-      }
+  const syncPillsFromCache = useCallback(() => {
+    const active = activeSectionRef.current;
+    const hovered = hoveredHrefRef.current;
+    const effectiveHover = hovered && hovered !== active ? hovered : '';
 
-      const left = targetLink.offsetLeft;
-      const width = targetLink.offsetWidth;
-      const animateMove = wasVisibleRef.current;
-      wasVisibleRef.current = true;
-      setter({ left, width, visible: true, animateMove });
+    applyClipPill(
+      activePillRef.current,
+      active ? pillMetricsRef.current[active] : undefined,
+      wasActiveVisibleRef,
+      ACTIVE_PILL_MOVE_CLASSES
+    );
+    applyClipPill(
+      hoverPillRef.current,
+      effectiveHover ? pillMetricsRef.current[effectiveHover] : undefined,
+      wasHoverVisibleRef,
+      PILL_MOVE_CLASSES
+    );
+  }, []);
+
+  const measureAndSyncPills = useCallback(() => {
+    const navEl = navRef.current;
+    if (!navEl) {
+      pillMetricsRef.current = {};
+      syncPillsFromCache();
+      return;
+    }
+
+    const navWidth = navEl.clientWidth;
+    const navHeight = navEl.clientHeight;
+    const nextMetrics: Record<string, PillInset> = {};
+
+    for (const link of NAV_LINKS) {
+      const targetLink = navLinkRefs.current[link.href];
+      if (!targetLink || targetLink.offsetWidth === 0) continue;
+      nextMetrics[link.href] = {
+        top: targetLink.offsetTop,
+        left: targetLink.offsetLeft,
+        right: Math.max(0, navWidth - targetLink.offsetLeft - targetLink.offsetWidth),
+        bottom: Math.max(0, navHeight - targetLink.offsetTop - targetLink.offsetHeight),
+      };
+    }
+
+    pillMetricsRef.current = nextMetrics;
+    syncPillsFromCache();
+  }, [syncPillsFromCache]);
+
+  const setHoveredHref = useCallback(
+    (href: string) => {
+      if (hoveredHrefRef.current === href) return;
+      hoveredHrefRef.current = href;
+      syncPillsFromCache();
     },
-    []
+    [syncPillsFromCache]
   );
 
-  const updatePills = useCallback(() => {
-    measurePill(activeSection, wasActiveVisibleRef, setActivePill);
-    const effectiveHover =
-      hoveredHref && hoveredHref !== activeSection ? hoveredHref : '';
-    measurePill(effectiveHover, wasHoverVisibleRef, setHoverPill);
-  }, [activeSection, hoveredHref, measurePill]);
-
-  const updatePillsRef = useRef(updatePills);
   useLayoutEffect(() => {
-    updatePillsRef.current = updatePills;
-    updatePills();
-  }, [updatePills]);
+    activeSectionRef.current = activeSection;
+    syncPillsFromCache();
+  }, [activeSection, syncPillsFromCache]);
+
+  const measureRef = useRef(measureAndSyncPills);
+  useLayoutEffect(() => {
+    measureRef.current = measureAndSyncPills;
+  }, [measureAndSyncPills]);
 
   useEffect(() => {
+    measureRef.current();
+
     let pillRaf = 0;
     const schedulePillUpdate = () => {
       if (pillRaf !== 0) return;
       pillRaf = window.requestAnimationFrame(() => {
         pillRaf = 0;
-        updatePillsRef.current();
+        measureRef.current();
       });
     };
 
@@ -124,11 +185,13 @@ export function Navbar({
         if (!cancelled) schedulePillUpdate();
       });
     }
+    document.fonts?.addEventListener?.('loadingdone', schedulePillUpdate);
 
     return () => {
       cancelled = true;
       if (pillRaf !== 0) window.cancelAnimationFrame(pillRaf);
       window.removeEventListener('resize', schedulePillUpdate);
+      document.fonts?.removeEventListener?.('loadingdone', schedulePillUpdate);
       observer?.disconnect();
     };
   }, []);
@@ -176,8 +239,8 @@ export function Navbar({
         aria-hidden="true"
         className={`pointer-events-none absolute inset-0 z-10 transition-colors duration-200 motion-reduce:transition-none ${
           isScrolled
-            ? 'bg-[#FCFCFB]/95 backdrop-blur-md dark:bg-[#09090B]/95'
-            : 'bg-[#FCFCFB]/80 backdrop-blur-sm dark:bg-[#09090B]/80'
+            ? 'bg-[#FCFCFB]/[0.98] dark:bg-[#09090B]/[0.98]'
+            : 'bg-[#FCFCFB]/[0.94] dark:bg-[#09090B]/[0.94]'
         }`}
       />
       <div className="relative z-20 mx-auto flex h-14 max-w-5xl items-center justify-between px-5 sm:h-16 sm:px-6">
@@ -203,31 +266,15 @@ export function Navbar({
           className="relative hidden h-8 items-center gap-1 md:flex"
         >
           <span
+            ref={hoverPillRef}
             aria-hidden="true"
-            className={`pointer-events-none absolute inset-y-0 left-0 rounded-md bg-zinc-950/[0.05] motion-reduce:transition-none dark:bg-white/[0.07] ${
-              hoverPill.animateMove
-                ? 'transition-[transform,width,opacity] duration-[200ms] ease-[cubic-bezier(0.22,1,0.36,1)]'
-                : 'transition-opacity duration-150 ease-out'
-            }`}
-            style={{
-              width: `${hoverPill.width}px`,
-              transform: `translate3d(${hoverPill.left}px, 0, 0)`,
-              opacity: hoverPill.visible ? 1 : 0,
-            }}
+            className="pointer-events-none absolute inset-0 bg-zinc-950/[0.05] opacity-0 transition-opacity duration-150 ease-out motion-reduce:transition-none dark:bg-white/[0.07]"
           />
 
           <span
+            ref={activePillRef}
             aria-hidden="true"
-            className={`pointer-events-none absolute inset-y-0 left-0 rounded-md bg-zinc-950 motion-reduce:transition-none dark:bg-zinc-100 ${
-              activePill.animateMove
-                ? 'transition-[transform,width,opacity] duration-[240ms] ease-[cubic-bezier(0.22,1,0.36,1)]'
-                : 'transition-opacity duration-150 ease-out'
-            }`}
-            style={{
-              width: `${activePill.width}px`,
-              transform: `translate3d(${activePill.left}px, 0, 0)`,
-              opacity: activePill.visible ? 1 : 0,
-            }}
+            className="pointer-events-none absolute inset-0 bg-zinc-950 opacity-0 transition-opacity duration-150 ease-out motion-reduce:transition-none dark:bg-zinc-100"
           />
 
           {NAV_LINKS.map((link) => {

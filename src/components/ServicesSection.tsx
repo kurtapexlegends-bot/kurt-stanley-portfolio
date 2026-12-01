@@ -14,6 +14,7 @@ interface ServicesSectionProps {
 }
 
 const HOVER_INTENT_MS = 110;
+const DESKTOP_GRID_INNER_PX = 976; // max-w-5xl (1024px) - px-6 (48px)
 
 export function ServicesSection({ onInquireService }: ServicesSectionProps) {
   const { data: portfolio } = usePortfolio();
@@ -26,6 +27,15 @@ export function ServicesSection({ onInquireService }: ServicesSectionProps) {
   const pendingFocusIndexRef = useRef<number | null>(null);
 
   const serviceCount = portfolio.services.length;
+  const hasExtraServices = serviceCount > 3;
+  const totalFr = 4.2 + Math.max(0, serviceCount - 1);
+  const availablePx = DESKTOP_GRID_INNER_PX - Math.max(0, serviceCount - 1);
+  const collapsedWidthPx = hasExtraServices
+    ? Math.floor(availablePx / totalFr)
+    : undefined;
+  const expandedWidthPx = hasExtraServices
+    ? Math.floor((availablePx * 4.2) / totalFr)
+    : undefined;
   const safeServiceIndex =
     serviceCount > 0 ? Math.min(activeServiceIndex, serviceCount - 1) : 0;
   const safeMobileOpenIndex =
@@ -78,7 +88,7 @@ export function ServicesSection({ onInquireService }: ServicesSectionProps) {
   return (
     <section
       id="services"
-      className="section-deferred border-b border-zinc-950/[0.08] bg-[#FCFCFB] py-12 dark:border-white/[0.09] dark:bg-[#09090B] sm:py-20"
+      className="section-deferred [--section-intrinsic-h:620px] border-b border-zinc-950/[0.08] bg-[#FCFCFB] py-12 dark:border-white/[0.09] dark:bg-[#09090B] sm:py-20"
     >
       <div
         ref={revealRef}
@@ -238,7 +248,7 @@ export function ServicesSection({ onInquireService }: ServicesSectionProps) {
                   .map((_, i) => (i === safeServiceIndex ? '4.2fr' : '1fr'))
                   .join(' '),
               }}
-              className="grid h-[368px] divide-x divide-zinc-950/[0.08] overflow-hidden rounded-lg bg-white ring-1 ring-zinc-950/[0.08] transition-[grid-template-columns] duration-[650ms] ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none dark:divide-white/[0.09] dark:bg-[#111113] dark:ring-white/[0.1]"
+              className="grid h-[368px] divide-x divide-zinc-950/[0.08] overflow-hidden rounded-lg bg-white ring-1 ring-zinc-950/[0.08] transition-[grid-template-columns] duration-[420ms] ease-[cubic-bezier(0.32,0.72,0,1)] [contain:layout_style_paint] motion-reduce:transition-none dark:divide-white/[0.09] dark:bg-[#111113] dark:ring-white/[0.1]"
             >
             {portfolio.services.map((service, idx) => {
               const isActive = idx === safeServiceIndex;
@@ -270,7 +280,14 @@ export function ServicesSection({ onInquireService }: ServicesSectionProps) {
                         : 'opacity-100 duration-[320ms] delay-0 ease-out'
                     }`}
                   >
-                    <div className="flex h-full w-[152px] flex-col justify-between p-6 xl:p-7">
+                    <div
+                      style={collapsedWidthPx ? { width: `${collapsedWidthPx}px` } : undefined}
+                      className={
+                        hasExtraServices
+                          ? 'flex h-full flex-col justify-between p-4 xl:p-5'
+                          : 'flex h-full w-[152px] flex-col justify-between p-6 xl:p-7'
+                      }
+                    >
                       <div className="flex w-full items-center justify-between gap-2">
                         <span className="font-mono text-xs tabular-nums text-zinc-500 transition-colors group-hover:text-zinc-950 dark:text-zinc-400 dark:group-hover:text-zinc-50">
                           {service.index}
@@ -301,7 +318,14 @@ export function ServicesSection({ onInquireService }: ServicesSectionProps) {
                         : 'pointer-events-none opacity-0 duration-[220ms] delay-0 ease-in'
                     }`}
                   >
-                    <div className="flex h-full w-[600px] flex-col justify-between p-6 xl:w-[640px] xl:p-7">
+                    <div
+                      style={expandedWidthPx ? { width: `${expandedWidthPx}px` } : undefined}
+                      className={
+                        hasExtraServices
+                          ? 'flex h-full flex-col justify-between p-5 xl:p-6'
+                          : 'flex h-full w-[600px] flex-col justify-between p-6 xl:w-[640px] xl:p-7'
+                      }
+                    >
                       <div className="flex items-center justify-between gap-4 border-b border-zinc-950/[0.08] pb-4 dark:border-white/[0.09]">
                         <div className="flex items-center gap-2 font-mono text-xs tabular-nums">
                           <span className="font-medium text-zinc-950 dark:text-zinc-50">

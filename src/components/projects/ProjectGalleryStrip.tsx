@@ -26,9 +26,16 @@ export function ProjectGalleryStrip({
   mobileToggle,
 }: ProjectGalleryStripProps) {
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const prevIndexRef = useRef<number | null>(null);
   const activeScreen = screens[activeIndex];
 
   useEffect(() => {
+    if (prevIndexRef.current === null) {
+      prevIndexRef.current = activeIndex;
+      return;
+    }
+    if (prevIndexRef.current === activeIndex) return;
+    prevIndexRef.current = activeIndex;
     const activeTab = tabRefs.current[activeIndex];
     if (activeTab) {
       activeTab.scrollIntoView({ block: 'nearest', inline: 'nearest' });

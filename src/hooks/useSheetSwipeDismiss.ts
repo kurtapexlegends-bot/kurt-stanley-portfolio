@@ -32,10 +32,13 @@ export function useSheetSwipeDismiss({
     active: boolean;
   } | null>(null);
   const resetTimerRef = useRef<number | undefined>(undefined);
+  const transitionCleanupRef = useRef<(() => void) | null>(null);
 
   const clearInlineStyles = useCallback(() => {
     window.clearTimeout(resetTimerRef.current);
     resetTimerRef.current = undefined;
+    transitionCleanupRef.current?.();
+    transitionCleanupRef.current = null;
     const dialog = dialogRef.current;
     if (dialog) {
       dialog.style.transform = '';
@@ -140,13 +143,15 @@ export function useSheetSwipeDismiss({
 
       dialog.style.transition = 'transform 200ms var(--ease-drawer)';
       dialog.style.transform = 'translateY(0)';
-      const onEnd = () => {
-        dialog.removeEventListener('transitionend', onEnd);
+      const onEnd = (e: TransitionEvent) => {
+        if (e.target !== dialog || e.propertyName !== 'transform') return;
         clearInlineStyles();
       };
       dialog.addEventListener('transitionend', onEnd);
-      resetTimerRef.current = window.setTimeout(() => {
+      transitionCleanupRef.current = () => {
         dialog.removeEventListener('transitionend', onEnd);
+      };
+      resetTimerRef.current = window.setTimeout(() => {
         clearInlineStyles();
       }, 240);
     },

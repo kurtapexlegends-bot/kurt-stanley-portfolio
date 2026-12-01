@@ -8,11 +8,12 @@ import {
 } from './ProjectGalleryStrip';
 import { ProjectSchematicPreview } from './ProjectSchematicPreview';
 
-const LazyProjectArchitectureDiagram = lazy(() =>
+const loadProjectArchitectureDiagram = () =>
   import('./ProjectArchitectureDiagram').then((m) => ({
     default: m.ProjectArchitectureDiagram,
-  }))
-);
+  }));
+
+const LazyProjectArchitectureDiagram = lazy(loadProjectArchitectureDiagram);
 
 export interface ProjectMediaStageProps {
   project: ProjectItem;
@@ -96,9 +97,11 @@ export function ProjectMediaStage({
   const [failedVideoKeys, setFailedVideoKeys] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
+    if (!isOpen) return;
     setViewMode('preview');
     setActiveScreenIndex(0);
     setMobileFrameMode('desktop');
+    void loadProjectArchitectureDiagram();
   }, [project.id, isOpen]);
 
   const chrome = getChromeLabel(project);
@@ -190,14 +193,14 @@ export function ProjectMediaStage({
           role="group"
           aria-label="Visual display mode"
           className={`grid w-full shrink-0 flex-nowrap rounded-md bg-white p-0.5 ring-1 ring-zinc-950/[0.08] dark:bg-[#141417] dark:ring-white/[0.1] sm:inline-flex sm:w-auto ${
-            walkthroughSrc ? 'grid-cols-3' : 'grid-cols-2'
+            walkthroughSrc ? 'grid-cols-[auto_1fr_1fr]' : 'grid-cols-2'
           }`}
         >
           <button
             type="button"
             aria-pressed={effectiveViewMode === 'preview'}
             onClick={() => setViewMode('preview')}
-            className={`min-h-[44px] touch-manipulation whitespace-nowrap rounded px-2 text-xs font-medium transition-colors duration-150 motion-reduce:transition-none sm:min-h-[30px] sm:px-2.5 sm:text-[11px] ${
+            className={`min-h-[44px] touch-manipulation whitespace-nowrap rounded px-1.5 text-[11px] font-medium transition-colors duration-150 motion-reduce:transition-none sm:min-h-[30px] sm:px-2.5 sm:text-[11px] ${
               effectiveViewMode === 'preview'
                 ? 'bg-zinc-950 text-white dark:bg-zinc-100 dark:text-zinc-950'
                 : 'text-zinc-600 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-zinc-50'
@@ -210,7 +213,7 @@ export function ProjectMediaStage({
               type="button"
               aria-pressed={effectiveViewMode === 'walkthrough'}
               onClick={() => setViewMode('walkthrough')}
-              className={`min-h-[44px] touch-manipulation whitespace-nowrap rounded px-2 text-xs font-medium transition-colors duration-150 motion-reduce:transition-none sm:min-h-[30px] sm:px-2.5 sm:text-[11px] ${
+              className={`min-h-[44px] touch-manipulation whitespace-nowrap rounded px-1.5 text-[11px] font-medium transition-colors duration-150 motion-reduce:transition-none sm:min-h-[30px] sm:px-2.5 sm:text-[11px] ${
                 effectiveViewMode === 'walkthrough'
                   ? 'bg-zinc-950 text-white dark:bg-zinc-100 dark:text-zinc-950'
                   : 'text-zinc-600 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-zinc-50'
@@ -223,7 +226,7 @@ export function ProjectMediaStage({
             type="button"
             aria-pressed={effectiveViewMode === 'architecture'}
             onClick={() => setViewMode('architecture')}
-            className={`min-h-[44px] touch-manipulation whitespace-nowrap rounded px-2 text-xs font-medium transition-colors duration-150 motion-reduce:transition-none sm:min-h-[30px] sm:px-2.5 sm:text-[11px] ${
+            className={`min-h-[44px] touch-manipulation whitespace-nowrap rounded px-1.5 text-[11px] font-medium transition-colors duration-150 motion-reduce:transition-none sm:min-h-[30px] sm:px-2.5 sm:text-[11px] ${
               effectiveViewMode === 'architecture'
                 ? 'bg-zinc-950 text-white dark:bg-zinc-100 dark:text-zinc-950'
                 : 'text-zinc-600 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-zinc-50'

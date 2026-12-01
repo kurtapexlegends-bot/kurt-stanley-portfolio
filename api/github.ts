@@ -43,7 +43,7 @@ function jsonError(error: string, status: number, extraHeaders?: Record<string, 
 }
 
 function normalizeLevel(value: unknown): ContributionLevel {
-  if (typeof value === 'number') {
+  if (typeof value === 'number' && Number.isFinite(value)) {
     const clamped = Math.max(0, Math.min(4, Math.round(value)));
     return clamped as ContributionLevel;
   }
@@ -179,9 +179,10 @@ async function fetchViaGraphQL(
     const days: ContributionDay[] = [];
     for (const rawDay of week.contributionDays ?? []) {
       if (!rawDay.date) continue;
+      const rawCount = Number(rawDay.contributionCount ?? 0);
       const day: ContributionDay = {
         date: rawDay.date,
-        count: Math.max(0, Number(rawDay.contributionCount ?? 0)),
+        count: Number.isFinite(rawCount) ? Math.max(0, rawCount) : 0,
         level: normalizeLevel(rawDay.contributionLevel),
       };
       days.push(day);
@@ -194,8 +195,9 @@ async function fetchViaGraphQL(
 
   const stats = computeStats(flatDays);
   const total =
-    typeof calendar.totalContributions === 'number'
-      ? calendar.totalContributions
+    typeof calendar.totalContributions === 'number' &&
+    Number.isFinite(calendar.totalContributions)
+      ? Math.max(0, calendar.totalContributions)
       : flatDays.reduce((sum, d) => sum + d.count, 0);
 
   return {
@@ -225,15 +227,16 @@ async function fetchViaCalendarHtml(username: string): Promise<GitHubActivityRes
   for (const match of html.matchAll(/<tool-tip\b[^>]*for="([^"]+)"[^>]*>([^<]+)</g)) {
     const text = match[2].trim();
     const numMatch = /^([0-9,]+)\s+contribution/i.exec(text);
-    tooltipCounts.set(match[1], numMatch ? Number(numMatch[1].replaceAll(',', '')) : 0);
+    const parsedCount = numMatch ? Number(numMatch[1].replaceAll(',', '')) : 0;
+    tooltipCounts.set(match[1], Number.isFinite(parsedCount) ? Math.max(0, parsedCount) : 0);
   }
 
   const parsedDays: ContributionDay[] = [];
   for (const match of html.matchAll(/<td\b[^>]*data-date="(\d{4}-\d{2}-\d{2})"[^>]*>/g)) {
     const tag = match[0];
     const date = match[1];
-    const levelRaw = Number(/data-level="(\d)"/.exec(tag)?.[1] ?? 0);
-    const cellId = /id="([^"]+)"/.exec(tag)?.[1] ?? '';
+    const levelRaw = Number(/(?:^|\s)data-level="(\d)"/.exec(tag)?.[1] ?? 0);
+    const cellId = /(?:^|\s)id="([^"]+)"/.exec(tag)?.[1] ?? '';
     const count = tooltipCounts.get(cellId) ?? 0;
 
     parsedDays.push({
@@ -249,9 +252,10 @@ async function fetchViaCalendarHtml(username: string): Promise<GitHubActivityRes
   const stats = computeStats(sortedDays);
   const totalMatch = /([0-9,]+)\s+contributions?\s+in the last year/i.exec(html);
   const sumCounts = sortedDays.reduce((sum, d) => sum + d.count, 0);
-  const totalContributions = totalMatch
+  const parsedTotal = totalMatch
     ? Number(totalMatch[1].replaceAll(',', ''))
     : sumCounts;
+  const totalContributions = Number.isFinite(parsedTotal) ? parsedTotal : 0;
 
   return {
     ok: true,
@@ -287,6 +291,10 @@ async function loadGitHubActivity(username: string): Promise<GitHubActivityRespo
   }
 
   if (payload) {
+    if (warmCache.size >= 20 && !warmCache.has(username)) {
+      const oldestKey = warmCache.keys().next().value;
+      if (oldestKey !== undefined) warmCache.delete(oldestKey);
+    }
     warmCache.set(username, { expiresAt: now + CACHE_TTL_MS, payload });
   }
   return payload;

@@ -28,7 +28,7 @@ export function ArchitectureInspector({
 
   return (
     <div
-      aria-live="polite"
+      aria-live={isTracing ? 'off' : 'polite'}
       className="relative mt-2.5 border-t border-zinc-950/[0.08] pt-2.5 dark:border-white/[0.08]"
     >
       {activeTraceStep && (
@@ -64,7 +64,7 @@ export function ArchitectureInspector({
                   : inspectedNode.title}
               </span>
             </div>
-            <div className="flex items-center gap-1">
+            <div className="inline-flex flex-wrap items-center gap-0.5 rounded-md bg-white p-0.5 ring-1 ring-zinc-950/[0.08] dark:bg-[#141417] dark:ring-white/[0.1] sm:bg-transparent sm:p-0 sm:ring-0 dark:sm:bg-transparent dark:sm:ring-0">
               {spec.trace.map((step, idx) => (
                 <button
                   key={`${step.nodeId}-${idx}`}
@@ -72,7 +72,7 @@ export function ArchitectureInspector({
                   onClick={() => onJumpTrace(idx)}
                   aria-label={`Jump to trace step ${idx + 1}: ${step.verb}`}
                   aria-current={idx === traceIndex ? 'step' : undefined}
-                  className={`h-6 min-w-[24px] rounded px-1 font-mono text-[10px] tabular-nums transition-colors ${
+                  className={`min-h-[44px] min-w-[38px] touch-manipulation rounded px-1.5 font-mono text-[10px] tabular-nums transition-colors sm:min-h-[24px] sm:min-w-[24px] sm:px-1 ${
                     idx === traceIndex
                       ? 'bg-zinc-950 text-white dark:bg-zinc-100 dark:text-zinc-950'
                       : 'text-zinc-500 hover:bg-zinc-950/[0.06] hover:text-zinc-950 dark:text-zinc-400 dark:hover:bg-white/[0.08] dark:hover:text-zinc-50'
@@ -110,7 +110,7 @@ export function ArchitectureInspector({
               <button
                 type="button"
                 onClick={onClearNode}
-                className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 font-mono text-[10px] text-zinc-500 hover:bg-zinc-950/[0.05] hover:text-zinc-950 dark:text-zinc-400 dark:hover:bg-white/[0.08] dark:hover:text-zinc-50"
+                className="inline-flex min-h-[44px] touch-manipulation items-center gap-1 rounded-md bg-white px-2.5 py-1 font-mono text-[11px] text-zinc-500 ring-1 ring-zinc-950/[0.08] transition-colors hover:bg-zinc-950/[0.05] hover:text-zinc-950 dark:bg-[#141417] dark:text-zinc-400 dark:ring-white/[0.1] dark:hover:bg-white/[0.08] dark:hover:text-zinc-50 sm:min-h-[24px] sm:bg-transparent sm:px-1.5 sm:py-0.5 sm:text-[10px] sm:ring-0 dark:sm:bg-transparent"
               >
                 <X className="h-3 w-3" aria-hidden="true" />
                 Clear

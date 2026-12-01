@@ -81,7 +81,7 @@ export const EXTERNAL_TECH_GAPS: Array<{ terms: string[]; label: string }> = [
   { terms: ['angular'], label: 'Angular' },
   { terms: ['svelte', 'sveltekit'], label: 'Svelte' },
   { terms: ['rust'], label: 'Rust' },
-  { terms: ['golang', 'go'], label: 'Go' },
+  { terms: ['golang', 'go language', 'go backend', 'go api'], label: 'Go' },
   { terms: ['java', 'spring', 'spring boot'], label: 'Java / Spring' },
   { terms: ['c#', 'csharp', '.net', 'dotnet'], label: 'C# / .NET' },
   { terms: ['ruby', 'rails', 'ruby on rails'], label: 'Ruby on Rails' },
@@ -103,6 +103,15 @@ const GENERIC_TITLE_WORDS = new Set([
   'interactive', 'event', 'invitation', 'admin', 'portal', 'platform',
   'desktop', 'tracker', 'multi', 'terminal', 'agent', 'extension',
   'franchise', 'operations', 'marketplace', 'suite',
+]);
+
+const NON_PROJECT_FUZZY_WORDS = new Set([
+  'contact', 'contacts', 'content', 'company', 'service', 'services',
+  'resume', 'experience', 'projects', 'project', 'portfolio', 'github',
+  'linkedin', 'email', 'mail', 'skills', 'skill', 'stack', 'education',
+  'school', 'college', 'university', 'degree', 'availability', 'available',
+  'intern', 'internship', 'hire', 'hiring', 'pricing', 'rates', 'social',
+  'message', 'reach',
 ]);
 
 const SKILL_ALIASES: Record<string, string[]> = {
@@ -290,9 +299,20 @@ export function findMatchingProjectsByName(
     .replace(/[^a-z0-9\s]/g, ' ')
     .split(/\s+/)
     .filter((w) => w.length >= 4);
-  const queryCandidates = new Set<string>(rawWords);
+  const queryCandidates = new Set<string>(
+    rawWords.filter((w) => !STOP_WORDS.has(w) && !NON_PROJECT_FUZZY_WORDS.has(w))
+  );
   for (let i = 0; i < rawWords.length - 1; i += 1) {
-    queryCandidates.add(`${rawWords[i]}${rawWords[i + 1]}`);
+    const a = rawWords[i];
+    const b = rawWords[i + 1];
+    if (
+      !STOP_WORDS.has(a) &&
+      !STOP_WORDS.has(b) &&
+      !NON_PROJECT_FUZZY_WORDS.has(a) &&
+      !NON_PROJECT_FUZZY_WORDS.has(b)
+    ) {
+      queryCandidates.add(`${a}${b}`);
+    }
   }
   const candidateList = Array.from(queryCandidates);
 

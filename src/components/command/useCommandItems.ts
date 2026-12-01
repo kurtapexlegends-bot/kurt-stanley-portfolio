@@ -250,6 +250,7 @@ export function useCommandItems({
         run: () => {
           if (canPreviewResume && onOpenResume) {
             closeDialog(true);
+            restoreTriggerFocus();
             onOpenResume();
             return;
           }

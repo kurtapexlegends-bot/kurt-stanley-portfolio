@@ -56,20 +56,137 @@ function formatDayReadout(day: ContributionDay): string {
   return `${day.count} ${day.count === 1 ? 'contribution' : 'contributions'} on ${formattedDate}`;
 }
 
+interface PrecomputedDay extends ContributionDay {
+  flatIdx: number;
+  readout: string;
+}
+
+interface PrecomputedWeek {
+  padKeys: number[];
+  days: PrecomputedDay[];
+}
+
+interface ContributionGridProps {
+  weeks: PrecomputedWeek[];
+  monthMarkers: Array<{ colIndex: number; label: string }>;
+  totalLabel: string;
+  onHoverIdx: (idx: number | null) => void;
+  onToggleIdx: (idx: number, cellEl: HTMLElement) => void;
+}
+
+const ContributionGrid = memo(function ContributionGrid({
+  weeks,
+  monthMarkers,
+  totalLabel,
+  onHoverIdx,
+  onToggleIdx,
+}: ContributionGridProps) {
+  const scrollRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (el) el.scrollLeft = el.scrollWidth;
+  }, [weeks]);
+
+  return (
+    <div
+      ref={scrollRef}
+      onMouseLeave={() => onHoverIdx(null)}
+      onMouseOver={(e) => {
+        const target = e.target instanceof HTMLElement ? e.target : null;
+        const idxAttr = target?.dataset.dayIdx;
+        if (idxAttr !== undefined) {
+          onHoverIdx(Number(idxAttr));
+        }
+      }}
+      onClick={(e) => {
+        const target = e.target instanceof HTMLElement ? e.target : null;
+        const idxAttr = target?.dataset.dayIdx;
+        if (idxAttr !== undefined && target) {
+          onToggleIdx(Number(idxAttr), target);
+        }
+      }}
+      tabIndex={0}
+      role="region"
+      aria-label={totalLabel}
+      className="no-scrollbar overflow-x-auto overscroll-x-contain pb-1 [--gh-cell:13px] [mask-image:linear-gradient(to_right,transparent_0%,black_20px,black_100%)] sm:[--gh-cell:11px] sm:[mask-image:none]"
+    >
+      <div className="inline-flex flex-col gap-1.5">
+        <div className="relative h-4 sm:pl-8">
+          <div
+            className="relative grid gap-[3px]"
+            style={{
+              gridTemplateColumns: `repeat(${weeks.length}, var(--gh-cell))`,
+            }}
+          >
+            {monthMarkers.map((marker) => (
+              <span
+                key={`${marker.label}-${marker.colIndex}`}
+                style={{ gridColumnStart: marker.colIndex + 1 }}
+                className="font-mono text-[10px] leading-none text-zinc-500 dark:text-zinc-400"
+              >
+                {marker.label}
+              </span>
+            ))}
+          </div>
+        </div>
+
+        <div className="flex items-start gap-2">
+          <div
+            aria-hidden="true"
+            className="hidden w-6 shrink-0 grid-rows-7 gap-[3px] font-mono text-[10px] leading-[11px] text-zinc-500 dark:text-zinc-400 sm:grid"
+          >
+            <span />
+            <span>Mon</span>
+            <span />
+            <span>Wed</span>
+            <span />
+            <span>Fri</span>
+            <span />
+          </div>
+
+          <div className="inline-flex gap-[3px]">
+            {weeks.map((week, weekIdx) => (
+              <div key={weekIdx} className="grid grid-rows-7 gap-[3px]">
+                {week.padKeys.map((padIdx) => (
+                  <span
+                    key={`pad-${padIdx}`}
+                    className="h-[var(--gh-cell)] w-[var(--gh-cell)]"
+                    aria-hidden="true"
+                  />
+                ))}
+                {week.days.map((day) => (
+                  <span
+                    key={day.date}
+                    data-day-idx={day.flatIdx}
+                    title={day.readout}
+                    className={`block h-[var(--gh-cell)] w-[var(--gh-cell)] cursor-pointer rounded-[2px] transition-opacity duration-100 hover:ring-1 hover:ring-zinc-950/60 data-[selected=true]:ring-1 data-[selected=true]:ring-zinc-950/70 dark:hover:ring-white/60 dark:data-[selected=true]:ring-white/75 ${LEVEL_CLASSES[day.level]}`}
+                  />
+                ))}
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+});
+
 /** Lazily loaded monochrome GitHub contributions heatmap paired with Experience & Skills. */
 export const GitHubContributions = memo(function GitHubContributions({
   githubUrl,
   isVisible,
 }: GitHubContributionsProps) {
   const sectionRef = useRef<HTMLDivElement>(null);
-  const scrollRef = useRef<HTMLDivElement>(null);
+  const selectedCellRef = useRef<HTMLElement | null>(null);
 
   const [shouldFetch, setShouldFetch] = useState(
     () => typeof IntersectionObserver === 'undefined'
   );
   const [activity, setActivity] = useState<GitHubActivityPayload | null>(null);
   const [hasError, setHasError] = useState(false);
-  const [hoveredDay, setHoveredDay] = useState<ContributionDay | null>(null);
+  const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
+  const [selectedIdx, setSelectedIdx] = useState<number | null>(null);
 
   const fallbackProfileHref = safeHref(githubUrl);
 
@@ -85,7 +202,7 @@ export const GitHubContributions = memo(function GitHubContributions({
           observer.disconnect();
         }
       },
-      { rootMargin: '400px 0px' }
+      { rootMargin: '650px 0px' }
     );
 
     observer.observe(node);
@@ -107,6 +224,9 @@ export const GitHubContributions = memo(function GitHubContributions({
         if (!json?.ok || !Array.isArray(json.weeks)) {
           throw new Error('Malformed GitHub activity response');
         }
+        selectedCellRef.current = null;
+        setSelectedIdx(null);
+        setHoveredIdx(null);
         setActivity(json);
         setHasError(false);
       } catch (err) {
@@ -119,39 +239,89 @@ export const GitHubContributions = memo(function GitHubContributions({
     return () => controller.abort();
   }, [shouldFetch]);
 
-  useEffect(() => {
-    const el = scrollRef.current;
-    if (!activity || !el) return;
-    el.scrollLeft = el.scrollWidth;
-  }, [activity]);
-
-  const monthMarkers = useMemo(() => {
-    if (!activity) return [];
+  const calendar = useMemo(() => {
+    if (!activity) return null;
     const markers: Array<{ colIndex: number; label: string }> = [];
+    const flatDays: PrecomputedDay[] = [];
+    const weeks: PrecomputedWeek[] = [];
     let lastMonth = -1;
     let lastCol = -4;
 
     activity.weeks.forEach((week, colIndex) => {
       const firstDay = week[0];
-      if (!firstDay) return;
-      const month = new Date(`${firstDay.date}T00:00:00Z`).getUTCMonth();
-      if (month !== lastMonth) {
-        if (colIndex - lastCol >= 3) {
-          markers.push({
-            colIndex,
-            label: MONTH_FORMATTER.format(new Date(`${firstDay.date}T00:00:00Z`)),
-          });
-          lastCol = colIndex;
+      const firstWeekday = firstDay
+        ? new Date(`${firstDay.date}T00:00:00Z`).getUTCDay()
+        : 0;
+      if (firstDay) {
+        const firstDate = new Date(`${firstDay.date}T00:00:00Z`);
+        const month = firstDate.getUTCMonth();
+        if (month !== lastMonth) {
+          if (colIndex - lastCol >= 3) {
+            markers.push({
+              colIndex,
+              label: MONTH_FORMATTER.format(firstDate),
+            });
+            lastCol = colIndex;
+          }
+          lastMonth = month;
         }
-        lastMonth = month;
       }
+
+      const preDays: PrecomputedDay[] = week.map((day) => {
+        const flatIdx = flatDays.length;
+        const preDay: PrecomputedDay = {
+          ...day,
+          flatIdx,
+          readout: formatDayReadout(day),
+        };
+        flatDays.push(preDay);
+        return preDay;
+      });
+
+      weeks.push({
+        padKeys: Array.from({ length: firstWeekday }, (_, i) => i),
+        days: preDays,
+      });
     });
 
-    return markers;
+    return {
+      monthMarkers: markers,
+      flatDays,
+      weeks,
+      totalLabel: `${activity.totalContributions.toLocaleString()} GitHub contributions in the last year across ${activity.activeDays} active days`,
+    };
   }, [activity]);
+
+  const handleHoverIdx = useMemo(
+    () => (idx: number | null) => {
+      setHoveredIdx((prev) => (prev === idx ? prev : idx));
+    },
+    []
+  );
+
+  const handleToggleIdx = useMemo(
+    () => (idx: number, cellEl: HTMLElement) => {
+      if (selectedCellRef.current && selectedCellRef.current !== cellEl) {
+        delete selectedCellRef.current.dataset.selected;
+      }
+      if (selectedCellRef.current === cellEl) {
+        delete cellEl.dataset.selected;
+        selectedCellRef.current = null;
+        setSelectedIdx(null);
+      } else {
+        cellEl.dataset.selected = 'true';
+        selectedCellRef.current = cellEl;
+        setSelectedIdx(idx);
+      }
+    },
+    []
+  );
 
   const profileHref = safeHref(activity?.profileUrl) ?? fallbackProfileHref;
   const profileHandle = activity?.username ? `github.com/${activity.username}` : 'GitHub';
+  const activeDayIdx = hoveredIdx ?? selectedIdx;
+  const activeDayReadout =
+    calendar && activeDayIdx !== null ? calendar.flatDays[activeDayIdx]?.readout : undefined;
 
   return (
     <div
@@ -250,97 +420,20 @@ export const GitHubContributions = memo(function GitHubContributions({
               <span>Loading contribution history...</span>
             </div>
           </div>
-        ) : (
+        ) : calendar && activity ? (
           <div>
-            <div
-              ref={scrollRef}
-              onMouseLeave={() => setHoveredDay(null)}
-              tabIndex={0}
-              role="region"
-              aria-label={`${activity.totalContributions.toLocaleString()} GitHub contributions in the last year across ${activity.activeDays} active days`}
-              className="no-scrollbar overflow-x-auto overscroll-x-contain pb-1 [--gh-cell:13px] [mask-image:linear-gradient(to_right,transparent_0%,black_20px,black_100%)] sm:[--gh-cell:11px] sm:[mask-image:none]"
-            >
-              <div className="inline-flex flex-col gap-1.5">
-                <div className="relative h-4 sm:pl-8">
-                  <div
-                    className="relative grid gap-[3px]"
-                    style={{
-                      gridTemplateColumns: `repeat(${activity.weeks.length}, var(--gh-cell))`,
-                    }}
-                  >
-                    {monthMarkers.map((marker) => (
-                      <span
-                        key={`${marker.label}-${marker.colIndex}`}
-                        style={{ gridColumnStart: marker.colIndex + 1 }}
-                        className="font-mono text-[10px] leading-none text-zinc-500 dark:text-zinc-400"
-                      >
-                        {marker.label}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="flex items-start gap-2">
-                  <div
-                    aria-hidden="true"
-                    className="hidden w-6 shrink-0 grid-rows-7 gap-[3px] font-mono text-[10px] leading-[11px] text-zinc-500 dark:text-zinc-400 sm:grid"
-                  >
-                    <span />
-                    <span>Mon</span>
-                    <span />
-                    <span>Wed</span>
-                    <span />
-                    <span>Fri</span>
-                    <span />
-                  </div>
-
-                  <div className="inline-flex gap-[3px]">
-                    {activity.weeks.map((week, weekIdx) => {
-                      const firstWeekday = week[0]
-                        ? new Date(`${week[0].date}T00:00:00Z`).getUTCDay()
-                        : 0;
-                      return (
-                        <div key={weekIdx} className="grid grid-rows-7 gap-[3px]">
-                          {Array.from({ length: firstWeekday }).map((_, padIdx) => (
-                            <span
-                              key={`pad-${padIdx}`}
-                              className="h-[var(--gh-cell)] w-[var(--gh-cell)]"
-                              aria-hidden="true"
-                            />
-                          ))}
-                          {week.map((day) => {
-                            const isSelected = hoveredDay?.date === day.date;
-                            return (
-                              <span
-                                key={day.date}
-                                onMouseEnter={() => setHoveredDay(day)}
-                                onClick={() =>
-                                  setHoveredDay((prev) =>
-                                    prev?.date === day.date ? null : day
-                                  )
-                                }
-                                title={formatDayReadout(day)}
-                                className={`block h-[var(--gh-cell)] w-[var(--gh-cell)] cursor-pointer rounded-[2px] transition-opacity duration-100 hover:ring-1 hover:ring-zinc-950/60 dark:hover:ring-white/60 ${
-                                  isSelected
-                                    ? 'ring-1 ring-zinc-950/70 dark:ring-white/75'
-                                    : ''
-                                } ${LEVEL_CLASSES[day.level]}`}
-                              />
-                            );
-                          })}
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              </div>
-            </div>
+            <ContributionGrid
+              weeks={calendar.weeks}
+              monthMarkers={calendar.monthMarkers}
+              totalLabel={calendar.totalLabel}
+              onHoverIdx={handleHoverIdx}
+              onToggleIdx={handleToggleIdx}
+            />
 
             <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-zinc-950/[0.06] pt-3 font-mono text-[11px] tabular-nums text-zinc-500 dark:border-white/[0.08] dark:text-zinc-400">
               <span>
-                {hoveredDay
-                  ? formatDayReadout(hoveredDay)
-                  : `${activity.activeDays} active days · ${activity.currentStreak}d current streak · ${activity.longestStreak}d best`}
+                {activeDayReadout ??
+                  `${activity.activeDays} active days · ${activity.currentStreak}d current streak · ${activity.longestStreak}d best`}
               </span>
 
               <div className="flex items-center gap-2">
@@ -360,7 +453,7 @@ export const GitHubContributions = memo(function GitHubContributions({
               </div>
             </div>
           </div>
-        )}
+        ) : null}
       </div>
     </div>
   );

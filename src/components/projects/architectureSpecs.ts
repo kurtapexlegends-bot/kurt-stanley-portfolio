@@ -179,7 +179,7 @@ const BASE_ARCH_SPECS: Record<string, ArchSpec> = {
     ],
   },
   'pastil-ni-liling': {
-    caption: 'Next.js 15 Portals -> Laravel Sanctum API -> hub_id Tenant Store',
+    caption: 'Next.js 16 Portals -> Laravel Sanctum API -> hub_id Tenant Store',
     traceLabel: 'Branch POS & Hub Sync',
     nodes: [
       {
@@ -191,8 +191,8 @@ const BASE_ARCH_SPECS: Record<string, ArchSpec> = {
         title: 'Cashier POS UI',
         sub: '44px Touch Ergonomics',
         tier: 'client',
-        protocol: 'Next.js 15 · React 19',
-        detail: 'Multi-channel cashier terminal covering walk-in, Grab, Foodpanda, Shopee, and TikTok orders.',
+        protocol: 'Next.js 16 · React 19',
+        detail: 'Dual Retail & Wholesale B2B branch POS terminal with live stock counts and offline order sync.',
         metric: '44px Touch Targets',
       },
       {
@@ -218,7 +218,7 @@ const BASE_ARCH_SPECS: Record<string, ArchSpec> = {
         sub: 'Payroll & Margins',
         tier: 'client',
         protocol: 'Executive UI',
-        detail: 'Computes hourly shift payroll plus 5% POS sales commissions against recipe COGS and waste.',
+        detail: 'Computes NCR statutory baseline payroll plus 5% POS commissions against consumed COGS and waste.',
         metric: '5% Commission Math',
       },
       {

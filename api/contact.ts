@@ -2,7 +2,7 @@ const MAX_BODY_BYTES = 16 * 1024;
 const RATE_LIMIT_WINDOW_MS = 10 * 60 * 1000;
 const RATE_LIMIT_MAX_REQUESTS = 5;
 const MAX_RATE_LIMIT_KEYS = 500;
-const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const EMAIL_REGEX = /^[^\s@<>,;"']+@[^\s@<>,;"']+\.[^\s@<>,;"']{2,}$/;
 const CONTROL_CHARS_INLINE_REGEX = /[\u0000-\u001f\u007f]/g;
 const CONTROL_CHARS_MULTILINE_REGEX = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g;
 const RATE_LIMIT_BUCKETS = new Map<string, number[]>();
@@ -77,7 +77,7 @@ async function sendInquiryNotification(
         text,
         html,
       }),
-      signal: AbortSignal.timeout(6_000),
+      signal: AbortSignal.timeout(3_000),
     });
 
     if (!res.ok) {
@@ -186,10 +186,16 @@ function isSameOriginRequest(request: Request): boolean {
 
   try {
     const originUrl = new URL(origin);
-    return (
-      (originUrl.protocol === 'https:' || originUrl.protocol === 'http:') &&
-      originUrl.host.toLowerCase() === requestHost
-    );
+    if (originUrl.protocol !== 'https:' && originUrl.protocol !== 'http:') {
+      return false;
+    }
+    if (/[\s/@\\?#]/.test(requestHost)) {
+      return false;
+    }
+    const normalizedRequestHost = new URL(
+      `${originUrl.protocol}//${requestHost}`
+    ).host.toLowerCase();
+    return originUrl.host.toLowerCase() === normalizedRequestHost;
   } catch {
     return false;
   }
@@ -249,16 +255,20 @@ async function readRequestBodyWithLimit(request: Request): Promise<
   const chunks: Uint8Array[] = [];
   let totalBytes = 0;
 
-  while (true) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    if (!value) continue;
-    totalBytes += value.byteLength;
-    if (totalBytes > MAX_BODY_BYTES) {
-      await reader.cancel();
-      return { ok: false, status: 413, error: 'Request payload too large.' };
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (!value) continue;
+      totalBytes += value.byteLength;
+      if (totalBytes > MAX_BODY_BYTES) {
+        await reader.cancel().catch(() => {});
+        return { ok: false, status: 413, error: 'Request payload too large.' };
+      }
+      chunks.push(value);
     }
-    chunks.push(value);
+  } catch {
+    return { ok: false, status: 400, error: 'Failed to read request body.' };
   }
 
   const merged = new Uint8Array(totalBytes);
@@ -354,7 +364,7 @@ async function handlePost(request: Request): Promise<Response> {
         ...validation.data,
         source_origin: sourceOrigin,
       }),
-      signal: AbortSignal.timeout(8_000),
+      signal: AbortSignal.timeout(5_500),
     });
 
     if (!upstream.ok) {

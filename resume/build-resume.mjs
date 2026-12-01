@@ -13,6 +13,9 @@ const PRIVATE_DIR = path.join(__dirname, 'private');
 const PRIVATE_CONTACT_PATH = path.join(PRIVATE_DIR, 'contact.json');
 const PRIVATE_HTML_PATH = path.join(PRIVATE_DIR, 'resume-private.html');
 const PRIVATE_PDF_PATH = path.join(PRIVATE_DIR, 'Kurt-Stanley-Talastas-Resume.pdf');
+const PRIVATE_PHOTO_FILE = path.join(PRIVATE_DIR, 'kurt-2x2.jpg');
+const PRIVATE_PHOTO_HTML_PATH = path.join(PRIVATE_DIR, 'resume-private-photo.html');
+const PRIVATE_PHOTO_PDF_PATH = path.join(PRIVATE_DIR, 'Kurt-Stanley-Talastas-Resume-Photo.pdf');
 
 function escapeHtml(value) {
   return String(value)
@@ -74,12 +77,36 @@ function printHtmlToPdf(browserPath, htmlPath, pdfPath) {
   return pages;
 }
 
-export function renderResumeHtml({ includePhone, phone }) {
+export function renderResumeHtml({ includePhone, phone, includePhoto = false }) {
   const contactParts = ['Dasmariñas, Cavite, Philippines'];
   if (includePhone && phone) {
     contactParts.push(phone.trim());
   }
   contactParts.push('<a href="mailto:kurtstanleytalastas@gmail.com">kurtstanleytalastas@gmail.com</a>');
+
+  const photoUrl = pathToFileURL(PRIVATE_PHOTO_FILE).href;
+  const headerMarkup = includePhoto
+    ? `<header class="header-with-photo">
+        <div class="header-text">
+          <h1>KURT STANLEY R. TALASTAS</h1>
+          <p class="contact-line">${contactParts.join(' | ')}</p>
+          <p class="contact-line">
+            <a href="https://kurt-stanley-portfolio.vercel.app/">kurt-stanley-portfolio.vercel.app</a> |
+            <a href="https://www.linkedin.com/in/kurt-stanley-talastas-9239623b0">linkedin.com/in/kurt-stanley-talastas-9239623b0</a><br />
+            <a href="https://github.com/kurtapexlegends-bot">github.com/kurtapexlegends-bot</a>
+          </p>
+        </div>
+        <img class="photo-2x2" src="${photoUrl}" alt="Kurt Stanley R. Talastas 2x2 ID Photo" />
+      </header>`
+    : `<header class="header-centered">
+        <h1>KURT STANLEY R. TALASTAS</h1>
+        <p class="contact-line">${contactParts.join(' | ')}</p>
+        <p class="contact-line">
+          <a href="https://kurt-stanley-portfolio.vercel.app/">kurt-stanley-portfolio.vercel.app</a> |
+          <a href="https://www.linkedin.com/in/kurt-stanley-talastas-9239623b0">linkedin.com/in/kurt-stanley-talastas-9239623b0</a> |
+          <a href="https://github.com/kurtapexlegends-bot">github.com/kurtapexlegends-bot</a>
+        </p>
+      </header>`;
 
   return `<!doctype html>
 <html lang="en">
@@ -115,9 +142,30 @@ export function renderResumeHtml({ includePhone, phone }) {
         text-decoration: none;
       }
 
-      header {
+      .header-centered {
         text-align: center;
         margin-bottom: 5pt;
+      }
+
+      .header-with-photo {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12pt;
+        margin-bottom: 4pt;
+      }
+
+      .header-text {
+        flex: 1;
+      }
+
+      .photo-2x2 {
+        width: 1.08in;
+        height: 1.08in;
+        object-fit: cover;
+        object-position: center top;
+        border: 1px solid #000000;
+        flex-shrink: 0;
       }
 
       h1 {
@@ -216,15 +264,7 @@ export function renderResumeHtml({ includePhone, phone }) {
     </style>
   </head>
   <body>
-    <header>
-      <h1>KURT STANLEY R. TALASTAS</h1>
-      <p class="contact-line">${contactParts.join(' | ')}</p>
-      <p class="contact-line">
-        <a href="https://kurt-stanley-portfolio.vercel.app/">kurt-stanley-portfolio.vercel.app</a> |
-        <a href="https://www.linkedin.com/in/kurt-stanley-talastas-9239623b0">linkedin.com/in/kurt-stanley-talastas-9239623b0</a> |
-        <a href="https://github.com/kurtapexlegends-bot">github.com/kurtapexlegends-bot</a>
-      </p>
-    </header>
+    ${headerMarkup}
 
     <main>
       <section aria-labelledby="sec-objective">
@@ -325,6 +365,10 @@ export function renderResumeHtml({ includePhone, phone }) {
           <span><strong>Cloud Security &amp; Data Protection: Safeguarding Your Digital Future</strong> — <em>Webinar Participant</em></span>
           <span class="row-right">September 19, 2026</span>
         </div>
+        <div class="row-header" style="margin-top: 1.5pt;">
+          <span><strong>DevOps Revolution: Transforming the Way Software is Built</strong> — <em>Webinar Participant</em></span>
+          <span class="row-right">March 14, 2026</span>
+        </div>
       </section>
     </main>
   </body>
@@ -346,10 +390,17 @@ function main() {
     if (!phone) {
       throw new Error(`Missing "phone" string in ${PRIVATE_CONTACT_PATH}`);
     }
-    const privateHtml = renderResumeHtml({ includePhone: true, phone });
+    const privateHtml = renderResumeHtml({ includePhone: true, phone, includePhoto: false });
     fs.writeFileSync(PRIVATE_HTML_PATH, privateHtml, 'utf8');
     const privatePages = printHtmlToPdf(browserPath, PRIVATE_HTML_PATH, PRIVATE_PDF_PATH);
     console.log(`Generated private resume (${privatePages} page): ${PRIVATE_PDF_PATH}`);
+
+    if (fs.existsSync(PRIVATE_PHOTO_FILE)) {
+      const photoHtml = renderResumeHtml({ includePhone: true, phone, includePhoto: true });
+      fs.writeFileSync(PRIVATE_PHOTO_HTML_PATH, photoHtml, 'utf8');
+      const photoPages = printHtmlToPdf(browserPath, PRIVATE_PHOTO_HTML_PATH, PRIVATE_PHOTO_PDF_PATH);
+      console.log(`Generated 2x2 photo resume (${photoPages} page): ${PRIVATE_PHOTO_PDF_PATH}`);
+    }
   } else {
     console.log(`Skipped private resume (${PRIVATE_CONTACT_PATH} not found).`);
   }

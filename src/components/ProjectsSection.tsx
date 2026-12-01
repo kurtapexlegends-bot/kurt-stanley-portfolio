@@ -28,35 +28,44 @@ const CATEGORIES: Array<'All' | ProjectCategory> = [
   'Developer Tools',
 ];
 
+interface ClipInset {
+  top: number;
+  right: number;
+  bottom: number;
+  left: number;
+}
+
+const ROW_MOVE_CLASSES = [
+  'transition-[clip-path,opacity]',
+  'duration-[220ms]',
+  'ease-[cubic-bezier(0.22,1,0.36,1)]',
+] as const;
+const ROW_FADE_CLASSES = [
+  'transition-opacity',
+  'duration-150',
+  'ease-out',
+] as const;
+
 export function ProjectsSection({ onSelectProject }: ProjectsSectionProps) {
   const { data: portfolio } = usePortfolio();
   const { ref: revealRef, isVisible } = useReveal<HTMLDivElement>();
   const [activeCategory, setActiveCategory] = useState<'All' | ProjectCategory>(
     'All'
   );
-  const [pill, setPill] = useState<{
-    top: number;
-    right: number;
-    bottom: number;
-    left: number;
-    ready: boolean;
-  }>({ top: 0, right: 0, bottom: 0, left: 0, ready: false });
-
-  const [focusedRowId, setFocusedRowId] = useState<string | null>(null);
-  const [rowHighlight, setRowHighlight] = useState<{
-    top: number;
-    bottom: number;
-    visible: boolean;
-    animateMove: boolean;
-  }>({ top: 0, bottom: 0, visible: false, animateMove: false });
 
   const filterBarRef = useRef<HTMLDivElement>(null);
+  const filterPillRef = useRef<HTMLSpanElement>(null);
   const filterRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const filterMetricsRef = useRef<Record<string, ClipInset>>({});
+  const activeCategoryRef = useRef(activeCategory);
+
   const listRef = useRef<HTMLDivElement>(null);
+  const rowHighlightRef = useRef<HTMLDivElement>(null);
   const rowRefs = useRef<Record<string, HTMLElement | null>>({});
+  const rowMetricsRef = useRef<Record<string, { top: number; bottom: number }>>({});
+  const focusedRowIdRef = useRef<string | null>(null);
+  const activeHighlightIdRef = useRef<string | null>(null);
   const wasHighlightVisibleRef = useRef(false);
-  const updateFilterPillRef = useRef<() => void>(() => {});
-  const updateRowHighlightRef = useRef<() => void>(() => {});
 
   const visibleProjects = useMemo(
     () =>
@@ -65,6 +74,7 @@ export function ProjectsSection({ onSelectProject }: ProjectsSectionProps) {
         : portfolio.projects.filter((p) => p.category === activeCategory),
     [activeCategory, portfolio.projects]
   );
+  const hasVisibleProjects = visibleProjects.length > 0;
 
   const {
     hoveredRowId,
@@ -78,39 +88,61 @@ export function ProjectsSection({ onSelectProject }: ProjectsSectionProps) {
     handlePreviewImageError,
   } = useFloatingPreview(visibleProjects);
 
-  const activeHighlightId = hoveredRowId ?? focusedRowId;
+  const hoveredRowIdRef = useRef<string | null>(hoveredRowId);
 
-  const updateFilterPill = useCallback(() => {
+  const syncFilterPillFromCache = useCallback((category: 'All' | ProjectCategory) => {
+    const pillEl = filterPillRef.current;
+    const inset = filterMetricsRef.current[category];
+    if (!pillEl) return;
+    if (!inset) {
+      pillEl.style.opacity = '0';
+      return;
+    }
+    pillEl.style.clipPath = `inset(${inset.top}px ${inset.right}px ${inset.bottom}px ${inset.left}px round 6px)`;
+    pillEl.style.opacity = '1';
+  }, []);
+
+  const measureAndSyncFilterPill = useCallback(() => {
     const barEl = filterBarRef.current;
-    const activeEl = filterRefs.current[activeCategory];
-    if (!barEl || !activeEl || activeEl.offsetWidth === 0) return;
+    if (!barEl) return;
+    const barWidth = barEl.clientWidth;
+    const barHeight = barEl.clientHeight;
+    const nextMetrics: Record<string, ClipInset> = {};
 
-    const top = activeEl.offsetTop;
-    const left = activeEl.offsetLeft;
-    const right = Math.max(
-      0,
-      barEl.clientWidth - activeEl.offsetLeft - activeEl.offsetWidth
-    );
-    const bottom = Math.max(
-      0,
-      barEl.clientHeight - activeEl.offsetTop - activeEl.offsetHeight
-    );
+    for (const category of CATEGORIES) {
+      const btn = filterRefs.current[category];
+      if (!btn || btn.offsetWidth === 0) continue;
+      nextMetrics[category] = {
+        top: btn.offsetTop,
+        left: btn.offsetLeft,
+        right: Math.max(0, barWidth - btn.offsetLeft - btn.offsetWidth),
+        bottom: Math.max(0, barHeight - btn.offsetTop - btn.offsetHeight),
+      };
+    }
 
-    setPill({ top, right, bottom, left, ready: true });
-  }, [activeCategory]);
+    filterMetricsRef.current = nextMetrics;
+    syncFilterPillFromCache(activeCategoryRef.current);
+  }, [syncFilterPillFromCache]);
+
+  const measureFilterRef = useRef(measureAndSyncFilterPill);
+  useLayoutEffect(() => {
+    measureFilterRef.current = measureAndSyncFilterPill;
+  }, [measureAndSyncFilterPill]);
 
   useLayoutEffect(() => {
-    updateFilterPillRef.current = updateFilterPill;
-    updateFilterPill();
-  }, [updateFilterPill]);
+    activeCategoryRef.current = activeCategory;
+    syncFilterPillFromCache(activeCategory);
+  }, [activeCategory, syncFilterPillFromCache]);
 
   useEffect(() => {
+    measureFilterRef.current();
+
     let pillRafId = 0;
     const schedulePillUpdate = () => {
       if (pillRafId !== 0) return;
       pillRafId = window.requestAnimationFrame(() => {
         pillRafId = 0;
-        updateFilterPillRef.current();
+        measureFilterRef.current();
       });
     };
 
@@ -125,75 +157,113 @@ export function ProjectsSection({ onSelectProject }: ProjectsSectionProps) {
     let cancelled = false;
     if (document.fonts?.ready) {
       document.fonts.ready.then(() => {
-        if (!cancelled) updateFilterPillRef.current();
+        if (!cancelled) schedulePillUpdate();
       });
     }
+    document.fonts?.addEventListener?.('loadingdone', schedulePillUpdate);
 
     return () => {
       cancelled = true;
       window.removeEventListener('resize', schedulePillUpdate);
+      document.fonts?.removeEventListener?.('loadingdone', schedulePillUpdate);
       observer?.disconnect();
       if (pillRafId !== 0) window.cancelAnimationFrame(pillRafId);
     };
   }, []);
 
-  const updateRowHighlight = useCallback(() => {
-    const listEl = listRef.current;
-    if (!activeHighlightId || !listEl) {
+  const syncRowHighlightFromCache = useCallback(() => {
+    const highlightEl = rowHighlightRef.current;
+    const targetId = activeHighlightIdRef.current;
+    if (!highlightEl) return;
+
+    const bounds = targetId ? rowMetricsRef.current[targetId] : undefined;
+    if (!bounds) {
       wasHighlightVisibleRef.current = false;
-      setRowHighlight((prev) =>
-        prev.visible ? { ...prev, visible: false, animateMove: false } : prev
-      );
+      highlightEl.style.opacity = '0';
       return;
     }
-    const rowEl = rowRefs.current[activeHighlightId];
-    if (!rowEl || rowEl.offsetHeight === 0) {
-      wasHighlightVisibleRef.current = false;
-      setRowHighlight((prev) =>
-        prev.visible ? { ...prev, visible: false, animateMove: false } : prev
-      );
-      return;
-    }
-    const top = rowEl.offsetTop;
-    const bottom = Math.max(
-      0,
-      listEl.clientHeight - rowEl.offsetTop - rowEl.offsetHeight
-    );
+
     const animateMove = wasHighlightVisibleRef.current;
     wasHighlightVisibleRef.current = true;
-    setRowHighlight({
-      top,
-      bottom,
-      visible: true,
-      animateMove,
-    });
-  }, [activeHighlightId]);
+    highlightEl.classList.remove(...ROW_MOVE_CLASSES, ...ROW_FADE_CLASSES);
+    highlightEl.classList.add(...(animateMove ? ROW_MOVE_CLASSES : ROW_FADE_CLASSES));
+    highlightEl.style.clipPath = `inset(${bounds.top}px 0px ${bounds.bottom}px 0px)`;
+    highlightEl.style.opacity = '1';
+  }, []);
+
+  const measureAndSyncRowHighlight = useCallback(() => {
+    const listEl = listRef.current;
+    if (!listEl) {
+      rowMetricsRef.current = {};
+      syncRowHighlightFromCache();
+      return;
+    }
+
+    const listHeight = listEl.clientHeight;
+    const nextMetrics: Record<string, { top: number; bottom: number }> = {};
+
+    for (const project of visibleProjects) {
+      const rowEl = rowRefs.current[project.id];
+      if (!rowEl || rowEl.offsetHeight === 0) continue;
+      nextMetrics[project.id] = {
+        top: rowEl.offsetTop,
+        bottom: Math.max(0, listHeight - rowEl.offsetTop - rowEl.offsetHeight),
+      };
+    }
+
+    rowMetricsRef.current = nextMetrics;
+    syncRowHighlightFromCache();
+  }, [visibleProjects, syncRowHighlightFromCache]);
+
+  const measureRowRef = useRef(measureAndSyncRowHighlight);
+  useLayoutEffect(() => {
+    measureRowRef.current = measureAndSyncRowHighlight;
+    measureAndSyncRowHighlight();
+  }, [measureAndSyncRowHighlight]);
 
   useLayoutEffect(() => {
-    updateRowHighlightRef.current = updateRowHighlight;
-    updateRowHighlight();
-  }, [updateRowHighlight, visibleProjects.length]);
+    hoveredRowIdRef.current = hoveredRowId;
+    activeHighlightIdRef.current = hoveredRowId ?? focusedRowIdRef.current;
+    syncRowHighlightFromCache();
+  }, [hoveredRowId, syncRowHighlightFromCache]);
 
   useEffect(() => {
-    if (!listRef.current || typeof ResizeObserver === 'undefined') return;
+    if (!hasVisibleProjects || !listRef.current) return;
     let highlightRafId = 0;
-    const observer = new ResizeObserver(() => {
+    const scheduleHighlightUpdate = () => {
       if (highlightRafId !== 0) return;
       highlightRafId = window.requestAnimationFrame(() => {
         highlightRafId = 0;
-        updateRowHighlightRef.current();
+        measureRowRef.current();
       });
-    });
-    observer.observe(listRef.current);
+    };
+
+    let observer: ResizeObserver | undefined;
+    if (typeof ResizeObserver !== 'undefined') {
+      observer = new ResizeObserver(scheduleHighlightUpdate);
+      observer.observe(listRef.current);
+    }
+
+    let cancelled = false;
+    if (document.fonts?.ready) {
+      document.fonts.ready.then(() => {
+        if (!cancelled) scheduleHighlightUpdate();
+      });
+    }
+    document.fonts?.addEventListener?.('loadingdone', scheduleHighlightUpdate);
+
     return () => {
-      observer.disconnect();
+      cancelled = true;
+      observer?.disconnect();
+      document.fonts?.removeEventListener?.('loadingdone', scheduleHighlightUpdate);
       if (highlightRafId !== 0) window.cancelAnimationFrame(highlightRafId);
     };
-  }, []);
+  }, [hasVisibleProjects]);
 
   const handleCategorySelect = (category: 'All' | ProjectCategory) => {
     handleRowHoverClear();
-    setFocusedRowId(null);
+    focusedRowIdRef.current = null;
+    activeHighlightIdRef.current = null;
     setActiveCategory(category);
   };
 
@@ -201,13 +271,25 @@ export function ProjectsSection({ onSelectProject }: ProjectsSectionProps) {
     rowRefs.current[id] = el;
   }, []);
 
-  const handleRowFocus = useCallback((projectId: string) => {
-    setFocusedRowId(projectId);
-  }, []);
+  const handleRowFocus = useCallback(
+    (projectId: string) => {
+      focusedRowIdRef.current = projectId;
+      activeHighlightIdRef.current = hoveredRowIdRef.current ?? projectId;
+      syncRowHighlightFromCache();
+    },
+    [syncRowHighlightFromCache]
+  );
 
-  const handleRowBlur = useCallback((projectId: string) => {
-    setFocusedRowId((prev) => (prev === projectId ? null : prev));
-  }, []);
+  const handleRowBlur = useCallback(
+    (projectId: string) => {
+      if (focusedRowIdRef.current === projectId) {
+        focusedRowIdRef.current = null;
+        activeHighlightIdRef.current = hoveredRowIdRef.current;
+        syncRowHighlightFromCache();
+      }
+    },
+    [syncRowHighlightFromCache]
+  );
 
   const handleSelectProject = useCallback(
     (project: ProjectItem) => {
@@ -238,12 +320,9 @@ export function ProjectsSection({ onSelectProject }: ProjectsSectionProps) {
               className="relative inline-flex w-fit flex-nowrap gap-1 rounded-lg bg-white p-1 ring-1 ring-zinc-950/[0.08] dark:bg-[#111113] dark:ring-white/[0.1]"
             >
               <span
+                ref={filterPillRef}
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-0 bg-zinc-950 transition-[clip-path,opacity] duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none dark:bg-zinc-100"
-                style={{
-                  clipPath: `inset(${pill.top}px ${pill.right}px ${pill.bottom}px ${pill.left}px round 6px)`,
-                  opacity: pill.ready ? 1 : 0,
-                }}
+                className="pointer-events-none absolute inset-0 bg-zinc-950 opacity-0 transition-[clip-path,opacity] duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none dark:bg-zinc-100"
               />
               {CATEGORIES.map((category) => {
                 const isSelected = activeCategory === category;
@@ -305,16 +384,9 @@ export function ProjectsSection({ onSelectProject }: ProjectsSectionProps) {
               className="relative hidden border-y border-zinc-950/[0.08] dark:border-white/[0.09] lg:block"
             >
               <div
+                ref={rowHighlightRef}
                 aria-hidden="true"
-                className={`pointer-events-none absolute inset-0 bg-zinc-950/[0.035] motion-reduce:transition-none dark:bg-white/[0.045] ${
-                  rowHighlight.animateMove
-                    ? 'transition-[clip-path,opacity] duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)]'
-                    : 'transition-opacity duration-150 ease-out'
-                }`}
-                style={{
-                  clipPath: `inset(${rowHighlight.top}px 0px ${rowHighlight.bottom}px 0px)`,
-                  opacity: rowHighlight.visible ? 1 : 0,
-                }}
+                className="pointer-events-none absolute inset-0 bg-zinc-950/[0.035] opacity-0 transition-opacity duration-150 ease-out motion-reduce:transition-none dark:bg-white/[0.045]"
               />
               <div
                 className={`reveal-stagger relative divide-y divide-zinc-950/[0.08] dark:divide-white/[0.09] ${

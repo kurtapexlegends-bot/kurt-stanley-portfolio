@@ -59,6 +59,8 @@ export function HeroMobileFeaturedRow({
           <img
             src={imageSrc}
             alt=""
+            width={1280}
+            height={800}
             loading="eager"
             decoding="async"
             fetchPriority="high"

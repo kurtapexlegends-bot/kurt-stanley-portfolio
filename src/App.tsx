@@ -112,6 +112,7 @@ export default function App() {
       void loadProjectDrawer();
       void loadCommandPalette();
       void loadPortfolioChatbot();
+      void loadResumeModal();
     };
 
     let idleId: number | undefined;

@@ -55,6 +55,41 @@ export function useNavbarScrollSpy(sectionIds: readonly string[]) {
         .filter((item): item is { id: string; top: number } => item !== null);
     };
 
+    let lockCancelAttached = false;
+    let scheduleCompute: () => void = () => {};
+
+    const clearNavLock = () => {
+      if (navLockRef.current) {
+        navLockRef.current = null;
+        detachLockCancelListeners();
+        scheduleCompute();
+      }
+    };
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (SCROLL_CANCEL_KEYS.has(e.key)) {
+        clearNavLock();
+      }
+    };
+
+    const detachLockCancelListeners = () => {
+      if (!lockCancelAttached) return;
+      lockCancelAttached = false;
+      window.removeEventListener('wheel', clearNavLock);
+      window.removeEventListener('touchstart', clearNavLock);
+      window.removeEventListener('keydown', onKeyDown);
+    };
+
+    const attachLockCancelListeners = () => {
+      if (lockCancelAttached) return;
+      lockCancelAttached = true;
+      window.addEventListener('wheel', clearNavLock, { passive: true });
+      window.addEventListener('touchstart', clearNavLock, { passive: true });
+      window.addEventListener('keydown', onKeyDown);
+    };
+
+    const onLockActivated = () => attachLockCancelListeners();
+
     const computeScrollState = () => {
       scrollRafId = 0;
 
@@ -97,6 +132,7 @@ export function useNavbarScrollSpy(sectionIds: readonly string[]) {
       if (lock) {
         if (performance.now() >= lock.until || nextActive === lock.href) {
           navLockRef.current = null;
+          detachLockCancelListeners();
         } else {
           return;
         }
@@ -105,7 +141,7 @@ export function useNavbarScrollSpy(sectionIds: readonly string[]) {
       setActiveSection((prev) => (prev === nextActive ? prev : nextActive));
     };
 
-    const scheduleCompute = () => {
+    scheduleCompute = () => {
       if (scrollRafId !== 0) return;
       scrollRafId = window.requestAnimationFrame(computeScrollState);
     };
@@ -119,40 +155,6 @@ export function useNavbarScrollSpy(sectionIds: readonly string[]) {
       });
     };
 
-    let lockCancelAttached = false;
-
-    const detachLockCancelListeners = () => {
-      if (!lockCancelAttached) return;
-      lockCancelAttached = false;
-      window.removeEventListener('wheel', clearNavLock);
-      window.removeEventListener('touchstart', clearNavLock);
-      window.removeEventListener('keydown', onKeyDown);
-    };
-
-    const clearNavLock = () => {
-      if (navLockRef.current) {
-        navLockRef.current = null;
-        detachLockCancelListeners();
-        scheduleCompute();
-      }
-    };
-
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (SCROLL_CANCEL_KEYS.has(e.key)) {
-        clearNavLock();
-      }
-    };
-
-    const attachLockCancelListeners = () => {
-      if (lockCancelAttached) return;
-      lockCancelAttached = true;
-      window.addEventListener('wheel', clearNavLock, { passive: true });
-      window.addEventListener('touchstart', clearNavLock, { passive: true });
-      window.addEventListener('keydown', onKeyDown);
-    };
-
-    const onLockActivated = () => attachLockCancelListeners();
-
     let layoutObserver: ResizeObserver | undefined;
     if (typeof ResizeObserver !== 'undefined') {
       layoutObserver = new ResizeObserver(scheduleLayoutMeasure);
@@ -165,6 +167,7 @@ export function useNavbarScrollSpy(sectionIds: readonly string[]) {
         if (!cancelled) scheduleLayoutMeasure();
       });
     }
+    document.fonts?.addEventListener?.('loadingdone', scheduleLayoutMeasure);
 
     window.addEventListener('scroll', scheduleCompute, { passive: true });
     window.addEventListener('resize', scheduleLayoutMeasure, { passive: true });
@@ -177,6 +180,7 @@ export function useNavbarScrollSpy(sectionIds: readonly string[]) {
       if (scrollRafId !== 0) window.cancelAnimationFrame(scrollRafId);
       if (layoutRafId !== 0) window.cancelAnimationFrame(layoutRafId);
       layoutObserver?.disconnect();
+      document.fonts?.removeEventListener?.('loadingdone', scheduleLayoutMeasure);
       window.removeEventListener('scroll', scheduleCompute);
       window.removeEventListener('resize', scheduleLayoutMeasure);
       window.removeEventListener('navbar-lock-start', onLockActivated);

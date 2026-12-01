@@ -40,7 +40,7 @@ export function MobileNavMenu({
       <div
         aria-hidden="true"
         onClick={onClose}
-        className={`fixed inset-x-0 top-14 bottom-0 z-0 bg-zinc-950/25 backdrop-blur-[1px] transition-opacity duration-200 motion-reduce:transition-none dark:bg-black/45 sm:top-16 md:hidden ${
+        className={`fixed inset-x-0 top-14 bottom-0 z-0 bg-zinc-950/30 transition-opacity duration-200 motion-reduce:transition-none dark:bg-black/55 sm:top-16 md:hidden ${
           open ? 'opacity-100' : 'pointer-events-none opacity-0'
         }`}
       />

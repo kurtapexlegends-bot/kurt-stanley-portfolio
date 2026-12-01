@@ -32,9 +32,30 @@
         text-decoration: none;
       }
 
-      header {
+      .header-centered {
         text-align: center;
         margin-bottom: 5pt;
+      }
+
+      .header-with-photo {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12pt;
+        margin-bottom: 4pt;
+      }
+
+      .header-text {
+        flex: 1;
+      }
+
+      .photo-2x2 {
+        width: 1.08in;
+        height: 1.08in;
+        object-fit: cover;
+        object-position: center top;
+        border: 1px solid #000000;
+        flex-shrink: 0;
       }
 
       h1 {
@@ -133,15 +154,15 @@
     </style>
   </head>
   <body>
-    <header>
-      <h1>KURT STANLEY R. TALASTAS</h1>
-      <p class="contact-line">Dasmariñas, Cavite, Philippines | <a href="mailto:kurtstanleytalastas@gmail.com">kurtstanleytalastas@gmail.com</a></p>
-      <p class="contact-line">
-        <a href="https://kurt-stanley-portfolio.vercel.app/">kurt-stanley-portfolio.vercel.app</a> |
-        <a href="https://www.linkedin.com/in/kurt-stanley-talastas-9239623b0">linkedin.com/in/kurt-stanley-talastas-9239623b0</a> |
-        <a href="https://github.com/kurtapexlegends-bot">github.com/kurtapexlegends-bot</a>
-      </p>
-    </header>
+    <header class="header-centered">
+        <h1>KURT STANLEY R. TALASTAS</h1>
+        <p class="contact-line">Dasmariñas, Cavite, Philippines | <a href="mailto:kurtstanleytalastas@gmail.com">kurtstanleytalastas@gmail.com</a></p>
+        <p class="contact-line">
+          <a href="https://kurt-stanley-portfolio.vercel.app/">kurt-stanley-portfolio.vercel.app</a> |
+          <a href="https://www.linkedin.com/in/kurt-stanley-talastas-9239623b0">linkedin.com/in/kurt-stanley-talastas-9239623b0</a> |
+          <a href="https://github.com/kurtapexlegends-bot">github.com/kurtapexlegends-bot</a>
+        </p>
+      </header>
 
     <main>
       <section aria-labelledby="sec-objective">
@@ -241,6 +262,10 @@
         <div class="row-header">
           <span><strong>Cloud Security &amp; Data Protection: Safeguarding Your Digital Future</strong> — <em>Webinar Participant</em></span>
           <span class="row-right">September 19, 2026</span>
+        </div>
+        <div class="row-header" style="margin-top: 1.5pt;">
+          <span><strong>DevOps Revolution: Transforming the Way Software is Built</strong> — <em>Webinar Participant</em></span>
+          <span class="row-right">March 14, 2026</span>
         </div>
       </section>
     </main>
