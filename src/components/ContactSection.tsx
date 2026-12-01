@@ -8,6 +8,7 @@ import {
 import { usePortfolio } from '../context/PortfolioContext';
 import { useReveal } from '../hooks/useReveal';
 import { copyTextToClipboard } from '../utils/clipboard';
+import { toast } from '../utils/toast';
 import { getSafeFormEndpoint, safeHref, safeMailto } from '../utils/url';
 import { ContactDirectInfo, type CopyState } from './contact/ContactDirectInfo';
 import { ContactFaq } from './contact/ContactFaq';
@@ -166,6 +167,10 @@ export function ContactSection({ prefillInquiry }: ContactSectionProps) {
     if (ok) {
       setEmailCopyState('copied');
       setAnnouncement(`Copied ${contact.email} to clipboard.`);
+      toast.success('Email copied to clipboard', {
+        id: 'copy-email',
+        description: contact.email,
+      });
       copyEmailTimerRef.current = window.setTimeout(
         () => setEmailCopyState('idle'),
         2200
@@ -173,6 +178,10 @@ export function ContactSection({ prefillInquiry }: ContactSectionProps) {
     } else {
       setEmailCopyState('failed');
       setAnnouncement('Copy failed. Please select and copy the email manually.');
+      toast.error('Unable to copy email', {
+        id: 'copy-email',
+        description: 'Select and copy the address manually.',
+      });
       copyEmailTimerRef.current = window.setTimeout(
         () => setEmailCopyState('idle'),
         2600
@@ -187,6 +196,7 @@ export function ContactSection({ prefillInquiry }: ContactSectionProps) {
     if (ok) {
       setInquiryCopyState('copied');
       setAnnouncement('Formatted message copied to clipboard.');
+      toast.success('Formatted message copied', { id: 'copy-inquiry' });
       copyInquiryTimerRef.current = window.setTimeout(
         () => setInquiryCopyState('idle'),
         2200
@@ -196,6 +206,7 @@ export function ContactSection({ prefillInquiry }: ContactSectionProps) {
       setAnnouncement(
         'Copy failed. Please select and copy the formatted message manually.'
       );
+      toast.error('Unable to copy message', { id: 'copy-inquiry' });
       copyInquiryTimerRef.current = window.setTimeout(
         () => setInquiryCopyState('idle'),
         2600
@@ -293,12 +304,20 @@ export function ContactSection({ prefillInquiry }: ContactSectionProps) {
       setInquiryType(INQUIRY_OPTIONS[0]);
       setMessage('');
       setStatus('sent');
+      toast.success('Inquiry sent', {
+        id: 'contact-submit',
+        description: `${firstName} will reply shortly.`,
+      });
     } catch {
       if (abortControllerRef.current !== controller) return;
       setErrorMessage(
         'Direct delivery failed. You can still open your email app or copy the formatted message below.'
       );
       setStatus('error');
+      toast.error('Direct delivery failed', {
+        id: 'contact-submit',
+        description: 'Use the email fallback or copy option below.',
+      });
     } finally {
       if (abortControllerRef.current === controller) {
         abortControllerRef.current = null;

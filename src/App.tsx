@@ -12,14 +12,13 @@ import { ExperienceSection } from './components/ExperienceSection';
 import { ContactSection, type PrefillInquiry } from './components/ContactSection';
 import { Footer } from './components/Footer';
 import { ChatLauncherButton } from './components/chat/ChatLauncherButton';
+import { ToastViewport } from './components/ToastViewport';
 import {
-  clearProjectQueryParam,
-  getInitialProjectId,
-  isKurtAccessPath,
-  mapServiceToInquiryType,
+  clearProjectQueryParam, getInitialProjectId, isKurtAccessPath, mapServiceToInquiryType,
 } from './utils/appRouting';
 import { scrollToContactMessage } from './utils/scrollToSection';
 import { useColorScheme } from './utils/theme';
+import { toast } from './utils/toast';
 
 const loadProjectDrawer = () =>
   import('./components/ProjectDrawer').then((m) => ({ default: m.ProjectDrawer }));
@@ -331,6 +330,7 @@ export default function App() {
       serviceTitle: `Project or role similar to ${project.title}`,
       nonce: Date.now(),
     });
+    toast.info('Draft prefilled in Contact form', { id: 'inquiry-prefill' });
     if (pushedDrawerRef.current) {
       pushedDrawerRef.current = false;
       pendingContactScrollRef.current = true;
@@ -341,18 +341,16 @@ export default function App() {
     scrollToContactMessage();
   }, []);
 
-  const handleInquireService = useCallback(
-    (serviceTitle: string, customMessage?: string) => {
-      setPrefillInquiry({
-        type: mapServiceToInquiryType(serviceTitle),
-        serviceTitle,
-        customMessage,
-        nonce: Date.now(),
-      });
-      scrollToContactMessage();
-    },
-    []
-  );
+  const handleInquireService = useCallback((serviceTitle: string, customMessage?: string) => {
+    setPrefillInquiry({
+      type: mapServiceToInquiryType(serviceTitle),
+      serviceTitle,
+      customMessage,
+      nonce: Date.now(),
+    });
+    toast.info('Draft prefilled in Contact form', { id: 'inquiry-prefill' });
+    scrollToContactMessage();
+  }, []);
 
   const handleLock = useCallback(() => {
     if (!import.meta.env.DEV) return;
@@ -488,12 +486,10 @@ export default function App() {
 
       {import.meta.env.DEV && unlocked && DevUnlockBar && (
         <Suspense fallback={null}>
-          <DevUnlockBar
-            onEdit={() => navigate('/kurtaccess')}
-            onLock={handleLock}
-          />
+          <DevUnlockBar onEdit={() => navigate('/kurtaccess')} onLock={handleLock} />
         </Suspense>
       )}
+      <ToastViewport />
     </div>
   );
 }

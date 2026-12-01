@@ -7,13 +7,20 @@ import {
   type GalleryScreenItem,
 } from './ProjectGalleryStrip';
 import { ProjectSchematicPreview } from './ProjectSchematicPreview';
+import { hasProjectDemo } from './ProjectDemoFrame';
 
 const loadProjectArchitectureDiagram = () =>
   import('./ProjectArchitectureDiagram').then((m) => ({
     default: m.ProjectArchitectureDiagram,
   }));
 
+const loadProjectDemoFrame = () =>
+  import('./ProjectDemoFrame').then((m) => ({
+    default: m.ProjectDemoFrame,
+  }));
+
 const LazyProjectArchitectureDiagram = lazy(loadProjectArchitectureDiagram);
+const LazyProjectDemoFrame = lazy(loadProjectDemoFrame);
 
 export interface ProjectMediaStageProps {
   project: ProjectItem;
@@ -110,6 +117,7 @@ export function ProjectMediaStage({
     void loadProjectArchitectureDiagram();
   }, [project.id, isOpen, initialTab, initialTabNonce]);
 
+  const hasDemo = hasProjectDemo(project.id);
   const chrome = getChromeLabel(project);
   const walkthroughSrc = safeHref(project.walkthroughUrl, {
     httpsOrRootOnly: true,
@@ -247,7 +255,9 @@ export function ProjectMediaStage({
         className={`relative w-full overflow-hidden bg-zinc-50 dark:bg-zinc-900 ${
           effectiveViewMode === 'architecture'
             ? 'min-h-[300px]'
-            : 'aspect-[16/10]'
+            : effectiveViewMode === 'preview' && hasDemo
+              ? 'min-h-[400px]'
+              : 'aspect-[16/10]'
         }`}
       >
         {effectiveViewMode === 'architecture' ? (
@@ -259,6 +269,16 @@ export function ProjectMediaStage({
             }
           >
             <LazyProjectArchitectureDiagram projectId={project.id} />
+          </Suspense>
+        ) : effectiveViewMode === 'preview' && hasDemo ? (
+          <Suspense
+            fallback={
+              <div className="flex h-[400px] w-full items-center justify-center bg-[#FCFCFB] font-mono text-[11px] text-zinc-500 dark:bg-[#0D0D10] dark:text-zinc-400">
+                Loading interactive preview...
+              </div>
+            }
+          >
+            <LazyProjectDemoFrame projectId={project.id} />
           </Suspense>
         ) : effectiveViewMode === 'walkthrough' && walkthroughSrc ? (
           hasVideoError ? (
@@ -377,7 +397,7 @@ export function ProjectMediaStage({
         )}
       </div>
 
-      {effectiveViewMode === 'preview' && screens.length > 1 && (
+      {effectiveViewMode === 'preview' && !hasDemo && screens.length > 1 && (
         <ProjectGalleryStrip
           screens={screens}
           activeIndex={safeScreenIndex}
@@ -396,7 +416,7 @@ export function ProjectMediaStage({
         />
       )}
 
-      {effectiveViewMode === 'preview' && screens.length <= 1 && hasValidMobile && (
+      {effectiveViewMode === 'preview' && !hasDemo && screens.length <= 1 && hasValidMobile && (
         <div className="flex items-center justify-between border-t border-zinc-950/[0.08] bg-[#FCFCFB] px-3 py-1.5 dark:border-white/[0.09] dark:bg-[#0D0D10] sm:hidden">
           <span className="font-mono text-[11px] text-zinc-500 dark:text-zinc-400">
             {mobileFrameMode === 'desktop' ? 'Desktop preview' : 'Mobile preview'}

@@ -15,6 +15,7 @@ import {
   type ProjectDrawerTab,
 } from '../utils/chatEngine';
 import { copyTextToClipboard } from '../utils/clipboard';
+import { toast } from '../utils/toast';
 import { safeHref } from '../utils/url';
 import {
   clearTimer,
@@ -351,6 +352,8 @@ function PortfolioChatbotImpl({ open, onOpenChange, externalPrompt, onSelectProj
             clearTimer(copyTimerRef);
             setCopiedActionKey(ok ? actionKey : `${actionKey}:error`);
             announce(ok ? `Copied ${data.contact.email} to clipboard.` : 'Copy failed. Please copy the email address manually.');
+            if (ok) toast.success('Email copied to clipboard', { id: 'copy-email', description: data.contact.email });
+            else toast.error('Unable to copy email', { id: 'copy-email' });
             copyTimerRef.current = window.setTimeout(() => setCopiedActionKey(null), 2000);
           })();
           break;
