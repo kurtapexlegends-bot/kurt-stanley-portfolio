@@ -23,6 +23,7 @@ import {
 export interface PrefillInquiry {
   type: string;
   serviceTitle: string;
+  customMessage?: string;
   nonce: number;
 }
 
@@ -104,8 +105,12 @@ export function ContactSection({ prefillInquiry }: ContactSectionProps) {
       setInquiryType(prefillInquiry.type);
     }
     setMessage((prev) =>
-      wasSent || prev.trim() === '' || prev.startsWith('Interested in: ')
-        ? `Interested in: ${prefillInquiry.serviceTitle}\n\n`
+      wasSent ||
+      prev.trim() === '' ||
+      prev.startsWith('Interested in: ') ||
+      prev.startsWith('Hi Kurt,')
+        ? prefillInquiry.customMessage?.trim() ||
+          `Interested in: ${prefillInquiry.serviceTitle}\n\n`
         : prev
     );
     window.requestAnimationFrame(() => {
@@ -114,7 +119,8 @@ export function ContactSection({ prefillInquiry }: ContactSectionProps) {
       if (
         wasSent ||
         msgEl.value.trim() === '' ||
-        msgEl.value.startsWith('Interested in: ')
+        msgEl.value.startsWith('Interested in: ') ||
+        msgEl.value.startsWith('Hi Kurt,')
       ) {
         msgEl.setCustomValidity('');
         msgEl.classList.remove('user-invalid-fallback');

@@ -8,6 +8,7 @@
     "skipLibCheck": true,
     "moduleResolution": "bundler",
     "allowImportingTsExtensions": true,
+    "resolveJsonModule": true,
     "isolatedModules": true,
     "moduleDetection": "force",
     "declaration": true,
@@ -22,7 +23,11 @@
   "include": [
     "vite.config.ts",
     "api/**/*.ts",
+    "src/data/portfolio.json",
     "src/data/portfolioSchema.ts",
+    "src/components/projects/architectureSpecs.ts",
+    "src/components/projects/architectureSpecsExtended.ts",
+    "src/utils/chat/chatResumeFacts.ts",
     "src/utils/url.ts"
   ]
 }

@@ -20,6 +20,8 @@ import {
 export interface ProjectDrawerProps {
   project: ProjectItem | null;
   projects: ProjectItem[];
+  initialTab?: 'preview' | 'architecture' | 'walkthrough';
+  initialTabNonce?: number;
   onClose: () => void;
   onSelectProject: (project: ProjectItem) => void;
   onInquireProject: (project: ProjectItem) => void;
@@ -29,6 +31,8 @@ export interface ProjectDrawerProps {
 export function ProjectDrawer({
   project,
   projects,
+  initialTab,
+  initialTabNonce,
   onClose,
   onSelectProject,
   onInquireProject,
@@ -293,6 +297,8 @@ export function ProjectDrawer({
             <ProjectMediaStage
               project={renderedProject}
               isOpen={Boolean(project)}
+              initialTab={initialTab}
+              initialTabNonce={initialTabNonce}
               imageSrc={imageSrc}
               showImage={showImage}
               onImageError={markProjectImageFailed}

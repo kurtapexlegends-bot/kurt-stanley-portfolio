@@ -18,6 +18,8 @@ const LazyProjectArchitectureDiagram = lazy(loadProjectArchitectureDiagram);
 export interface ProjectMediaStageProps {
   project: ProjectItem;
   isOpen?: boolean;
+  initialTab?: 'preview' | 'architecture' | 'walkthrough';
+  initialTabNonce?: number;
   imageSrc: string;
   showImage: boolean;
   onImageError: (projectId: string) => void;
@@ -85,11 +87,15 @@ function normalizeGalleryScreens(
 export function ProjectMediaStage({
   project,
   isOpen = true,
+  initialTab,
+  initialTabNonce,
   imageSrc,
   showImage,
   onImageError,
 }: ProjectMediaStageProps) {
-  const [viewMode, setViewMode] = useState<'preview' | 'walkthrough' | 'architecture'>('preview');
+  const [viewMode, setViewMode] = useState<'preview' | 'walkthrough' | 'architecture'>(
+    initialTab ?? 'preview'
+  );
   const [activeScreenIndex, setActiveScreenIndex] = useState(0);
   const [mobileFrameMode, setMobileFrameMode] = useState<'desktop' | 'mobile'>('desktop');
   const [failedDesktopKeys, setFailedDesktopKeys] = useState<Record<string, boolean>>({});
@@ -98,11 +104,11 @@ export function ProjectMediaStage({
 
   useEffect(() => {
     if (!isOpen) return;
-    setViewMode('preview');
+    setViewMode(initialTab ?? 'preview');
     setActiveScreenIndex(0);
     setMobileFrameMode('desktop');
     void loadProjectArchitectureDiagram();
-  }, [project.id, isOpen]);
+  }, [project.id, isOpen, initialTab, initialTabNonce]);
 
   const chrome = getChromeLabel(project);
   const walkthroughSrc = safeHref(project.walkthroughUrl, {

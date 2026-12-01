@@ -1,9 +1,9 @@
 const STARTER_CHIPS = [
-  'Key projects',
+  'Featured builds',
+  'Why hire Kurt?',
   'Tech stack',
   'OJT & availability',
-  'Experience',
-  'Contact & links',
+  'Resume & contact',
 ] as const;
 
 export interface ChatStarterChipsProps {
