@@ -1,6 +1,7 @@
 import {
   Suspense, lazy, memo, useCallback, useEffect,
   useLayoutEffect, useMemo, useRef, useState,
+  type SyntheticEvent,
 } from 'react';
 import { usePortfolio } from './context/PortfolioContext';
 import type { ProjectItem } from './data/portfolio';
@@ -103,42 +104,34 @@ export default function App() {
     }
   }, [selectedProject]);
 
-  useEffect(() => {
-    if (import.meta.env.DEV && isKurtAccessPath(pathname)) return;
-    if (typeof window === 'undefined') return;
-    const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
-    if (connection?.saveData) return;
+  const prefetchedRef = useRef({ drawer: false, palette: false, resume: false });
 
-    const prefetchOverlays = () => {
-      void loadProjectDrawer();
+  const prefetchProjectDrawer = useCallback(() => {
+    if (prefetchedRef.current.drawer) return;
+    prefetchedRef.current.drawer = true;
+    void loadProjectDrawer();
+  }, []);
+
+  const handlePrefetchIntent = useCallback((e: SyntheticEvent<HTMLDivElement>) => {
+    const p = prefetchedRef.current;
+    if (p.drawer && p.palette && p.resume) return;
+    const target = e.target instanceof Element ? e.target : null;
+    if (!target) return;
+    if (!p.palette && target.closest('[aria-label="Open command menu"]')) {
+      p.palette = true;
       void loadCommandPalette();
-      void loadPortfolioChatbot();
-      void loadResumeModal();
-    };
-
-    let idleId: number | undefined;
-    let timer: ReturnType<typeof globalThis.setTimeout> | undefined;
-
-    const schedulePrefetch = () => {
-      if (typeof window.requestIdleCallback === 'function') {
-        idleId = window.requestIdleCallback(prefetchOverlays, { timeout: 2500 });
-        return;
-      }
-      timer = globalThis.setTimeout(prefetchOverlays, 1500);
-    };
-
-    if (document.readyState === 'complete') {
-      schedulePrefetch();
-    } else {
-      window.addEventListener('load', schedulePrefetch, { once: true });
+      return;
     }
-
-    return () => {
-      window.removeEventListener('load', schedulePrefetch);
-      if (idleId !== undefined) window.cancelIdleCallback(idleId);
-      if (timer !== undefined) globalThis.clearTimeout(timer);
-    };
-  }, [pathname]);
+    if (!p.resume && target.closest('[aria-label="Preview or download Resume PDF"]')) {
+      p.resume = true;
+      void loadResumeModal();
+      return;
+    }
+    if (!p.drawer && target.closest('[aria-label$="case study"]')) {
+      p.drawer = true;
+      void loadProjectDrawer();
+    }
+  }, []);
 
   const syncUnlockState = useCallback(() => {
     if (!import.meta.env.DEV) return;
@@ -385,7 +378,11 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen bg-[#FCFCFB] text-zinc-950 antialiased selection:bg-zinc-950 selection:text-white dark:bg-[#09090B] dark:text-zinc-50 dark:selection:bg-zinc-100 dark:selection:text-zinc-950">
+    <div
+      onPointerOverCapture={handlePrefetchIntent}
+      onFocusCapture={handlePrefetchIntent}
+      className="min-h-screen bg-[#FCFCFB] text-zinc-950 antialiased selection:bg-zinc-950 selection:text-white dark:bg-[#09090B] dark:text-zinc-50 dark:selection:bg-zinc-100 dark:selection:text-zinc-950"
+    >
       <a
         href="#main-content"
         tabIndex={mobileMenuOpen ? -1 : undefined}
@@ -404,7 +401,10 @@ export default function App() {
 
       <main id="main-content" inert={mobileMenuOpen}>
         <MemoHero onSelectProject={handleSelectProject} />
-        <MemoProjectsSection onSelectProject={handleSelectProject} />
+        <MemoProjectsSection
+          onSelectProject={handleSelectProject}
+          onPrefetchProjectDrawer={prefetchProjectDrawer}
+        />
         <MemoExperienceSection
           onAskSkill={handleAskSkill}
           onOpenResume={handleOpenResume}

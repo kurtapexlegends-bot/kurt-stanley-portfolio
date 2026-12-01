@@ -31,6 +31,9 @@ export function HeroShowcase({
 }: HeroShowcaseProps) {
   const [activeIndex, setActiveIndex] = useState(0);
   const [cycleNonce, setCycleNonce] = useState(0);
+  const [mountedSlideIds, setMountedSlideIds] = useState<Record<string, true>>(
+    () => (projects[0] ? { [projects[0].id]: true } : {})
+  );
   const [isPointerPaused, setIsPointerPaused] = useState(false);
   const [isFocusPaused, setIsFocusPaused] = useState(false);
   const [isInView, setIsInView] = useState(
@@ -101,8 +104,28 @@ export function HeroShowcase({
     prefersReducedMotion ||
     count <= 1;
 
+  const mountSlide = (targetIndex: number) => {
+    const targetProject = projects[((targetIndex % count) + count) % count];
+    if (!targetProject) return;
+    setMountedSlideIds((prev) =>
+      prev[targetProject.id] ? prev : { ...prev, [targetProject.id]: true }
+    );
+  };
+
   const goTo = (targetIndex: number) => {
     const wrapped = ((targetIndex % count) + count) % count;
+    const currentId = projects[safeIndex]?.id;
+    const targetId = projects[wrapped]?.id;
+    setMountedSlideIds((prev) => {
+      if ((!currentId || prev[currentId]) && (!targetId || prev[targetId])) {
+        return prev;
+      }
+      return {
+        ...prev,
+        ...(currentId ? { [currentId]: true as const } : {}),
+        ...(targetId ? { [targetId]: true as const } : {}),
+      };
+    });
     setActiveIndex(wrapped);
     setCycleNonce((n) => n + 1);
   };
@@ -159,6 +182,8 @@ export function HeroShowcase({
             <button
               type="button"
               onClick={() => goTo(safeIndex - 1)}
+              onPointerEnter={() => mountSlide(prevIndex)}
+              onFocus={() => mountSlide(prevIndex)}
               aria-label="Previous featured project"
               className="inline-flex h-11 w-11 items-center justify-center rounded-md bg-white text-zinc-600 ring-1 ring-zinc-950/[0.08] transition-[color,background-color,box-shadow] duration-150 hover:text-zinc-950 hover:ring-zinc-950/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-950 dark:bg-[#141417] dark:text-zinc-400 dark:ring-white/[0.12] dark:hover:bg-zinc-900 dark:hover:text-zinc-50 dark:hover:ring-white/25 dark:focus-visible:outline-zinc-100 sm:h-7 sm:w-7"
             >
@@ -167,6 +192,8 @@ export function HeroShowcase({
             <button
               type="button"
               onClick={() => goTo(safeIndex + 1)}
+              onPointerEnter={() => mountSlide(nextIndex)}
+              onFocus={() => mountSlide(nextIndex)}
               aria-label="Next featured project"
               className="inline-flex h-11 w-11 items-center justify-center rounded-md bg-white text-zinc-600 ring-1 ring-zinc-950/[0.08] transition-[color,background-color,box-shadow] duration-150 hover:text-zinc-950 hover:ring-zinc-950/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-950 dark:bg-[#141417] dark:text-zinc-400 dark:ring-white/[0.12] dark:hover:bg-zinc-900 dark:hover:text-zinc-50 dark:hover:ring-white/25 dark:focus-visible:outline-zinc-100 sm:h-7 sm:w-7"
             >
@@ -185,10 +212,9 @@ export function HeroShowcase({
         <div className="relative aspect-[16/10] w-full overflow-hidden border-b border-zinc-950/[0.08] bg-zinc-50 [contain:layout_style_paint] dark:border-white/[0.09] dark:bg-zinc-900">
           {projects.map((project, idx) => {
             const isActive = idx === safeIndex;
-            const shouldEagerLoad =
-              isActive ||
-              ((cycleNonce > 0 || safeIndex > 0) &&
-                (idx === nextIndex || idx === prevIndex));
+            const isMounted = isActive || Boolean(mountedSlideIds[project.id]);
+            if (!isMounted) return null;
+
             const imageSrc = safeHref(project.imageUrl, {
               httpsOrRootOnly: true,
             });
@@ -210,7 +236,7 @@ export function HeroShowcase({
                     alt=""
                     width={1280}
                     height={800}
-                    loading={shouldEagerLoad ? 'eager' : 'lazy'}
+                    loading="eager"
                     decoding="async"
                     fetchPriority={idx === 0 ? 'high' : 'low'}
                     onError={() => markProjectImageFailed(project.id)}
@@ -261,6 +287,8 @@ export function HeroShowcase({
                 key={project.id}
                 type="button"
                 onClick={() => goTo(idx)}
+                onPointerEnter={() => mountSlide(idx)}
+                onFocus={() => mountSlide(idx)}
                 aria-label={`Show ${itemTitle}`}
                 aria-pressed={isActive}
                 className="group/bar flex min-h-[44px] items-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-950 dark:focus-visible:outline-zinc-100 sm:h-5 sm:min-h-0"
