@@ -20,6 +20,7 @@ const CONTROL_CHARS_MULTILINE_REGEX =
 const RATE_LIMIT_BUCKETS = new Map<string, number[]>();
 
 const PORTFOLIO_DATA = portfolioJson as unknown as PortfolioData;
+const BASE_SYSTEM_PROMPT = buildPortfolioSystemPrompt(PORTFOLIO_DATA, null);
 
 interface ChatHistoryInput {
   role: 'user' | 'assistant';
@@ -207,12 +208,117 @@ function normalizeGitHubStats(raw: unknown): GitHubStatsSummary | null {
   };
 }
 
-function stripMarkdownNoise(text: string): string {
-  return text
-    .replace(/\*\*(.*?)\*\*/g, '$1')
-    .replace(/`([^`]+)`/g, '$1')
-    .replace(/^#{1,6}\s+/gm, '')
-    .trim();
+interface GeminiStreamChunk {
+  candidates?: Array<{
+    content?: { parts?: Array<{ text?: string; thought?: boolean }> };
+  }>;
+}
+
+const SSE_ENCODER = new TextEncoder();
+
+function encodeSseEvent(payload: unknown): Uint8Array {
+  return SSE_ENCODER.encode(`data: ${JSON.stringify(payload)}\n\n`);
+}
+
+function cleanStreamDelta(
+  text: string,
+  atLineStart: boolean
+): { cleaned: string; atLineStart: boolean } {
+  let cleaned = text
+    .replace(/\*\*/g, '')
+    .replace(/`/g, '')
+    .replace(/\n#{1,6}\s+/g, '\n');
+  if (atLineStart) {
+    cleaned = cleaned.replace(/^#{1,6}\s+/, '');
+  }
+  const nextAtLineStart =
+    cleaned.length > 0 ? cleaned.endsWith('\n') : atLineStart;
+  return { cleaned, atLineStart: nextAtLineStart };
+}
+
+function extractChunkText(dataStr: string): string {
+  if (!dataStr || dataStr === '[DONE]') return '';
+  try {
+    const chunk = JSON.parse(dataStr) as GeminiStreamChunk;
+    return (
+      chunk.candidates?.[0]?.content?.parts
+        ?.filter((p) => !p.thought)
+        .map((p) => p.text ?? '')
+        .join('') ?? ''
+    );
+  } catch {
+    return '';
+  }
+}
+
+function createGeminiSseStream(
+  upstreamBody: ReadableStream<Uint8Array>
+): ReadableStream<Uint8Array> {
+  const reader = upstreamBody.getReader();
+  const decoder = new TextDecoder();
+
+  return new ReadableStream<Uint8Array>({
+    async start(controller) {
+      let buffer = '';
+      let atLineStart = true;
+      let hasEmitted = false;
+
+      const processLine = (rawLine: string) => {
+        const line = rawLine.endsWith('\r') ? rawLine.slice(0, -1) : rawLine;
+        if (!line.startsWith('data:')) return;
+        const rawDelta = extractChunkText(line.slice(5).trim());
+        if (!rawDelta) return;
+
+        const result = cleanStreamDelta(rawDelta, atLineStart);
+        atLineStart = result.atLineStart;
+        const delta = hasEmitted ? result.cleaned : result.cleaned.trimStart();
+        if (!delta) return;
+
+        hasEmitted = true;
+        controller.enqueue(encodeSseEvent({ delta }));
+      };
+
+      try {
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+          const lines = buffer.split('\n');
+          buffer = lines.pop() ?? '';
+          for (const line of lines) {
+            processLine(line);
+          }
+        }
+
+        buffer += decoder.decode();
+        if (buffer) {
+          for (const line of buffer.split('\n')) {
+            processLine(line);
+          }
+        }
+
+        if (!hasEmitted) {
+          controller.enqueue(encodeSseEvent({ error: 'upstream_error' }));
+        } else {
+          controller.enqueue(encodeSseEvent({ done: true }));
+        }
+        controller.close();
+      } catch (err) {
+        console.error('Gemini SSE stream error:', err);
+        try {
+          controller.enqueue(encodeSseEvent({ error: 'upstream_error' }));
+          controller.close();
+        } catch {
+          // Stream already closed by consumer
+        }
+      } finally {
+        reader.releaseLock();
+      }
+    },
+    async cancel() {
+      await reader.cancel().catch(() => {});
+    },
+  });
 }
 
 export default {
@@ -274,13 +380,15 @@ export default {
 
     const history = normalizeHistory(body.history);
     const githubStats = normalizeGitHubStats(body.githubStats);
-    const systemPrompt = buildPortfolioSystemPrompt(PORTFOLIO_DATA, githubStats);
+    const systemPrompt = githubStats
+      ? `${BASE_SYSTEM_PROMPT}\nLive GitHub Activity: ${githubStats.totalContributions} contributions across ${githubStats.activeDays} active days in the past year (current streak: ${githubStats.currentStreak} days, longest streak: ${githubStats.longestStreak} days) at ${PORTFOLIO_DATA.contact.githubUrl}.`
+      : BASE_SYSTEM_PROMPT;
 
     const model = process.env.GEMINI_MODEL?.trim() || DEFAULT_GEMINI_MODEL;
     const baseUrl = (
       process.env.GEMINI_API_BASE_URL?.trim() || DEFAULT_GEMINI_BASE
     ).replace(/\/+$/, '');
-    const endpoint = `${baseUrl}/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+    const endpoint = `${baseUrl}/${encodeURIComponent(model)}:streamGenerateContent?alt=sse&key=${encodeURIComponent(apiKey)}`;
 
     const contents = [
       ...history.map((item) => ({
@@ -314,27 +422,22 @@ export default {
         );
       }
 
-      const payload = (await upstream.json()) as {
-        candidates?: Array<{
-          content?: { parts?: Array<{ text?: string; thought?: boolean }> };
-        }>;
-      };
-      const rawText =
-        payload.candidates?.[0]?.content?.parts
-          ?.filter((p) => !p.thought)
-          .map((p) => p.text ?? '')
-          .join('')
-          .trim() ?? '';
-
-      const text = stripMarkdownNoise(rawText);
-      if (!text) {
+      if (!upstream.body) {
         return jsonResponse(
-          { ok: false, code: 'empty_reply', error: 'Empty model reply.' },
+          { ok: false, code: 'upstream_error', error: 'AI service unavailable.' },
           502
         );
       }
 
-      return jsonResponse({ ok: true, text }, 200);
+      return new Response(createGeminiSseStream(upstream.body), {
+        status: 200,
+        headers: {
+          'Content-Type': 'text/event-stream; charset=utf-8',
+          'Cache-Control': 'no-store',
+          'X-Content-Type-Options': 'nosniff',
+          Vary: 'Sec-Fetch-Dest, Sec-Fetch-Mode, Sec-Fetch-Site',
+        },
+      });
     } catch (err) {
       console.error('Gemini API request failed:', err);
       return jsonResponse(

@@ -51,6 +51,10 @@ export function Hero({ onSelectProject }: HeroProps) {
   const [localTime, setLocalTime] = useState<string>(() =>
     formatTimeForTimezone(profile.timezone)
   );
+  const [isDesktopShowcase, setIsDesktopShowcase] = useState<boolean>(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return true;
+    return window.matchMedia('(min-width: 768px)').matches;
+  });
   const ctaRef = useRef<HTMLAnchorElement>(null);
   const ctaRectRef = useRef<{
     left: number;
@@ -257,6 +261,15 @@ export function Hero({ onSelectProject }: HeroProps) {
     setLocalTime(formatTimeForTimezone(profile.timezone));
   }, [profile.timezone]);
 
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return;
+    const mq = window.matchMedia('(min-width: 768px)');
+    const sync = () => setIsDesktopShowcase(mq.matches);
+    sync();
+    mq.addEventListener('change', sync);
+    return () => mq.removeEventListener('change', sync);
+  }, []);
+
   const githubHref = safeHref(contact.githubUrl);
   const linkedinHref = safeHref(contact.linkedinUrl);
   const hasProjects = projects.length > 0;
@@ -346,15 +359,16 @@ export function Hero({ onSelectProject }: HeroProps) {
 
           {hasProjects && (
             <div className="hero-stagger-4 min-w-0 lg:col-span-5">
-              <div className="md:hidden">
+              {isDesktopShowcase ? (
+                <div className="md:max-w-2xl lg:max-w-none">
+                  <HeroShowcase projects={projects} onSelectProject={onSelectProject} />
+                </div>
+              ) : (
                 <HeroMobileFeaturedRow
                   project={projects[0]}
                   onSelectProject={onSelectProject}
                 />
-              </div>
-              <div className="hidden md:block md:max-w-2xl lg:max-w-none">
-                <HeroShowcase projects={projects} onSelectProject={onSelectProject} />
-              </div>
+              )}
             </div>
           )}
         </div>

@@ -376,6 +376,19 @@ async function handlePost(request: Request): Promise<Response> {
       );
     }
 
+    const ctx = (
+      globalThis as unknown as Record<
+        symbol,
+        { get?: () => { waitUntil?: (p: Promise<unknown>) => void } }
+      >
+    )[Symbol.for('@vercel/request-context')]?.get?.();
+    if (ctx?.waitUntil) {
+      ctx.waitUntil(
+        sendInquiryNotification(validation.data, sourceOrigin).catch(() => false)
+      );
+      return jsonResponse({ ok: true, emailed: true }, 201);
+    }
+
     const emailed = await sendInquiryNotification(validation.data, sourceOrigin);
     return jsonResponse({ ok: true, emailed }, 201);
   } catch (err) {

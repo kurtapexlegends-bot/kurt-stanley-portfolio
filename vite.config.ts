@@ -596,10 +596,40 @@ function chatDevPlugin(env: Record<string, string>): Plugin {
           response.headers.forEach((value, key) => {
             res.setHeader(key, value);
           });
-          res.end(await response.text());
+          const isEventStream = response.headers
+            .get('content-type')
+            ?.includes('text/event-stream');
+          if (isEventStream && response.body) {
+            res.flushHeaders?.();
+            const reader = response.body.getReader();
+            const onClose = () => {
+              void reader.cancel().catch(() => {});
+            };
+            res.on('close', onClose);
+            try {
+              while (true) {
+                const { done, value } = await reader.read();
+                if (done) break;
+                if (value && !res.writableEnded) {
+                  res.write(value);
+                }
+              }
+            } finally {
+              res.off('close', onClose);
+              if (!res.writableEnded) {
+                res.end();
+              }
+            }
+          } else {
+            res.end(await response.text());
+          }
         } catch (err) {
           console.error('Dev /api/chat error:', err);
-          sendJson(res, 500, { ok: false, error: 'Internal dev middleware error.' });
+          if (!res.headersSent) {
+            sendJson(res, 500, { ok: false, error: 'Internal dev middleware error.' });
+          } else if (!res.writableEnded) {
+            res.end();
+          }
         }
       });
     },

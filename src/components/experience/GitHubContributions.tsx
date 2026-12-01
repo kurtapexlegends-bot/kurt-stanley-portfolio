@@ -1,26 +1,13 @@
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowUpRight } from 'lucide-react';
+import {
+  fetchGitHubActivity,
+  getCachedGitHubActivity,
+  type ContributionDay,
+  type ContributionLevel,
+  type GitHubActivityPayload,
+} from '../../utils/githubClient';
 import { safeHref } from '../../utils/url';
-
-type ContributionLevel = 0 | 1 | 2 | 3 | 4;
-
-interface ContributionDay {
-  date: string;
-  count: number;
-  level: ContributionLevel;
-}
-
-interface GitHubActivityPayload {
-  ok: true;
-  username: string;
-  profileUrl: string;
-  totalContributions: number;
-  activeDays: number;
-  currentStreak: number;
-  longestStreak: number;
-  source: 'graphql' | 'calendar';
-  weeks: ContributionDay[][];
-}
 
 export interface GitHubContributionsProps {
   githubUrl?: string;
@@ -181,9 +168,11 @@ export const GitHubContributions = memo(function GitHubContributions({
   const selectedCellRef = useRef<HTMLElement | null>(null);
 
   const [shouldFetch, setShouldFetch] = useState(
-    () => typeof IntersectionObserver === 'undefined'
+    () => Boolean(getCachedGitHubActivity()) || typeof IntersectionObserver === 'undefined'
   );
-  const [activity, setActivity] = useState<GitHubActivityPayload | null>(null);
+  const [activity, setActivity] = useState<GitHubActivityPayload | null>(() =>
+    getCachedGitHubActivity()
+  );
   const [hasError, setHasError] = useState(false);
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
   const [selectedIdx, setSelectedIdx] = useState<number | null>(null);
@@ -210,34 +199,29 @@ export const GitHubContributions = memo(function GitHubContributions({
   }, [shouldFetch]);
 
   useEffect(() => {
-    if (!shouldFetch) return;
-    const controller = new AbortController();
+    if (!shouldFetch || activity) return;
+    let cancelled = false;
 
     void (async () => {
       try {
-        const res = await fetch('/api/github', {
-          headers: { Accept: 'application/json' },
-          signal: controller.signal,
-        });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const json = (await res.json()) as GitHubActivityPayload;
-        if (!json?.ok || !Array.isArray(json.weeks)) {
-          throw new Error('Malformed GitHub activity response');
-        }
+        const json = await fetchGitHubActivity();
+        if (cancelled) return;
         selectedCellRef.current = null;
         setSelectedIdx(null);
         setHoveredIdx(null);
         setActivity(json);
         setHasError(false);
       } catch (err) {
-        if (controller.signal.aborted) return;
+        if (cancelled) return;
         console.warn('GitHub activity unavailable:', err);
         setHasError(true);
       }
     })();
 
-    return () => controller.abort();
-  }, [shouldFetch]);
+    return () => {
+      cancelled = true;
+    };
+  }, [shouldFetch, activity]);
 
   const calendar = useMemo(() => {
     if (!activity) return null;
