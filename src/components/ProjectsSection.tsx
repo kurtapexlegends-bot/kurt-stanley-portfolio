@@ -6,6 +6,7 @@ import {
   useRef,
   useState,
 } from 'react';
+import { createPortal } from 'react-dom';
 import { usePortfolio } from '../context/PortfolioContext';
 import type { ProjectCategory, ProjectItem } from '../data/portfolio';
 import { useReveal } from '../hooks/useReveal';
@@ -19,7 +20,18 @@ interface ProjectsSectionProps {
     project: ProjectItem,
     filteredProjects: ProjectItem[]
   ) => void;
+  onPrefetchProjectDrawer?: () => void;
 }
+
+interface DesktopProjectsListProps {
+  visibleProjects: ProjectItem[];
+  activeCategory: 'All' | ProjectCategory;
+  isVisible: boolean;
+  onSelectProject: (project: ProjectItem) => void;
+  onPrefetchProjectDrawer?: () => void;
+}
+
+const DESKTOP_MEDIA_QUERY = '(min-width: 1024px)';
 
 const CATEGORIES: Array<'All' | ProjectCategory> = [
   'All',
@@ -46,19 +58,13 @@ const ROW_FADE_CLASSES = [
   'ease-out',
 ] as const;
 
-export function ProjectsSection({ onSelectProject }: ProjectsSectionProps) {
-  const { data: portfolio } = usePortfolio();
-  const { ref: revealRef, isVisible } = useReveal<HTMLDivElement>();
-  const [activeCategory, setActiveCategory] = useState<'All' | ProjectCategory>(
-    'All'
-  );
-
-  const filterBarRef = useRef<HTMLDivElement>(null);
-  const filterPillRef = useRef<HTMLSpanElement>(null);
-  const filterRefs = useRef<Record<string, HTMLButtonElement | null>>({});
-  const filterMetricsRef = useRef<Record<string, ClipInset>>({});
-  const activeCategoryRef = useRef(activeCategory);
-
+function DesktopProjectsList({
+  visibleProjects,
+  activeCategory,
+  isVisible,
+  onSelectProject,
+  onPrefetchProjectDrawer,
+}: DesktopProjectsListProps) {
   const listRef = useRef<HTMLDivElement>(null);
   const rowHighlightRef = useRef<HTMLDivElement>(null);
   const rowRefs = useRef<Record<string, HTMLElement | null>>({});
@@ -67,6 +73,231 @@ export function ProjectsSection({ onSelectProject }: ProjectsSectionProps) {
   const activeHighlightIdRef = useRef<string | null>(null);
   const wasHighlightVisibleRef = useRef(false);
 
+  const {
+    hoveredRowId,
+    hoveredProject,
+    canShowFloatingPreview,
+    previewCardRef,
+    failedImages,
+    handleRowMouseEnter: onFloatingMouseEnter,
+    handleRowMouseMove,
+    handleRowHoverClear,
+    handlePreviewImageError,
+  } = useFloatingPreview(visibleProjects);
+
+  const hoveredRowIdRef = useRef<string | null>(hoveredRowId);
+
+  const syncRowHighlightFromCache = useCallback(() => {
+    const highlightEl = rowHighlightRef.current;
+    const targetId = activeHighlightIdRef.current;
+    if (!highlightEl) return;
+
+    const bounds = targetId ? rowMetricsRef.current[targetId] : undefined;
+    if (!bounds) {
+      wasHighlightVisibleRef.current = false;
+      highlightEl.style.opacity = '0';
+      return;
+    }
+
+    const animateMove = wasHighlightVisibleRef.current;
+    wasHighlightVisibleRef.current = true;
+    highlightEl.classList.remove(...ROW_MOVE_CLASSES, ...ROW_FADE_CLASSES);
+    highlightEl.classList.add(...(animateMove ? ROW_MOVE_CLASSES : ROW_FADE_CLASSES));
+    highlightEl.style.clipPath = `inset(${bounds.top}px 0px ${bounds.bottom}px 0px)`;
+    highlightEl.style.opacity = '1';
+  }, []);
+
+  const measureAndSyncRowHighlight = useCallback(() => {
+    const listEl = listRef.current;
+    if (!listEl) {
+      rowMetricsRef.current = {};
+      syncRowHighlightFromCache();
+      return;
+    }
+
+    const listHeight = listEl.clientHeight;
+    const nextMetrics: Record<string, { top: number; bottom: number }> = {};
+
+    for (const project of visibleProjects) {
+      const rowEl = rowRefs.current[project.id];
+      if (!rowEl || rowEl.offsetHeight === 0) continue;
+      nextMetrics[project.id] = {
+        top: rowEl.offsetTop,
+        bottom: Math.max(0, listHeight - rowEl.offsetTop - rowEl.offsetHeight),
+      };
+    }
+
+    rowMetricsRef.current = nextMetrics;
+    syncRowHighlightFromCache();
+  }, [visibleProjects, syncRowHighlightFromCache]);
+
+  const measureRowRef = useRef(measureAndSyncRowHighlight);
+  useLayoutEffect(() => {
+    measureRowRef.current = measureAndSyncRowHighlight;
+    measureAndSyncRowHighlight();
+  }, [measureAndSyncRowHighlight]);
+
+  useLayoutEffect(() => {
+    hoveredRowIdRef.current = hoveredRowId;
+    activeHighlightIdRef.current = hoveredRowId ?? focusedRowIdRef.current;
+    syncRowHighlightFromCache();
+  }, [hoveredRowId, syncRowHighlightFromCache]);
+
+  useLayoutEffect(() => {
+    handleRowHoverClear();
+    focusedRowIdRef.current = null;
+    activeHighlightIdRef.current = null;
+    syncRowHighlightFromCache();
+  }, [activeCategory, handleRowHoverClear, syncRowHighlightFromCache]);
+
+  useEffect(() => {
+    if (!listRef.current) return;
+    let highlightRafId = 0;
+    const scheduleHighlightUpdate = () => {
+      if (highlightRafId !== 0) return;
+      highlightRafId = window.requestAnimationFrame(() => {
+        highlightRafId = 0;
+        measureRowRef.current();
+      });
+    };
+
+    let observer: ResizeObserver | undefined;
+    if (typeof ResizeObserver !== 'undefined') {
+      observer = new ResizeObserver(scheduleHighlightUpdate);
+      observer.observe(listRef.current);
+    }
+
+    let cancelled = false;
+    if (document.fonts?.ready) {
+      document.fonts.ready.then(() => {
+        if (!cancelled) scheduleHighlightUpdate();
+      });
+    }
+    document.fonts?.addEventListener?.('loadingdone', scheduleHighlightUpdate);
+
+    return () => {
+      cancelled = true;
+      observer?.disconnect();
+      document.fonts?.removeEventListener?.('loadingdone', scheduleHighlightUpdate);
+      if (highlightRafId !== 0) window.cancelAnimationFrame(highlightRafId);
+    };
+  }, []);
+
+  const registerRowRef = useCallback((id: string, el: HTMLElement | null) => {
+    rowRefs.current[id] = el;
+  }, []);
+
+  const handleRowMouseEnter = useCallback(
+    (projectId: string, clientX: number, clientY: number) => {
+      onPrefetchProjectDrawer?.();
+      onFloatingMouseEnter(projectId, clientX, clientY);
+    },
+    [onPrefetchProjectDrawer, onFloatingMouseEnter]
+  );
+
+  const handleRowFocus = useCallback(
+    (projectId: string) => {
+      onPrefetchProjectDrawer?.();
+      focusedRowIdRef.current = projectId;
+      activeHighlightIdRef.current = hoveredRowIdRef.current ?? projectId;
+      syncRowHighlightFromCache();
+    },
+    [onPrefetchProjectDrawer, syncRowHighlightFromCache]
+  );
+
+  const handleRowBlur = useCallback(
+    (projectId: string) => {
+      if (focusedRowIdRef.current === projectId) {
+        focusedRowIdRef.current = null;
+        activeHighlightIdRef.current = hoveredRowIdRef.current;
+        syncRowHighlightFromCache();
+      }
+    },
+    [syncRowHighlightFromCache]
+  );
+
+  return (
+    <>
+      <div
+        ref={listRef}
+        onMouseLeave={handleRowHoverClear}
+        className="relative border-y border-zinc-950/[0.08] dark:border-white/[0.09]"
+      >
+        <div
+          ref={rowHighlightRef}
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-zinc-950/[0.035] opacity-0 transition-opacity duration-150 ease-out motion-reduce:transition-none dark:bg-white/[0.045]"
+        />
+        <div
+          className={`reveal-stagger relative divide-y divide-zinc-950/[0.08] dark:divide-white/[0.09] ${
+            isVisible ? 'reveal-visible' : ''
+          }`}
+        >
+          {visibleProjects.map((project) => (
+            <ProjectRow
+              key={project.id}
+              project={project}
+              registerRowRef={registerRowRef}
+              onRowMouseEnter={handleRowMouseEnter}
+              onRowMouseMove={handleRowMouseMove}
+              onRowHoverClear={handleRowHoverClear}
+              onRowFocus={handleRowFocus}
+              onRowBlur={handleRowBlur}
+              onSelectProject={onSelectProject}
+            />
+          ))}
+        </div>
+      </div>
+
+      {canShowFloatingPreview &&
+        hoveredProject &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <ProjectHoverPreview
+            project={hoveredProject}
+            previewCardRef={previewCardRef}
+            failedImages={failedImages}
+            onImageError={handlePreviewImageError}
+          />,
+          document.body
+        )}
+    </>
+  );
+}
+
+export function ProjectsSection({
+  onSelectProject,
+  onPrefetchProjectDrawer,
+}: ProjectsSectionProps) {
+  const { data: portfolio } = usePortfolio();
+  const { ref: revealRef, isVisible } = useReveal<HTMLDivElement>();
+  const [activeCategory, setActiveCategory] = useState<'All' | ProjectCategory>(
+    'All'
+  );
+  const [isDesktop, setIsDesktop] = useState<boolean>(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+      return true;
+    }
+    return window.matchMedia(DESKTOP_MEDIA_QUERY).matches;
+  });
+
+  const filterBarRef = useRef<HTMLDivElement>(null);
+  const filterPillRef = useRef<HTMLSpanElement>(null);
+  const filterRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const filterMetricsRef = useRef<Record<string, ClipInset>>({});
+  const activeCategoryRef = useRef(activeCategory);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+      return;
+    }
+    const mq = window.matchMedia(DESKTOP_MEDIA_QUERY);
+    const syncViewport = () => setIsDesktop(mq.matches);
+    syncViewport();
+    mq.addEventListener('change', syncViewport);
+    return () => mq.removeEventListener('change', syncViewport);
+  }, []);
+
   const visibleProjects = useMemo(
     () =>
       activeCategory === 'All'
@@ -74,21 +305,6 @@ export function ProjectsSection({ onSelectProject }: ProjectsSectionProps) {
         : portfolio.projects.filter((p) => p.category === activeCategory),
     [activeCategory, portfolio.projects]
   );
-  const hasVisibleProjects = visibleProjects.length > 0;
-
-  const {
-    hoveredRowId,
-    hoveredProject,
-    canShowFloatingPreview,
-    previewCardRef,
-    failedImages,
-    handleRowMouseEnter,
-    handleRowMouseMove,
-    handleRowHoverClear,
-    handlePreviewImageError,
-  } = useFloatingPreview(visibleProjects);
-
-  const hoveredRowIdRef = useRef<string | null>(hoveredRowId);
 
   const syncFilterPillFromCache = useCallback((category: 'All' | ProjectCategory) => {
     const pillEl = filterPillRef.current;
@@ -171,126 +387,6 @@ export function ProjectsSection({ onSelectProject }: ProjectsSectionProps) {
     };
   }, []);
 
-  const syncRowHighlightFromCache = useCallback(() => {
-    const highlightEl = rowHighlightRef.current;
-    const targetId = activeHighlightIdRef.current;
-    if (!highlightEl) return;
-
-    const bounds = targetId ? rowMetricsRef.current[targetId] : undefined;
-    if (!bounds) {
-      wasHighlightVisibleRef.current = false;
-      highlightEl.style.opacity = '0';
-      return;
-    }
-
-    const animateMove = wasHighlightVisibleRef.current;
-    wasHighlightVisibleRef.current = true;
-    highlightEl.classList.remove(...ROW_MOVE_CLASSES, ...ROW_FADE_CLASSES);
-    highlightEl.classList.add(...(animateMove ? ROW_MOVE_CLASSES : ROW_FADE_CLASSES));
-    highlightEl.style.clipPath = `inset(${bounds.top}px 0px ${bounds.bottom}px 0px)`;
-    highlightEl.style.opacity = '1';
-  }, []);
-
-  const measureAndSyncRowHighlight = useCallback(() => {
-    const listEl = listRef.current;
-    if (!listEl) {
-      rowMetricsRef.current = {};
-      syncRowHighlightFromCache();
-      return;
-    }
-
-    const listHeight = listEl.clientHeight;
-    const nextMetrics: Record<string, { top: number; bottom: number }> = {};
-
-    for (const project of visibleProjects) {
-      const rowEl = rowRefs.current[project.id];
-      if (!rowEl || rowEl.offsetHeight === 0) continue;
-      nextMetrics[project.id] = {
-        top: rowEl.offsetTop,
-        bottom: Math.max(0, listHeight - rowEl.offsetTop - rowEl.offsetHeight),
-      };
-    }
-
-    rowMetricsRef.current = nextMetrics;
-    syncRowHighlightFromCache();
-  }, [visibleProjects, syncRowHighlightFromCache]);
-
-  const measureRowRef = useRef(measureAndSyncRowHighlight);
-  useLayoutEffect(() => {
-    measureRowRef.current = measureAndSyncRowHighlight;
-    measureAndSyncRowHighlight();
-  }, [measureAndSyncRowHighlight]);
-
-  useLayoutEffect(() => {
-    hoveredRowIdRef.current = hoveredRowId;
-    activeHighlightIdRef.current = hoveredRowId ?? focusedRowIdRef.current;
-    syncRowHighlightFromCache();
-  }, [hoveredRowId, syncRowHighlightFromCache]);
-
-  useEffect(() => {
-    if (!hasVisibleProjects || !listRef.current) return;
-    let highlightRafId = 0;
-    const scheduleHighlightUpdate = () => {
-      if (highlightRafId !== 0) return;
-      highlightRafId = window.requestAnimationFrame(() => {
-        highlightRafId = 0;
-        measureRowRef.current();
-      });
-    };
-
-    let observer: ResizeObserver | undefined;
-    if (typeof ResizeObserver !== 'undefined') {
-      observer = new ResizeObserver(scheduleHighlightUpdate);
-      observer.observe(listRef.current);
-    }
-
-    let cancelled = false;
-    if (document.fonts?.ready) {
-      document.fonts.ready.then(() => {
-        if (!cancelled) scheduleHighlightUpdate();
-      });
-    }
-    document.fonts?.addEventListener?.('loadingdone', scheduleHighlightUpdate);
-
-    return () => {
-      cancelled = true;
-      observer?.disconnect();
-      document.fonts?.removeEventListener?.('loadingdone', scheduleHighlightUpdate);
-      if (highlightRafId !== 0) window.cancelAnimationFrame(highlightRafId);
-    };
-  }, [hasVisibleProjects]);
-
-  const handleCategorySelect = (category: 'All' | ProjectCategory) => {
-    handleRowHoverClear();
-    focusedRowIdRef.current = null;
-    activeHighlightIdRef.current = null;
-    setActiveCategory(category);
-  };
-
-  const registerRowRef = useCallback((id: string, el: HTMLElement | null) => {
-    rowRefs.current[id] = el;
-  }, []);
-
-  const handleRowFocus = useCallback(
-    (projectId: string) => {
-      focusedRowIdRef.current = projectId;
-      activeHighlightIdRef.current = hoveredRowIdRef.current ?? projectId;
-      syncRowHighlightFromCache();
-    },
-    [syncRowHighlightFromCache]
-  );
-
-  const handleRowBlur = useCallback(
-    (projectId: string) => {
-      if (focusedRowIdRef.current === projectId) {
-        focusedRowIdRef.current = null;
-        activeHighlightIdRef.current = hoveredRowIdRef.current;
-        syncRowHighlightFromCache();
-      }
-    },
-    [syncRowHighlightFromCache]
-  );
-
   const handleSelectProject = useCallback(
     (project: ProjectItem) => {
       onSelectProject(project, visibleProjects);
@@ -334,7 +430,7 @@ export function ProjectsSection({ onSelectProject }: ProjectsSectionProps) {
                     }}
                     type="button"
                     aria-pressed={isSelected}
-                    onClick={() => handleCategorySelect(category)}
+                    onClick={() => setActiveCategory(category)}
                     className={`relative z-10 min-h-[44px] min-w-[44px] shrink-0 whitespace-nowrap rounded-md px-3 py-1.5 text-xs font-medium transition-[color,transform] duration-150 ease-out active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none sm:min-h-[40px] ${
                       isSelected
                         ? 'text-white dark:text-zinc-950'
@@ -362,64 +458,33 @@ export function ProjectsSection({ onSelectProject }: ProjectsSectionProps) {
             </p>
             <button
               type="button"
-              onClick={() => handleCategorySelect('All')}
+              onClick={() => setActiveCategory('All')}
               className="mt-4 inline-flex min-h-[44px] items-center rounded-md bg-white px-4 py-2 text-xs font-medium text-zinc-950 ring-1 ring-zinc-950/[0.12] transition-[color,background-color,box-shadow,transform] duration-150 ease-out hover:ring-zinc-950/30 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none dark:bg-[#111113] dark:text-zinc-100 dark:ring-white/[0.12] dark:hover:bg-zinc-900 dark:hover:ring-white/25"
             >
               Show all projects
             </button>
           </div>
+        ) : isDesktop ? (
+          <DesktopProjectsList
+            visibleProjects={visibleProjects}
+            activeCategory={activeCategory}
+            isVisible={isVisible}
+            onSelectProject={handleSelectProject}
+            onPrefetchProjectDrawer={onPrefetchProjectDrawer}
+          />
         ) : (
-          <>
-            <div className="lg:hidden">
-              <MobileProjectsCarousel
-                projects={visibleProjects}
-                onSelectProject={handleSelectProject}
-                resetKey={activeCategory}
-              />
-            </div>
-
-            <div
-              ref={listRef}
-              onMouseLeave={handleRowHoverClear}
-              className="relative hidden border-y border-zinc-950/[0.08] dark:border-white/[0.09] lg:block"
-            >
-              <div
-                ref={rowHighlightRef}
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-0 bg-zinc-950/[0.035] opacity-0 transition-opacity duration-150 ease-out motion-reduce:transition-none dark:bg-white/[0.045]"
-              />
-              <div
-                className={`reveal-stagger relative divide-y divide-zinc-950/[0.08] dark:divide-white/[0.09] ${
-                  isVisible ? 'reveal-visible' : ''
-                }`}
-              >
-                {visibleProjects.map((project) => (
-                  <ProjectRow
-                    key={project.id}
-                    project={project}
-                    registerRowRef={registerRowRef}
-                    onRowMouseEnter={handleRowMouseEnter}
-                    onRowMouseMove={handleRowMouseMove}
-                    onRowHoverClear={handleRowHoverClear}
-                    onRowFocus={handleRowFocus}
-                    onRowBlur={handleRowBlur}
-                    onSelectProject={handleSelectProject}
-                  />
-                ))}
-              </div>
-            </div>
-          </>
+          <div
+            onPointerEnter={onPrefetchProjectDrawer}
+            onFocus={onPrefetchProjectDrawer}
+          >
+            <MobileProjectsCarousel
+              projects={visibleProjects}
+              onSelectProject={handleSelectProject}
+              resetKey={activeCategory}
+            />
+          </div>
         )}
       </div>
-
-      {canShowFloatingPreview && hoveredProject && (
-        <ProjectHoverPreview
-          project={hoveredProject}
-          previewCardRef={previewCardRef}
-          failedImages={failedImages}
-          onImageError={handlePreviewImageError}
-        />
-      )}
     </section>
   );
 }
