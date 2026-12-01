@@ -12,7 +12,6 @@ import {
   generateChatReply,
   type ChatAction,
   type ChatConversationContext,
-  type ChatResponse,
   type ProjectDrawerTab,
 } from '../utils/chatEngine';
 import { copyTextToClipboard } from '../utils/clipboard';
@@ -57,9 +56,8 @@ function PortfolioChatbotImpl({ open, onOpenChange, externalPrompt, onSelectProj
 
   const [messages, setMessages] = useState<ChatMessage[]>(() => [buildGreetingMessage()]);
   const [input, setInput] = useState('');
-  const [pendingReply, setPendingReply] = useState<{ gen: number; reply: ChatResponse } | null>(null);
   const [isAiLoading, setIsAiLoading] = useState(false);
-  const isTyping = pendingReply !== null || isAiLoading;
+  const isTyping = isAiLoading;
   const mobilePanelStyle = useMobileChatViewport(open);
   const [copiedActionKey, setCopiedActionKey] = useState<string | null>(null);
   const [liveAnnouncement, setLiveAnnouncement] = useState('');
@@ -104,29 +102,6 @@ function PortfolioChatbotImpl({ open, onOpenChange, externalPrompt, onSelectProj
     });
   }, [open]);
 
-  useEffect(() => {
-    if (!pendingReply) return;
-    const timer = window.setTimeout(() => {
-      if (pendingReply.gen !== replyGenRef.current) return;
-      setPendingReply(null);
-      announce(pendingReply.reply.text);
-      setMessages((prev) =>
-        trimChatHistory([
-          ...prev,
-          {
-            id: `assistant-${Date.now()}-${pendingReply.gen}`,
-            role: 'assistant',
-            text: pendingReply.reply.text,
-            actions: pendingReply.reply.actions,
-            followUps: pendingReply.reply.followUps,
-          },
-        ])
-      );
-    }, 220);
-
-    return () => { window.clearTimeout(timer); };
-  }, [pendingReply, announce]);
-
   const submitQuery = useCallback(
     (rawText: string) => {
       const trimmed = rawText.trim().slice(0, MAX_INPUT_CHARS);
@@ -134,15 +109,18 @@ function PortfolioChatbotImpl({ open, onOpenChange, externalPrompt, onSelectProj
       aiAbortRef.current?.abort();
       aiAbortRef.current = null;
       const gen = ++replyGenRef.current;
-      const userMessage: ChatMessage = { id: `user-${Date.now()}-${gen}`, role: 'user', text: trimmed };
+      const now = Date.now();
+      const userMessage: ChatMessage = { id: `user-${now}-${gen}`, role: 'user', text: trimmed };
       const reply = generateChatReply(trimmed, data, contextRef.current, githubStatsRef.current);
       if (reply.nextContext !== undefined) contextRef.current = reply.nextContext;
 
       if (reply.shouldEscalateToAi) {
         const history = messagesRef.current.slice(-6).map((m) => ({ role: m.role, text: m.text }));
         const controller = new AbortController();
+        const assistantId = `assistant-${now}-${gen}`;
+        let hasReceivedDelta = false;
+
         aiAbortRef.current = controller;
-        setPendingReply(null);
         setIsAiLoading(true);
         setMessages((prev) => trimChatHistory([...prev, userMessage]));
 
@@ -151,41 +129,99 @@ function PortfolioChatbotImpl({ open, onOpenChange, externalPrompt, onSelectProj
           history,
           githubStats: githubStatsRef.current,
           signal: controller.signal,
+          onDelta: (accumulatedText) => {
+            if (gen !== replyGenRef.current) return;
+            if (!hasReceivedDelta) {
+              hasReceivedDelta = true;
+              setIsAiLoading(false);
+              setMessages((prev) =>
+                trimChatHistory([
+                  ...prev,
+                  { id: assistantId, role: 'assistant', text: accumulatedText },
+                ])
+              );
+              return;
+            }
+            setMessages((prev) =>
+              prev.map((m) => (m.id === assistantId ? { ...m, text: accumulatedText } : m))
+            );
+          },
         }).then((aiResult) => {
           if (gen !== replyGenRef.current) return;
           aiAbortRef.current = null;
           setIsAiLoading(false);
-          const resolved = aiResult
-            ? (() => {
-                const derived = deriveActionsFromReplyText(aiResult.text, trimmed, data, contextRef.current);
-                contextRef.current = derived.nextContext;
-                return { text: aiResult.text, actions: derived.actions, followUps: derived.followUps };
-              })()
-            : { text: reply.text, actions: reply.actions, followUps: reply.followUps };
-          announce(resolved.text);
-          setMessages((prev) =>
-            trimChatHistory([...prev, { id: `assistant-${Date.now()}-${gen}`, role: 'assistant', ...resolved }])
-          );
+
+          if (aiResult) {
+            const derived = deriveActionsFromReplyText(aiResult.text, trimmed, data, contextRef.current);
+            contextRef.current = derived.nextContext;
+            announce(aiResult.text);
+            if (hasReceivedDelta) {
+              setMessages((prev) =>
+                prev.map((m) =>
+                  m.id === assistantId
+                    ? { ...m, text: aiResult.text, actions: derived.actions, followUps: derived.followUps }
+                    : m
+                )
+              );
+            } else {
+              setMessages((prev) =>
+                trimChatHistory([
+                  ...prev,
+                  {
+                    id: assistantId,
+                    role: 'assistant',
+                    text: aiResult.text,
+                    actions: derived.actions,
+                    followUps: derived.followUps,
+                  },
+                ])
+              );
+            }
+            return;
+          }
+
+          announce(reply.text);
+          if (hasReceivedDelta) {
+            setMessages((prev) =>
+              prev.map((m) =>
+                m.id === assistantId
+                  ? { ...m, text: reply.text, actions: reply.actions, followUps: reply.followUps }
+                  : m
+              )
+            );
+          } else {
+            setMessages((prev) =>
+              trimChatHistory([
+                ...prev,
+                {
+                  id: assistantId,
+                  role: 'assistant',
+                  text: reply.text,
+                  actions: reply.actions,
+                  followUps: reply.followUps,
+                },
+              ])
+            );
+          }
         });
         return;
       }
 
       setIsAiLoading(false);
-      if (prefersReducedMotion()) {
-        setPendingReply(null);
-        announce(reply.text);
-        setMessages((prev) =>
-          trimChatHistory([
-            ...prev,
-            userMessage,
-            { id: `assistant-${Date.now()}-${gen}`, role: 'assistant', text: reply.text, actions: reply.actions, followUps: reply.followUps },
-          ])
-        );
-        return;
-      }
-
-      setMessages((prev) => trimChatHistory([...prev, userMessage]));
-      setPendingReply({ gen, reply });
+      announce(reply.text);
+      setMessages((prev) =>
+        trimChatHistory([
+          ...prev,
+          userMessage,
+          {
+            id: `assistant-${now}-${gen}`,
+            role: 'assistant',
+            text: reply.text,
+            actions: reply.actions,
+            followUps: reply.followUps,
+          },
+        ])
+      );
     },
     [data, announce]
   );
@@ -251,11 +287,17 @@ function PortfolioChatbotImpl({ open, onOpenChange, externalPrompt, onSelectProj
   }, [open, onOpenChange, triggerRef]);
 
   const wasScrolledOpenRef = useRef(false);
+  const prevMessageCountRef = useRef(messages.length);
   useEffect(() => {
     const justOpened = open && !wasScrolledOpenRef.current;
     wasScrolledOpenRef.current = open;
+    const isInPlaceUpdate = prevMessageCountRef.current === messages.length;
+    prevMessageCountRef.current = messages.length;
     if (!open || !listRef.current) return;
-    if (justOpened) { listRef.current.scrollTop = listRef.current.scrollHeight; return; }
+    if (justOpened || isInPlaceUpdate) {
+      listRef.current.scrollTop = listRef.current.scrollHeight;
+      return;
+    }
     listRef.current.scrollTo({ top: listRef.current.scrollHeight, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
   }, [open, messages, isTyping]);
 
@@ -265,7 +307,6 @@ function PortfolioChatbotImpl({ open, onOpenChange, externalPrompt, onSelectProj
     aiAbortRef.current = null;
     clearTimer(announceTimerRef);
     contextRef.current = {};
-    setPendingReply(null);
     setIsAiLoading(false);
     setLiveAnnouncement('');
     setInput('');

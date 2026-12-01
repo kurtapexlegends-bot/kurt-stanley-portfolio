@@ -1,14 +1,23 @@
 @import "tailwindcss";
 
-@custom-variant dark {
-  &:where(.dark, .dark *) {
-    @slot;
-  }
-  @media (prefers-color-scheme: dark) {
-    &:where(:root:not(.light), :root:not(.light) *) {
-      @slot;
-    }
-  }
+@custom-variant dark (&:where(.dark, .dark *));
+
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 400 600;
+  font-display: swap;
+  src: url('/fonts/inter-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-style: normal;
+  font-weight: 400 500;
+  font-display: swap;
+  src: url('/fonts/jetbrains-mono-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
 @theme {
@@ -77,36 +86,6 @@
   --schematic-muted: #e4e4e7;
   --schematic-subtle: #a1a1aa;
   --schematic-faint: #3f3f46;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root:not(.light) {
-    color-scheme: dark;
-
-    --canvas: #09090b;
-    --surface: #111113;
-    --ink: #fafafa;
-    --hairline: rgba(255, 255, 255, 0.09);
-    --scrollbar-thumb: rgba(255, 255, 255, 0.18);
-    --scrollbar-thumb-hover: rgba(255, 255, 255, 0.34);
-    --backdrop: rgba(0, 0, 0, 0.68);
-    --palette-backdrop: rgba(0, 0, 0, 0.64);
-    --drawer-shadow: -16px 0 48px rgba(0, 0, 0, 0.65);
-    --drawer-mobile-shadow: 0 -16px 48px rgba(0, 0, 0, 0.72);
-    --palette-shadow: 0 24px 64px -12px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(255, 255, 255, 0.12);
-    --field-error-border: #f87171;
-    --field-error-bg: rgba(127, 29, 29, 0.18);
-    --marquee-dim: #52525b;
-
-    --schematic-bg: #0b0b0e;
-    --schematic-surface: #141418;
-    --schematic-panel: #1d1d22;
-    --schematic-hairline: rgba(255, 255, 255, 0.1);
-    --schematic-ink: #fafafa;
-    --schematic-muted: #e4e4e7;
-    --schematic-subtle: #a1a1aa;
-    --schematic-faint: #3f3f46;
-  }
 }
 
 html.theme-transitioning::view-transition {
