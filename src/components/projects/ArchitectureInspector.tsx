@@ -49,7 +49,7 @@ export function ArchitectureInspector({
           key={`trace-${traceIndex}`}
           className="arch-readout-enter flex flex-col gap-1.5"
         >
-          <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex min-w-0 flex-wrap items-center gap-1.5 font-mono text-[11px]">
               <span className="tabular-nums font-medium text-zinc-950 dark:text-zinc-50">
                 STEP {String((traceIndex ?? 0) + 1).padStart(2, '0')} /{' '}
@@ -58,13 +58,13 @@ export function ArchitectureInspector({
               <span className="rounded bg-zinc-950 px-1.5 py-0.5 text-[10px] font-medium text-white dark:bg-zinc-100 dark:text-zinc-950">
                 {activeTraceStep.verb}
               </span>
-              <span className="truncate text-zinc-600 dark:text-zinc-300">
+              <span className="hidden truncate text-zinc-600 dark:text-zinc-300 sm:inline">
                 {previousTraceNode
                   ? `${previousTraceNode.title} -> ${inspectedNode.title}`
                   : inspectedNode.title}
               </span>
             </div>
-            <div className="inline-flex flex-wrap items-center gap-0.5 rounded-md bg-white p-0.5 ring-1 ring-zinc-950/[0.08] dark:bg-[#141417] dark:ring-white/[0.1] sm:bg-transparent sm:p-0 sm:ring-0 dark:sm:bg-transparent dark:sm:ring-0">
+            <div className="grid w-full grid-cols-5 gap-0.5 rounded-md bg-white p-0.5 ring-1 ring-zinc-950/[0.08] dark:bg-[#141417] dark:ring-white/[0.1] sm:inline-flex sm:w-auto sm:items-center sm:bg-transparent sm:p-0 sm:ring-0 dark:sm:bg-transparent dark:sm:ring-0">
               {spec.trace.map((step, idx) => (
                 <button
                   key={`${step.nodeId}-${idx}`}
@@ -72,7 +72,7 @@ export function ArchitectureInspector({
                   onClick={() => onJumpTrace(idx)}
                   aria-label={`Jump to trace step ${idx + 1}: ${step.verb}`}
                   aria-current={idx === traceIndex ? 'step' : undefined}
-                  className={`min-h-[44px] min-w-[38px] touch-manipulation rounded px-1.5 font-mono text-[10px] tabular-nums transition-colors sm:min-h-[24px] sm:min-w-[24px] sm:px-1 ${
+                  className={`h-8 touch-manipulation rounded px-1 font-mono text-[10px] tabular-nums transition-colors sm:h-6 sm:min-w-[24px] ${
                     idx === traceIndex
                       ? 'bg-zinc-950 text-white dark:bg-zinc-100 dark:text-zinc-950'
                       : 'text-zinc-500 hover:bg-zinc-950/[0.06] hover:text-zinc-950 dark:text-zinc-400 dark:hover:bg-white/[0.08] dark:hover:text-zinc-50'
@@ -83,6 +83,11 @@ export function ArchitectureInspector({
               ))}
             </div>
           </div>
+          <p className="font-mono text-[11px] text-zinc-500 dark:text-zinc-400 sm:hidden">
+            {previousTraceNode
+              ? `${previousTraceNode.title} -> ${inspectedNode.title}`
+              : inspectedNode.title}
+          </p>
           <p className="text-xs leading-relaxed text-zinc-600 dark:text-zinc-300">
             {activeTraceStep.payload}
           </p>
