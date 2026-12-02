@@ -174,6 +174,33 @@ export function ProjectDrawer({
     dialogRef.current?.close();
   }, []);
 
+  const progressBarRef = useRef<HTMLSpanElement>(null);
+
+  useEffect(() => {
+    const scroller = scrollRef.current;
+    const bar = progressBarRef.current;
+    if (!scroller || !bar) return;
+
+    const updateProgress = () => {
+      const maxScroll = scroller.scrollHeight - scroller.clientHeight;
+      const ratio = maxScroll > 0 ? Math.min(1, Math.max(0, scroller.scrollTop / maxScroll)) : 0;
+      bar.style.transform = `scaleX(${ratio})`;
+      bar.style.opacity = ratio > 0.005 ? '1' : '0';
+    };
+
+    updateProgress();
+    scroller.addEventListener('scroll', updateProgress, { passive: true });
+    let observer: ResizeObserver | undefined;
+    if (typeof ResizeObserver !== 'undefined') {
+      observer = new ResizeObserver(updateProgress);
+      observer.observe(scroller);
+    }
+    return () => {
+      scroller.removeEventListener('scroll', updateProgress);
+      observer?.disconnect();
+    };
+  }, [renderedProject?.id]);
+
   const swipeHandlers = useSheetSwipeDismiss({
     dialogRef,
     enabled: Boolean(project),
@@ -206,8 +233,14 @@ export function ProjectDrawer({
 
           <div
             {...swipeHandlers}
-            className="shrink-0 touch-pan-x border-b border-zinc-950/[0.08] bg-white px-4 pb-3 dark:border-white/[0.09] dark:bg-[#111113] sm:touch-auto sm:px-6 sm:py-4"
+            className="relative shrink-0 touch-pan-x border-b border-zinc-950/[0.08] bg-white px-4 pb-3 dark:border-white/[0.09] dark:bg-[#111113] sm:touch-auto sm:px-6 sm:py-4"
           >
+            <span
+              ref={progressBarRef}
+              aria-hidden="true"
+              style={{ transform: 'scaleX(0)', opacity: 0 }}
+              className="pointer-events-none absolute right-0 bottom-0 left-0 h-[1.5px] origin-left bg-zinc-950 transition-opacity duration-150 dark:bg-zinc-100"
+            />
             <div className="flex justify-center pt-2 pb-1.5 sm:hidden" aria-hidden="true">
               <span className="h-1 w-9 rounded-sm bg-zinc-950/20 dark:bg-white/20" />
             </div>

@@ -191,6 +191,17 @@ export function ProjectCardEditor({
           id={panelId}
           className="space-y-5 border-t border-zinc-950/[0.08] bg-[#FCFCFB]/60 p-4 dark:border-white/[0.08] dark:bg-[#09090B]/55 sm:p-5"
         >
+          <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-medium text-zinc-700 dark:text-zinc-300">
+            <input
+              id={`${base}-featured`}
+              type="checkbox"
+              checked={project.featured !== false}
+              onChange={(e) => onUpdate({ featured: e.target.checked })}
+              className="h-4 w-4 rounded border-zinc-300 accent-zinc-950 dark:border-zinc-700 dark:accent-zinc-100"
+            />
+            <span>Featured in Hero &amp; Selected Work (uncheck for Compact Archive)</span>
+          </label>
+
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <ProjectInputField
               id={`${base}-index`}

@@ -11,8 +11,13 @@ import { usePortfolio } from '../context/PortfolioContext';
 import type { ProjectCategory, ProjectItem } from '../data/portfolio';
 import { useReveal } from '../hooks/useReveal';
 import { MobileProjectsCarousel } from './projects/MobileProjectsCarousel';
+import { ProjectArchiveTable } from './projects/ProjectArchiveTable';
 import { ProjectHoverPreview } from './projects/ProjectHoverPreview';
 import { ProjectRow } from './projects/ProjectRow';
+import {
+  ProjectsToolbar,
+  type ProjectViewMode,
+} from './projects/ProjectsToolbar';
 import { useFloatingPreview } from './projects/useFloatingPreview';
 
 interface ProjectsSectionProps {
@@ -32,20 +37,6 @@ interface DesktopProjectsListProps {
 }
 
 const DESKTOP_MEDIA_QUERY = '(min-width: 1024px)';
-
-const CATEGORIES: Array<'All' | ProjectCategory> = [
-  'All',
-  'Full-Stack',
-  'Frontend',
-  'Developer Tools',
-];
-
-interface ClipInset {
-  top: number;
-  right: number;
-  bottom: number;
-  left: number;
-}
 
 const ROW_MOVE_CLASSES = [
   'transition-[clip-path,opacity]',
@@ -274,18 +265,14 @@ export function ProjectsSection({
   const [activeCategory, setActiveCategory] = useState<'All' | ProjectCategory>(
     'All'
   );
+  const [searchQuery, setSearchQuery] = useState('');
+  const [viewMode, setViewMode] = useState<ProjectViewMode>('editorial');
   const [isDesktop, setIsDesktop] = useState<boolean>(() => {
     if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
       return true;
     }
     return window.matchMedia(DESKTOP_MEDIA_QUERY).matches;
   });
-
-  const filterBarRef = useRef<HTMLDivElement>(null);
-  const filterPillRef = useRef<HTMLSpanElement>(null);
-  const filterRefs = useRef<Record<string, HTMLButtonElement | null>>({});
-  const filterMetricsRef = useRef<Record<string, ClipInset>>({});
-  const activeCategoryRef = useRef(activeCategory);
 
   useEffect(() => {
     if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
@@ -298,94 +285,43 @@ export function ProjectsSection({
     return () => mq.removeEventListener('change', syncViewport);
   }, []);
 
-  const visibleProjects = useMemo(
-    () =>
-      activeCategory === 'All'
-        ? portfolio.projects
-        : portfolio.projects.filter((p) => p.category === activeCategory),
-    [activeCategory, portfolio.projects]
+  const categoryCounts = useMemo(() => {
+    const counts: Record<'All' | ProjectCategory, number> = {
+      All: portfolio.projects.length,
+      'Full-Stack': 0,
+      Frontend: 0,
+      'Developer Tools': 0,
+    };
+    for (const project of portfolio.projects) {
+      counts[project.category] = (counts[project.category] ?? 0) + 1;
+    }
+    return counts;
+  }, [portfolio.projects]);
+
+  const visibleProjects = useMemo(() => {
+    const query = searchQuery.trim().toLowerCase();
+    return portfolio.projects.filter((project) => {
+      if (activeCategory !== 'All' && project.category !== activeCategory) {
+        return false;
+      }
+      if (!query) return true;
+      return (
+        project.title.toLowerCase().includes(query) ||
+        project.summary.toLowerCase().includes(query) ||
+        project.year.toLowerCase().includes(query) ||
+        project.stack.some((tech) => tech.toLowerCase().includes(query))
+      );
+    });
+  }, [activeCategory, portfolio.projects, searchQuery]);
+
+  const featuredProjects = useMemo(
+    () => visibleProjects.filter((p) => p.featured !== false),
+    [visibleProjects]
   );
-
-  const syncFilterPillFromCache = useCallback((category: 'All' | ProjectCategory) => {
-    const pillEl = filterPillRef.current;
-    const inset = filterMetricsRef.current[category];
-    if (!pillEl) return;
-    if (!inset) {
-      pillEl.style.opacity = '0';
-      return;
-    }
-    pillEl.style.clipPath = `inset(${inset.top}px ${inset.right}px ${inset.bottom}px ${inset.left}px round 6px)`;
-    pillEl.style.opacity = '1';
-  }, []);
-
-  const measureAndSyncFilterPill = useCallback(() => {
-    const barEl = filterBarRef.current;
-    if (!barEl) return;
-    const barWidth = barEl.clientWidth;
-    const barHeight = barEl.clientHeight;
-    const nextMetrics: Record<string, ClipInset> = {};
-
-    for (const category of CATEGORIES) {
-      const btn = filterRefs.current[category];
-      if (!btn || btn.offsetWidth === 0) continue;
-      nextMetrics[category] = {
-        top: btn.offsetTop,
-        left: btn.offsetLeft,
-        right: Math.max(0, barWidth - btn.offsetLeft - btn.offsetWidth),
-        bottom: Math.max(0, barHeight - btn.offsetTop - btn.offsetHeight),
-      };
-    }
-
-    filterMetricsRef.current = nextMetrics;
-    syncFilterPillFromCache(activeCategoryRef.current);
-  }, [syncFilterPillFromCache]);
-
-  const measureFilterRef = useRef(measureAndSyncFilterPill);
-  useLayoutEffect(() => {
-    measureFilterRef.current = measureAndSyncFilterPill;
-  }, [measureAndSyncFilterPill]);
-
-  useLayoutEffect(() => {
-    activeCategoryRef.current = activeCategory;
-    syncFilterPillFromCache(activeCategory);
-  }, [activeCategory, syncFilterPillFromCache]);
-
-  useEffect(() => {
-    measureFilterRef.current();
-
-    let pillRafId = 0;
-    const schedulePillUpdate = () => {
-      if (pillRafId !== 0) return;
-      pillRafId = window.requestAnimationFrame(() => {
-        pillRafId = 0;
-        measureFilterRef.current();
-      });
-    };
-
-    window.addEventListener('resize', schedulePillUpdate, { passive: true });
-
-    let observer: ResizeObserver | undefined;
-    if (typeof ResizeObserver !== 'undefined' && filterBarRef.current) {
-      observer = new ResizeObserver(schedulePillUpdate);
-      observer.observe(filterBarRef.current);
-    }
-
-    let cancelled = false;
-    if (document.fonts?.ready) {
-      document.fonts.ready.then(() => {
-        if (!cancelled) schedulePillUpdate();
-      });
-    }
-    document.fonts?.addEventListener?.('loadingdone', schedulePillUpdate);
-
-    return () => {
-      cancelled = true;
-      window.removeEventListener('resize', schedulePillUpdate);
-      document.fonts?.removeEventListener?.('loadingdone', schedulePillUpdate);
-      observer?.disconnect();
-      if (pillRafId !== 0) window.cancelAnimationFrame(pillRafId);
-    };
-  }, []);
+  const archiveProjects = useMemo(
+    () => visibleProjects.filter((p) => p.featured === false),
+    [visibleProjects]
+  );
 
   const handleSelectProject = useCallback(
     (project: ProjectItem) => {
@@ -393,6 +329,11 @@ export function ProjectsSection({
     },
     [onSelectProject, visibleProjects]
   );
+
+  const handleResetFilters = () => {
+    setActiveCategory('All');
+    setSearchQuery('');
+  };
 
   return (
     <section
@@ -403,47 +344,15 @@ export function ProjectsSection({
         ref={revealRef}
         className={`reveal mx-auto max-w-5xl px-5 sm:px-6 ${isVisible ? 'reveal-visible' : ''}`}
       >
-        <div className="flex flex-col justify-between gap-4 pb-6 sm:gap-6 sm:pb-8 lg:flex-row lg:items-end">
-          <h2 className="text-2xl font-medium tracking-[-0.025em] text-zinc-950 dark:text-zinc-50 sm:text-3xl">
-            Selected Work
-          </h2>
-
-          <div className="-mx-5 overflow-x-auto px-5 no-scrollbar sm:mx-0 sm:overflow-visible sm:px-0">
-            <div
-              ref={filterBarRef}
-              role="group"
-              aria-label="Filter projects by category"
-              className="relative inline-flex w-fit flex-nowrap gap-1 rounded-lg bg-white p-1 ring-1 ring-zinc-950/[0.08] dark:bg-[#111113] dark:ring-white/[0.1]"
-            >
-              <span
-                ref={filterPillRef}
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-0 bg-zinc-950 opacity-0 transition-[clip-path,opacity] duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none dark:bg-zinc-100"
-              />
-              {CATEGORIES.map((category) => {
-                const isSelected = activeCategory === category;
-                return (
-                  <button
-                    key={category}
-                    ref={(el) => {
-                      filterRefs.current[category] = el;
-                    }}
-                    type="button"
-                    aria-pressed={isSelected}
-                    onClick={() => setActiveCategory(category)}
-                    className={`relative z-10 min-h-[44px] min-w-[44px] shrink-0 whitespace-nowrap rounded-md px-3 py-1.5 text-xs font-medium transition-[color,transform] duration-150 ease-out active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none sm:min-h-[40px] ${
-                      isSelected
-                        ? 'text-white dark:text-zinc-950'
-                        : 'text-zinc-600 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-zinc-50'
-                    }`}
-                  >
-                    {category}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        </div>
+        <ProjectsToolbar
+          activeCategory={activeCategory}
+          categoryCounts={categoryCounts}
+          searchQuery={searchQuery}
+          viewMode={viewMode}
+          onCategoryChange={setActiveCategory}
+          onSearchChange={setSearchQuery}
+          onViewModeChange={setViewMode}
+        />
 
         <p aria-live="polite" className="sr-only">
           Showing {visibleProjects.length} project
@@ -454,34 +363,56 @@ export function ProjectsSection({
         {visibleProjects.length === 0 ? (
           <div className="border-y border-zinc-950/[0.08] py-14 text-center dark:border-white/[0.09]">
             <p className="text-sm text-zinc-600 dark:text-zinc-400">
-              No projects listed under {activeCategory} yet.
+              No projects match
+              {searchQuery.trim() ? ` "${searchQuery.trim()}"` : ''}
+              {activeCategory !== 'All' ? ` in ${activeCategory}` : ''}.
             </p>
             <button
               type="button"
-              onClick={() => setActiveCategory('All')}
+              onClick={handleResetFilters}
               className="mt-4 inline-flex min-h-[44px] items-center rounded-md bg-white px-4 py-2 text-xs font-medium text-zinc-950 ring-1 ring-zinc-950/[0.12] transition-[color,background-color,box-shadow,transform] duration-150 ease-out hover:ring-zinc-950/30 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none dark:bg-[#111113] dark:text-zinc-100 dark:ring-white/[0.12] dark:hover:bg-zinc-900 dark:hover:ring-white/25"
             >
-              Show all projects
+              Reset filters
             </button>
           </div>
-        ) : isDesktop ? (
-          <DesktopProjectsList
-            visibleProjects={visibleProjects}
-            activeCategory={activeCategory}
-            isVisible={isVisible}
+        ) : viewMode === 'archive' ? (
+          <ProjectArchiveTable
+            projects={visibleProjects}
             onSelectProject={handleSelectProject}
             onPrefetchProjectDrawer={onPrefetchProjectDrawer}
           />
         ) : (
-          <div
-            onPointerEnter={onPrefetchProjectDrawer}
-            onFocus={onPrefetchProjectDrawer}
-          >
-            <MobileProjectsCarousel
-              projects={visibleProjects}
-              onSelectProject={handleSelectProject}
-              resetKey={activeCategory}
-            />
+          <div className="space-y-10">
+            {featuredProjects.length > 0 &&
+              (isDesktop ? (
+                <DesktopProjectsList
+                  visibleProjects={featuredProjects}
+                  activeCategory={activeCategory}
+                  isVisible={isVisible}
+                  onSelectProject={handleSelectProject}
+                  onPrefetchProjectDrawer={onPrefetchProjectDrawer}
+                />
+              ) : (
+                <div
+                  onPointerEnter={onPrefetchProjectDrawer}
+                  onFocus={onPrefetchProjectDrawer}
+                >
+                  <MobileProjectsCarousel
+                    projects={featuredProjects}
+                    onSelectProject={handleSelectProject}
+                    resetKey={`${activeCategory}:${searchQuery}`}
+                  />
+                </div>
+              ))}
+
+            {archiveProjects.length > 0 && (
+              <ProjectArchiveTable
+                projects={archiveProjects}
+                heading="More Projects — Archive"
+                onSelectProject={handleSelectProject}
+                onPrefetchProjectDrawer={onPrefetchProjectDrawer}
+              />
+            )}
           </div>
         )}
       </div>

@@ -272,12 +272,14 @@ export function Hero({ onSelectProject }: HeroProps) {
 
   const githubHref = safeHref(contact.githubUrl);
   const linkedinHref = safeHref(contact.linkedinUrl);
-  const hasProjects = projects.length > 0;
+  const featuredProjects = projects.filter((p) => p.featured !== false).slice(0, 5);
+  const heroProjects = featuredProjects.length > 0 ? featuredProjects : projects.slice(0, 5);
+  const hasProjects = heroProjects.length > 0;
 
   return (
     <section
       id="top"
-      className="border-b border-zinc-950/[0.08] bg-[#FCFCFB] pt-6 pb-8 dark:border-white/[0.09] dark:bg-[#09090B] sm:pt-11 sm:pb-12 lg:pt-14 lg:pb-14"
+      className="border-b border-zinc-950/[0.08] bg-[#FCFCFB] pt-8 pb-10 dark:border-white/[0.09] dark:bg-[#09090B] sm:pt-14 sm:pb-16 lg:pt-20 lg:pb-20"
     >
       <div className="mx-auto max-w-5xl px-5 sm:px-6">
         <div
@@ -296,7 +298,7 @@ export function Hero({ onSelectProject }: HeroProps) {
               </span>
             </div>
 
-            <h1 className="hero-stagger-2 mt-3 max-w-[19ch] text-balance text-[1.55rem] leading-[1.15] font-medium tracking-[-0.035em] text-zinc-950 dark:text-zinc-50 min-[375px]:text-[1.8rem] min-[375px]:leading-[1.13] sm:mt-4 sm:text-[2.65rem] sm:leading-[1.08] lg:text-[2.9rem] lg:leading-[1.07]">
+            <h1 className="hero-stagger-2 mt-3 max-w-[18ch] text-balance text-[1.7rem] leading-[1.1] font-medium tracking-[-0.04em] text-zinc-950 dark:text-zinc-50 min-[375px]:text-[1.95rem] min-[375px]:leading-[1.08] sm:mt-4 sm:text-[2.85rem] sm:leading-[1.04] lg:text-[3.15rem] lg:leading-[1.03]">
               {profile.headline}
             </h1>
 
@@ -361,11 +363,11 @@ export function Hero({ onSelectProject }: HeroProps) {
             <div className="hero-stagger-4 min-w-0 lg:col-span-5">
               {isDesktopShowcase ? (
                 <div className="md:max-w-2xl lg:max-w-none">
-                  <HeroShowcase projects={projects} onSelectProject={onSelectProject} />
+                  <HeroShowcase projects={heroProjects} onSelectProject={onSelectProject} />
                 </div>
               ) : (
                 <HeroMobileFeaturedRow
-                  project={projects[0]}
+                  project={heroProjects[0]}
                   onSelectProject={onSelectProject}
                 />
               )}
