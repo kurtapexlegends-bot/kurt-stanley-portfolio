@@ -413,10 +413,7 @@ export default function App() {
         <MemoContactSection prefillInquiry={prefillInquiry} />
       </main>
 
-      <MemoFooter
-        onOpenCommandMenu={handleOpenCommandMenu}
-        inert={mobileMenuOpen}
-      />
+      <MemoFooter inert={mobileMenuOpen} />
 
       {(selectedProject !== null || hasOpenedDrawer) && (
         <Suspense fallback={null}>
