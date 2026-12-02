@@ -31,7 +31,7 @@
         "Supabase",
         "Vercel"
       ],
-      "outcome": "490 automated tests (3,281 passing assertions) across 82 controllers, 61 services, and 222 migrations; deployed live on Vercel + Neon PostgreSQL",
+      "outcome": "Keeping POS sales, PayMongo webhooks, Lalamove dispatches, and multi-vendor inventory atomically consistent across 6 roles on serverless Vercel + Neon PostgreSQL.",
       "problem": "Local Cavite pottery studios managed inventory, staff shifts, payroll, and online orders manually, while buyers struggled to inspect handmade ceramic glazes and dimensions before checkout.",
       "approach": "Built a Laravel 12 + Inertia React platform pairing an interactive WebGL .glb/.gltf 3D product viewer with studio ERP modules, PayMongo HMAC webhooks, Lalamove courier booking, and Supabase real-time chat.",
       "highlights": [
@@ -96,7 +96,7 @@
         "Tailwind CSS v4",
         "PostgreSQL"
       ],
-      "outcome": "128 passing automated tests (976 assertions) across 5 RBAC roles, 66 REST API endpoints, and strict hub_id multi-tenant isolation",
+      "outcome": "Enforcing strict hub_id tenant isolation and FIFO batch-cost inventory deductions across franchise branches without stale analytics rollups or cross-branch data leaks.",
       "problem": "Franchise branches and central hubs needed isolated ordering, inventory, payroll, and analytics flows without cross-hub data leaks or stale cache rollups.",
       "approach": "Separated a slim-controller Laravel REST API (Sanctum + Spatie Permission RBAC and dedicated service classes) from a modular Next.js 16 App Router / React 19 frontend with strict 44px mobile ergonomics.",
       "highlights": [
@@ -161,7 +161,7 @@
         "Zod",
         "Vercel Blob"
       ],
-      "outcome": "Live on Vercel with a 6-chapter Framer Motion storybook, ETag-locked Vercel Blob storage, and HMAC-protected /kingkong RSVP admin",
+      "outcome": "Preventing concurrent RSVP overwrites and unauthorized guest edits on serverless Blob storage using ETag optimistic locking and per-guest SHA-256 edit keys.",
       "problem": "Family event organizers needed a mobile-friendly digital invitation that collects structured RSVPs, updates venue media dynamically, and exports guest lists without spreadsheets.",
       "approach": "Built a Next.js 15 + Framer Motion invitation flow backed by Zod validation, Vercel Blob media publishing, and a protected /kingkong RSVP admin portal.",
       "highlights": [
@@ -227,7 +227,7 @@
         "WebSockets",
         "xterm.js"
       ],
-      "outcome": "Real-time node-pty multiplexing across 31 REST endpoints, 17 WebSocket events, 4 layout modes, and 3 backend test suites (31 assertions)",
+      "outcome": "Multiplexing bidirectional node-pty terminal streams and stripping raw ANSI control noise into clean, relayable inter-agent chat without stalling active CLI sessions.",
       "problem": "Running multiple AI coding CLIs in separate terminal windows made cross-agent handoffs, output parsing, and workspace switching noisy and fragmented.",
       "approach": "Built an Electron + Express/WebSocket desktop app wrapping node-pty sessions and xterm.js split viewports alongside an ANSI-scrubbed swarm chat canvas.",
       "highlights": [
@@ -255,7 +255,7 @@
         "Webview UI",
         "CLI"
       ],
-      "outcome": "Reclaims 80%–95%+ of session tokens via turn-aware hybrid compaction across 5 VS Code commands, 9 CLI subcommands, and 5 passing test suites",
+      "outcome": "Compacting live AI session transcripts in place without corrupting active tool-call history or losing file-edit context, backed by atomic writes and one-step rollback.",
       "problem": "Long AI coding sessions quietly saturate context windows and degrade model recall without clear visibility into token growth or safe recovery checkpoints.",
       "approach": "Engineered a TypeScript VS Code extension and ag-context CLI that watches session transcript logs in real time, visualizes capacity risk, and compacts transcripts safely.",
       "highlights": [

@@ -147,7 +147,7 @@ export function formatSingleProjectReply(
 
   const metaLines = [
     `Role: ${project.role} (${project.timeline})`,
-    `Outcome: ${project.outcome}`,
+    `Key Challenge: ${project.outcome}`,
     `Stack: ${project.stack.join(', ')}`,
   ];
   if (mediaSummary) {

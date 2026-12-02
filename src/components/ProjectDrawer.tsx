@@ -306,7 +306,7 @@ export function ProjectDrawer({
 
             <div className="rounded-r-md border-l-2 border-zinc-950 bg-[#FCFCFB] px-4 py-3.5 dark:border-zinc-100 dark:bg-[#09090B]">
               <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-zinc-500 dark:text-zinc-400">
-                Outcome
+                Key Challenge
               </p>
               <p className="mt-1 max-w-[58ch] text-[15px] font-medium leading-7 text-zinc-950 dark:text-zinc-50">
                 {renderedProject.outcome}
