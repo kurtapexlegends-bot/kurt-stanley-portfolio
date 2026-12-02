@@ -8,19 +8,18 @@ import {
   type GitHubActivityPayload,
 } from '../../utils/githubClient';
 import { safeHref } from '../../utils/url';
+import {
+  ContributionGrid,
+  LEVEL_CLASSES,
+  LEVEL_LABELS,
+  type PrecomputedDay,
+  type PrecomputedWeek,
+} from './ContributionGrid';
 
 export interface GitHubContributionsProps {
   githubUrl?: string;
   isVisible: boolean;
 }
-
-const LEVEL_CLASSES: Record<ContributionLevel, string> = {
-  0: 'bg-zinc-950/[0.05] dark:bg-white/[0.06]',
-  1: 'bg-zinc-950/[0.18] dark:bg-zinc-100/[0.22]',
-  2: 'bg-zinc-950/[0.40] dark:bg-zinc-100/[0.45]',
-  3: 'bg-zinc-950/[0.68] dark:bg-zinc-100/[0.72]',
-  4: 'bg-zinc-950 dark:bg-zinc-100',
-};
 
 const MONTH_FORMATTER = new Intl.DateTimeFormat('en-US', {
   month: 'short',
@@ -34,7 +33,13 @@ const FULL_DATE_FORMATTER = new Intl.DateTimeFormat('en-US', {
   timeZone: 'UTC',
 });
 
-const SKELETON_WEEKS = Array.from({ length: 52 });
+const SHORT_DATE_FORMATTER = new Intl.DateTimeFormat('en-US', {
+  month: 'short',
+  day: 'numeric',
+  timeZone: 'UTC',
+});
+
+const SKELETON_WEEKS = Array.from({ length: 53 });
 const SKELETON_DAYS = Array.from({ length: 7 });
 
 function formatDayReadout(day: ContributionDay): string {
@@ -42,122 +47,6 @@ function formatDayReadout(day: ContributionDay): string {
   if (day.count === 0) return `No contributions on ${formattedDate}`;
   return `${day.count} ${day.count === 1 ? 'contribution' : 'contributions'} on ${formattedDate}`;
 }
-
-interface PrecomputedDay extends ContributionDay {
-  flatIdx: number;
-  readout: string;
-}
-
-interface PrecomputedWeek {
-  padKeys: number[];
-  days: PrecomputedDay[];
-}
-
-interface ContributionGridProps {
-  weeks: PrecomputedWeek[];
-  monthMarkers: Array<{ colIndex: number; label: string }>;
-  totalLabel: string;
-  onHoverIdx: (idx: number | null) => void;
-  onToggleIdx: (idx: number, cellEl: HTMLElement) => void;
-}
-
-const ContributionGrid = memo(function ContributionGrid({
-  weeks,
-  monthMarkers,
-  totalLabel,
-  onHoverIdx,
-  onToggleIdx,
-}: ContributionGridProps) {
-  const scrollRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const el = scrollRef.current;
-    if (el) el.scrollLeft = el.scrollWidth;
-  }, [weeks]);
-
-  return (
-    <div
-      ref={scrollRef}
-      onMouseLeave={() => onHoverIdx(null)}
-      onMouseOver={(e) => {
-        const target = e.target instanceof HTMLElement ? e.target : null;
-        const idxAttr = target?.dataset.dayIdx;
-        if (idxAttr !== undefined) {
-          onHoverIdx(Number(idxAttr));
-        }
-      }}
-      onClick={(e) => {
-        const target = e.target instanceof HTMLElement ? e.target : null;
-        const idxAttr = target?.dataset.dayIdx;
-        if (idxAttr !== undefined && target) {
-          onToggleIdx(Number(idxAttr), target);
-        }
-      }}
-      tabIndex={0}
-      role="region"
-      aria-label={totalLabel}
-      className="no-scrollbar overflow-x-auto overscroll-x-contain pb-1 [--gh-cell:13px] [mask-image:linear-gradient(to_right,transparent_0%,black_20px,black_100%)] sm:[--gh-cell:11px] sm:[mask-image:none]"
-    >
-      <div className="inline-flex flex-col gap-1.5">
-        <div className="relative h-4 sm:pl-8">
-          <div
-            className="relative grid gap-[3px]"
-            style={{
-              gridTemplateColumns: `repeat(${weeks.length}, var(--gh-cell))`,
-            }}
-          >
-            {monthMarkers.map((marker) => (
-              <span
-                key={`${marker.label}-${marker.colIndex}`}
-                style={{ gridColumnStart: marker.colIndex + 1 }}
-                className="font-mono text-[10px] leading-none text-zinc-500 dark:text-zinc-400"
-              >
-                {marker.label}
-              </span>
-            ))}
-          </div>
-        </div>
-
-        <div className="flex items-start gap-2">
-          <div
-            aria-hidden="true"
-            className="hidden w-6 shrink-0 grid-rows-7 gap-[3px] font-mono text-[10px] leading-[11px] text-zinc-500 dark:text-zinc-400 sm:grid"
-          >
-            <span />
-            <span>Mon</span>
-            <span />
-            <span>Wed</span>
-            <span />
-            <span>Fri</span>
-            <span />
-          </div>
-
-          <div className="inline-flex gap-[3px]">
-            {weeks.map((week, weekIdx) => (
-              <div key={weekIdx} className="grid grid-rows-7 gap-[3px]">
-                {week.padKeys.map((padIdx) => (
-                  <span
-                    key={`pad-${padIdx}`}
-                    className="h-[var(--gh-cell)] w-[var(--gh-cell)]"
-                    aria-hidden="true"
-                  />
-                ))}
-                {week.days.map((day) => (
-                  <span
-                    key={day.date}
-                    data-day-idx={day.flatIdx}
-                    title={day.readout}
-                    className={`block h-[var(--gh-cell)] w-[var(--gh-cell)] cursor-pointer rounded-[2px] transition-opacity duration-100 hover:ring-1 hover:ring-zinc-950/60 data-[selected=true]:ring-1 data-[selected=true]:ring-zinc-950/70 dark:hover:ring-white/60 dark:data-[selected=true]:ring-white/75 ${LEVEL_CLASSES[day.level]}`}
-                  />
-                ))}
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-});
 
 /** Lazily loaded monochrome GitHub contributions heatmap paired with Experience & Skills. */
 export const GitHubContributions = memo(function GitHubContributions({
@@ -176,6 +65,7 @@ export const GitHubContributions = memo(function GitHubContributions({
   const [hasError, setHasError] = useState(false);
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
   const [selectedIdx, setSelectedIdx] = useState<number | null>(null);
+  const [activeLevelFilter, setActiveLevelFilter] = useState<ContributionLevel | null>(null);
 
   const fallbackProfileHref = safeHref(githubUrl);
 
@@ -225,33 +115,34 @@ export const GitHubContributions = memo(function GitHubContributions({
 
   const calendar = useMemo(() => {
     if (!activity) return null;
-    const markers: Array<{ colIndex: number; label: string }> = [];
+    const rawMarkers: Array<{ colIndex: number; label: string }> = [];
     const flatDays: PrecomputedDay[] = [];
     const weeks: PrecomputedWeek[] = [];
     let lastMonth = -1;
-    let lastCol = -4;
+    let peakDay: ContributionDay | null = null;
 
     activity.weeks.forEach((week, colIndex) => {
       const firstDay = week[0];
       const firstWeekday = firstDay
         ? new Date(`${firstDay.date}T00:00:00Z`).getUTCDay()
         : 0;
+
       if (firstDay) {
         const firstDate = new Date(`${firstDay.date}T00:00:00Z`);
         const month = firstDate.getUTCMonth();
         if (month !== lastMonth) {
-          if (colIndex - lastCol >= 3) {
-            markers.push({
-              colIndex,
-              label: MONTH_FORMATTER.format(firstDate),
-            });
-            lastCol = colIndex;
-          }
+          rawMarkers.push({
+            colIndex,
+            label: MONTH_FORMATTER.format(firstDate),
+          });
           lastMonth = month;
         }
       }
 
       const preDays: PrecomputedDay[] = week.map((day) => {
+        if (!peakDay || day.count > peakDay.count) {
+          peakDay = day;
+        }
         const flatIdx = flatDays.length;
         const preDay: PrecomputedDay = {
           ...day,
@@ -268,10 +159,33 @@ export const GitHubContributions = memo(function GitHubContributions({
       });
     });
 
+    // Drop a leading 1-2 week stub if the next month starts right beside it (prevents dropping Dec).
+    const markers = rawMarkers.filter((marker, idx) => {
+      if (idx === 0 && rawMarkers[1] && rawMarkers[1].colIndex - marker.colIndex < 3) {
+        return false;
+      }
+      if (idx > 0 && marker.colIndex - rawMarkers[idx - 1].colIndex < 3) {
+        return false;
+      }
+      return true;
+    });
+
+    const totalDays = flatDays.length || 365;
+    const consistencyPct = Math.round((activity.activeDays / totalDays) * 100);
+    const weeklyAvg = Math.round(activity.totalContributions / Math.max(1, weeks.length));
+    const resolvedPeak = peakDay as ContributionDay | null;
+    const peakDateLabel = resolvedPeak
+      ? SHORT_DATE_FORMATTER.format(new Date(`${resolvedPeak.date}T00:00:00Z`))
+      : '';
+
     return {
       monthMarkers: markers,
       flatDays,
       weeks,
+      consistencyPct,
+      weeklyAvg,
+      peakCount: resolvedPeak?.count ?? 0,
+      peakDateLabel,
       totalLabel: `${activity.totalContributions.toLocaleString()} GitHub contributions in the last year across ${activity.activeDays} active days`,
     };
   }, [activity]);
@@ -313,16 +227,9 @@ export const GitHubContributions = memo(function GitHubContributions({
       className="mt-10 border-t border-zinc-950/[0.08] pt-8 dark:border-white/[0.09] sm:mt-12 sm:pt-10"
     >
       <div className="flex flex-wrap items-baseline justify-between gap-2 pb-4 sm:pb-5">
-        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-          <h3 className="font-mono text-[11px] uppercase tracking-[0.08em] text-zinc-500 dark:text-zinc-400">
-            GitHub Activity
-          </h3>
-          {activity && (
-            <span className="font-mono text-xs tabular-nums text-zinc-700 dark:text-zinc-300">
-              {activity.totalContributions.toLocaleString()} contributions in the last year
-            </span>
-          )}
-        </div>
+        <h3 className="font-mono text-[11px] uppercase tracking-[0.08em] text-zinc-500 dark:text-zinc-400">
+          GitHub Activity
+        </h3>
 
         {profileHref && (
           <a
@@ -342,31 +249,6 @@ export const GitHubContributions = memo(function GitHubContributions({
           isVisible ? 'reveal-visible' : ''
         }`}
       >
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute top-2 left-2.5 select-none font-mono text-[10px] leading-none text-zinc-950/25 dark:text-white/25"
-        >
-          +
-        </span>
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute top-2 right-2.5 select-none font-mono text-[10px] leading-none text-zinc-950/25 dark:text-white/25"
-        >
-          +
-        </span>
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute bottom-2 left-2.5 select-none font-mono text-[10px] leading-none text-zinc-950/25 dark:text-white/25"
-        >
-          +
-        </span>
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute right-2.5 bottom-2 select-none font-mono text-[10px] leading-none text-zinc-950/25 dark:text-white/25"
-        >
-          +
-        </span>
-
         {hasError ? (
           <div className="flex flex-col items-start justify-between gap-3 py-4 sm:flex-row sm:items-center">
             <p className="text-sm text-zinc-600 dark:text-zinc-400">
@@ -386,19 +268,28 @@ export const GitHubContributions = memo(function GitHubContributions({
           </div>
         ) : !activity ? (
           <div aria-busy="true" aria-label="Loading GitHub contribution heatmap">
-            <div className="overflow-hidden pb-1 [--gh-cell:13px] sm:[--gh-cell:11px]">
-              <div className="inline-flex min-w-full justify-between gap-[3px] pt-5">
-                {SKELETON_WEEKS.map((_, wIdx) => (
-                  <div key={wIdx} className="flex flex-col gap-[3px]">
-                    {SKELETON_DAYS.map((__, dIdx) => (
-                      <span
-                        key={dIdx}
-                        className="h-[var(--gh-cell)] w-[var(--gh-cell)] rounded-[2px] bg-zinc-950/[0.04] dark:bg-white/[0.05]"
-                      />
-                    ))}
-                  </div>
-                ))}
-              </div>
+            <div className="mb-4 grid grid-cols-2 gap-3 border-b border-zinc-950/[0.06] pb-4 dark:border-white/[0.08] sm:grid-cols-4">
+              {Array.from({ length: 4 }).map((_, i) => (
+                <div key={i} className="space-y-1.5">
+                  <div className="h-2.5 w-16 rounded bg-zinc-950/[0.06] dark:bg-white/[0.07]" />
+                  <div className="h-5 w-20 rounded bg-zinc-950/[0.08] dark:bg-white/[0.09]" />
+                </div>
+              ))}
+            </div>
+            <div
+              className="grid gap-[3px] pt-4"
+              style={{ gridTemplateColumns: `repeat(${SKELETON_WEEKS.length}, minmax(0, 1fr))` }}
+            >
+              {SKELETON_WEEKS.map((_, wIdx) => (
+                <div key={wIdx} className="grid grid-rows-7 gap-[3px]">
+                  {SKELETON_DAYS.map((__, dIdx) => (
+                    <span
+                      key={dIdx}
+                      className="aspect-square w-full rounded-[2px] bg-zinc-950/[0.04] dark:bg-white/[0.05]"
+                    />
+                  ))}
+                </div>
+              ))}
             </div>
             <div className="mt-3 flex items-center justify-between border-t border-zinc-950/[0.06] pt-3 font-mono text-[11px] text-zinc-500 dark:border-white/[0.08] dark:text-zinc-400">
               <span>Loading contribution history...</span>
@@ -406,32 +297,103 @@ export const GitHubContributions = memo(function GitHubContributions({
           </div>
         ) : calendar && activity ? (
           <div>
+            <dl className="mb-4 grid grid-cols-2 gap-x-4 gap-y-3 border-b border-zinc-950/[0.06] pb-4 dark:border-white/[0.08] sm:grid-cols-4">
+              <div>
+                <dt className="font-mono text-[10px] uppercase tracking-[0.08em] text-zinc-500 dark:text-zinc-400">
+                  Last 12 Months
+                </dt>
+                <dd className="mt-1 font-mono text-base font-medium tabular-nums text-zinc-950 dark:text-zinc-50">
+                  {activity.totalContributions.toLocaleString()}
+                </dd>
+              </div>
+              <div>
+                <dt className="font-mono text-[10px] uppercase tracking-[0.08em] text-zinc-500 dark:text-zinc-400">
+                  Active Days
+                </dt>
+                <dd className="mt-1 font-mono text-base font-medium tabular-nums text-zinc-950 dark:text-zinc-50">
+                  {activity.activeDays}{' '}
+                  <span className="text-xs font-normal text-zinc-500 dark:text-zinc-400">
+                    ({calendar.consistencyPct}%)
+                  </span>
+                </dd>
+              </div>
+              <div>
+                <dt className="font-mono text-[10px] uppercase tracking-[0.08em] text-zinc-500 dark:text-zinc-400">
+                  Streak
+                </dt>
+                <dd className="mt-1 font-mono text-base font-medium tabular-nums text-zinc-950 dark:text-zinc-50">
+                  {activity.longestStreak}d{' '}
+                  <span className="text-xs font-normal text-zinc-500 dark:text-zinc-400">
+                    best · {activity.currentStreak}d now
+                  </span>
+                </dd>
+              </div>
+              <div>
+                <dt className="font-mono text-[10px] uppercase tracking-[0.08em] text-zinc-500 dark:text-zinc-400">
+                  Weekly Avg
+                </dt>
+                <dd className="mt-1 font-mono text-base font-medium tabular-nums text-zinc-950 dark:text-zinc-50">
+                  {calendar.weeklyAvg}{' '}
+                  {calendar.peakCount > 0 && (
+                    <span className="text-xs font-normal text-zinc-500 dark:text-zinc-400">
+                      · {calendar.peakCount} peak ({calendar.peakDateLabel})
+                    </span>
+                  )}
+                </dd>
+              </div>
+            </dl>
+
             <ContributionGrid
               weeks={calendar.weeks}
               monthMarkers={calendar.monthMarkers}
               totalLabel={calendar.totalLabel}
+              activeLevelFilter={activeLevelFilter}
               onHoverIdx={handleHoverIdx}
               onToggleIdx={handleToggleIdx}
             />
 
-            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-zinc-950/[0.06] pt-3 font-mono text-[11px] tabular-nums text-zinc-500 dark:border-white/[0.08] dark:text-zinc-400">
-              <span>
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-zinc-950/[0.06] pt-3 font-mono text-[11px] tabular-nums dark:border-white/[0.08]">
+              <span
+                className={
+                  activeDayReadout
+                    ? 'font-medium text-zinc-950 dark:text-zinc-50'
+                    : 'text-zinc-500 dark:text-zinc-400'
+                }
+              >
                 {activeDayReadout ??
-                  `${activity.activeDays} active days · ${activity.currentStreak}d current streak · ${activity.longestStreak}d best`}
+                  (activeLevelFilter !== null
+                    ? `Filtering: ${LEVEL_LABELS[activeLevelFilter]} (click again to reset)`
+                    : 'Hover or tap any day to inspect activity')}
               </span>
 
               <div className="flex items-center gap-2">
                 <span className="text-[10px] text-zinc-400 dark:text-zinc-500 sm:hidden">
                   Swipe for earlier months
                 </span>
-                <div className="flex items-center gap-1.5" aria-hidden="true">
+                <div className="flex items-center gap-1.5 text-zinc-500 dark:text-zinc-400">
                   <span>Less</span>
-                  {([0, 1, 2, 3, 4] as const).map((lvl) => (
-                    <span
-                      key={lvl}
-                      className={`h-[10px] w-[10px] rounded-[2px] ${LEVEL_CLASSES[lvl]}`}
-                    />
-                  ))}
+                  {([0, 1, 2, 3, 4] as const).map((lvl) => {
+                    const isActive = activeLevelFilter === lvl;
+                    return (
+                      <button
+                        key={lvl}
+                        type="button"
+                        aria-pressed={isActive}
+                        aria-label={`Filter heatmap by ${LEVEL_LABELS[lvl].toLowerCase()}`}
+                        title={`Filter: ${LEVEL_LABELS[lvl]}`}
+                        onClick={() =>
+                          setActiveLevelFilter((prev) => (prev === lvl ? null : lvl))
+                        }
+                        className={`h-[11px] w-[11px] rounded-[2px] transition-transform hover:scale-110 ${
+                          LEVEL_CLASSES[lvl]
+                        } ${
+                          isActive
+                            ? 'ring-1 ring-zinc-950 ring-offset-1 dark:ring-white dark:ring-offset-[#111113]'
+                            : ''
+                        }`}
+                      />
+                    );
+                  })}
                   <span>More</span>
                 </div>
               </div>
