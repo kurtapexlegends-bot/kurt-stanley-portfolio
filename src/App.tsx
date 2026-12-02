@@ -20,6 +20,7 @@ import {
 import { scrollToContactMessage } from './utils/scrollToSection';
 import { useColorScheme } from './utils/theme';
 import { toast } from './utils/toast';
+import { trackEvent } from './utils/analytics';
 
 const loadProjectDrawer = () =>
   import('./components/ProjectDrawer').then((m) => ({ default: m.ProjectDrawer }));
@@ -189,6 +190,7 @@ export default function App() {
         setActiveProjectList(null);
       }
       setHasOpenedDrawer(true);
+      trackEvent('project_opened', { project: project.id });
       selectedProjectIdRef.current = project.id;
       setSelectedProjectId(project.id);
       const url = new URL(window.location.href);
@@ -261,10 +263,13 @@ export default function App() {
     setChatOpen(true);
   }, []);
 
+  useEffect(() => { if (chatOpen) trackEvent('chatbot_opened'); }, [chatOpen]);
+
   const handleOpenResume = useCallback(() => {
     setMobileMenuOpen(false);
     setHasOpenedResume(true);
     setResumeOpen(true);
+    trackEvent('resume_opened');
   }, []);
 
   const handleCloseResume = useCallback(() => {
