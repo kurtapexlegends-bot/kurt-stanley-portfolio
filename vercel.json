@@ -140,7 +140,7 @@
       ]
     },
     {
-      "source": "/api/((?!github$).*)",
+      "source": "/api/((?!github$|og$).*)",
       "headers": [
         {
           "key": "Cache-Control",
@@ -158,6 +158,22 @@
     }
   ],
   "rewrites": [
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "query",
+          "key": "project",
+          "value": "(?<project>[a-z0-9-]+)"
+        },
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(Twitterbot|facebookexternalhit|LinkedInBot|Slackbot|Discordbot|WhatsApp|TelegramBot|Applebot|embedly|quora|outbrain|pinterest|vkShare|W3C_Validator).*"
+        }
+      ],
+      "destination": "/api/og?project=:project"
+    },
     {
       "source": "/((?!api/|assets/|demos/|fonts/|projects/|_next/|__nextjs_font/|build/|og-image\\.png|favicon\\.svg|favicon\\.ico|robots\\.txt|Kurt-Stanley-Resume\\.pdf).*)",
       "destination": "/index.html"
