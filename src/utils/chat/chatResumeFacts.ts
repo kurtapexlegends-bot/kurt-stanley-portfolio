@@ -79,7 +79,7 @@ export function buildPortfolioSystemPrompt(
       return [
         `- ${p.title} (${p.category}, ${p.year}, role: ${p.role})`,
         `  Summary: ${p.summary}`,
-        `  Outcome: ${p.outcome}`,
+        `  Key Challenge: ${p.outcome}`,
         `  Problem/Approach: ${p.problem} / ${p.approach}`,
         `  Stack: ${p.stack.join(', ')}`,
         `  Highlights: ${p.highlights.join(' | ')}`,

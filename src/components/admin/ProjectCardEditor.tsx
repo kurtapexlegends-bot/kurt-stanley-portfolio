@@ -263,7 +263,7 @@ export function ProjectCardEditor({
             />
             <ProjectInputField
               id={`${base}-outcome`}
-              label="Outcome Metric"
+              label="Key Challenge"
               value={project.outcome}
               onChange={(outcome) => onUpdate({ outcome })}
             />
