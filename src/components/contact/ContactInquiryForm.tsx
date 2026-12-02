@@ -58,7 +58,7 @@ export function ContactInquiryForm({
             value={name}
             onChange={(e) => onNameChange(e.target.value)}
             data-error="contact-name-error"
-            placeholder="Jordan Santos"
+            placeholder="John Smith"
             className="portfolio-field mt-1.5 block min-h-[44px] w-full rounded-md border border-zinc-950/[0.12] bg-white px-3 py-2 text-base text-zinc-950 placeholder:text-zinc-500 aria-[invalid=true]:placeholder:text-zinc-600 transition-[color,background-color,border-color] duration-150 motion-reduce:transition-none hover:border-zinc-950/25 dark:border-white/[0.14] dark:bg-[#09090B] dark:text-zinc-100 dark:placeholder:text-zinc-400 dark:aria-[invalid=true]:placeholder:text-zinc-400 dark:hover:border-white/30 sm:text-sm"
           />
           <div
@@ -86,7 +86,7 @@ export function ContactInquiryForm({
             value={email}
             onChange={(e) => onEmailChange(e.target.value)}
             data-error="contact-email-error"
-            placeholder="jordan@company.com"
+            placeholder="john@example.com"
             className="portfolio-field mt-1.5 block min-h-[44px] w-full rounded-md border border-zinc-950/[0.12] bg-white px-3 py-2 text-base text-zinc-950 placeholder:text-zinc-500 aria-[invalid=true]:placeholder:text-zinc-600 transition-[color,background-color,border-color] duration-150 motion-reduce:transition-none hover:border-zinc-950/25 dark:border-white/[0.14] dark:bg-[#09090B] dark:text-zinc-100 dark:placeholder:text-zinc-400 dark:aria-[invalid=true]:placeholder:text-zinc-400 dark:hover:border-white/30 sm:text-sm"
           />
           <div
@@ -94,7 +94,7 @@ export function ContactInquiryForm({
             className="field-error mt-1.5 items-center gap-1.5 text-xs text-red-700 dark:text-red-400"
           >
             <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            <span>Enter a valid email address such as you@company.com.</span>
+            <span>Enter a valid email address such as john@example.com.</span>
           </div>
         </div>
       </div>
