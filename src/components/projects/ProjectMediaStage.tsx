@@ -19,8 +19,14 @@ const loadProjectDemoFrame = () =>
     default: m.ProjectDemoFrame,
   }));
 
+const loadDevToolInteractivePreview = () =>
+  import('./DevToolInteractivePreview').then((m) => ({
+    default: m.DevToolInteractivePreview,
+  }));
+
 const LazyProjectArchitectureDiagram = lazy(loadProjectArchitectureDiagram);
 const LazyProjectDemoFrame = lazy(loadProjectDemoFrame);
+const LazyDevToolInteractivePreview = lazy(loadDevToolInteractivePreview);
 
 export interface ProjectMediaStageProps {
   project: ProjectItem;
@@ -118,6 +124,9 @@ export function ProjectMediaStage({
   }, [project.id, isOpen, initialTab, initialTabNonce]);
 
   const hasDemo = hasProjectDemo(project.id);
+  const hasDevToolPreview =
+    project.id === 'antigravity-context-tracker' || project.id === 'matter';
+  const hasInteractivePreview = hasDemo || hasDevToolPreview;
   const chrome = getChromeLabel(project);
   const walkthroughSrc = safeHref(project.walkthroughUrl, {
     httpsOrRootOnly: true,
@@ -255,7 +264,7 @@ export function ProjectMediaStage({
         className={`relative w-full overflow-hidden bg-zinc-50 dark:bg-zinc-900 ${
           effectiveViewMode === 'architecture'
             ? 'min-h-[300px]'
-            : effectiveViewMode === 'preview' && hasDemo
+            : effectiveViewMode === 'preview' && hasInteractivePreview
               ? 'min-h-[400px]'
               : 'aspect-[16/10]'
         }`}
@@ -278,7 +287,26 @@ export function ProjectMediaStage({
               </div>
             }
           >
-            <LazyProjectDemoFrame projectId={project.id} />
+            <LazyProjectDemoFrame
+              projectId={project.id}
+              mobileImageUrl={project.mobileImageUrl}
+              imageUrl={imageSrc}
+              title={project.title}
+            />
+          </Suspense>
+        ) : effectiveViewMode === 'preview' && hasDevToolPreview ? (
+          <Suspense
+            fallback={
+              <div className="flex h-[400px] w-full items-center justify-center bg-[#FCFCFB] font-mono text-[11px] text-zinc-500 dark:bg-[#0D0D10] dark:text-zinc-400">
+                Loading interactive preview...
+              </div>
+            }
+          >
+            <LazyDevToolInteractivePreview
+              projectId={
+                project.id as 'antigravity-context-tracker' | 'matter'
+              }
+            />
           </Suspense>
         ) : effectiveViewMode === 'walkthrough' && walkthroughSrc ? (
           hasVideoError ? (
@@ -397,7 +425,7 @@ export function ProjectMediaStage({
         )}
       </div>
 
-      {effectiveViewMode === 'preview' && !hasDemo && screens.length > 1 && (
+      {effectiveViewMode === 'preview' && !hasInteractivePreview && screens.length > 1 && (
         <ProjectGalleryStrip
           screens={screens}
           activeIndex={safeScreenIndex}
@@ -416,7 +444,7 @@ export function ProjectMediaStage({
         />
       )}
 
-      {effectiveViewMode === 'preview' && !hasDemo && screens.length <= 1 && hasValidMobile && (
+      {effectiveViewMode === 'preview' && !hasInteractivePreview && screens.length <= 1 && hasValidMobile && (
         <div className="flex items-center justify-between border-t border-zinc-950/[0.08] bg-[#FCFCFB] px-3 py-1.5 dark:border-white/[0.09] dark:bg-[#0D0D10] sm:hidden">
           <span className="font-mono text-[11px] text-zinc-500 dark:text-zinc-400">
             {mobileFrameMode === 'desktop' ? 'Desktop preview' : 'Mobile preview'}
