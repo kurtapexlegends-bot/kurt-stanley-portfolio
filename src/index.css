@@ -144,19 +144,23 @@ body {
 @keyframes hero-enter {
   from {
     opacity: 0;
+    filter: blur(6px);
     transform: translateY(8px);
   }
   to {
     opacity: 1;
+    filter: blur(0);
     transform: translateY(0);
   }
 }
 
 @keyframes hero-enter-lcp {
   from {
+    filter: blur(5px);
     transform: translateY(6px);
   }
   to {
+    filter: blur(0);
     transform: translateY(0);
   }
 }
@@ -173,19 +177,19 @@ body {
 }
 
 .hero-stagger-1 {
-  animation: hero-enter 280ms var(--ease-out) 0ms both;
+  animation: hero-enter 380ms var(--ease-out) 0ms both;
 }
 
 .hero-stagger-2 {
-  animation: hero-enter-lcp 300ms var(--ease-out) 0ms both;
+  animation: hero-enter-lcp 440ms var(--ease-out) 0ms both;
 }
 
 .hero-stagger-3 {
-  animation: hero-enter-lcp 300ms var(--ease-out) 40ms both;
+  animation: hero-enter-lcp 460ms var(--ease-out) 60ms both;
 }
 
 .hero-stagger-4 {
-  animation: hero-enter-lcp 300ms var(--ease-out) 60ms both;
+  animation: hero-enter-lcp 480ms var(--ease-out) 110ms both;
 }
 
 @keyframes hero-showcase-fill {

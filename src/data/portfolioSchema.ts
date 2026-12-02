@@ -13,6 +13,7 @@ export interface ProjectMediaItem {
 export interface ProjectItem {
   id: string;
   index?: string;
+  featured?: boolean;
   year: string;
   category: ProjectCategory;
   title: string;
@@ -360,6 +361,12 @@ function sanitizeProject(
   };
 
   if (raw.index !== undefined) sanitized.index = raw.index;
+  if (raw.featured !== undefined) {
+    if (typeof raw.featured !== 'boolean') {
+      return { ok: false, error: `Project #${idx + 1} featured must be a boolean.` };
+    }
+    sanitized.featured = raw.featured;
+  }
   if (raw.previewType !== undefined) sanitized.previewType = raw.previewType as PreviewType;
   if (rootOrHttpsRes.values.imageUrl !== undefined) {
     sanitized.imageUrl = rootOrHttpsRes.values.imageUrl;
