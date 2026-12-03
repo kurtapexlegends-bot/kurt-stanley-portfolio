@@ -22,14 +22,10 @@ import { useColorScheme } from './utils/theme';
 import { toast } from './utils/toast';
 import { trackEvent } from './utils/analytics';
 
-const loadProjectDrawer = () =>
-  import('./components/ProjectDrawer').then((m) => ({ default: m.ProjectDrawer }));
-const loadCommandPalette = () =>
-  import('./components/CommandPalette').then((m) => ({ default: m.CommandPalette }));
-const loadPortfolioChatbot = () =>
-  import('./components/PortfolioChatbot').then((m) => ({ default: m.PortfolioChatbot }));
-const loadResumeModal = () =>
-  import('./components/ResumeModal').then((m) => ({ default: m.ResumeModal }));
+const loadProjectDrawer = () => import('./components/ProjectDrawer').then((m) => ({ default: m.ProjectDrawer }));
+const loadCommandPalette = () => import('./components/CommandPalette').then((m) => ({ default: m.CommandPalette }));
+const loadPortfolioChatbot = () => import('./components/PortfolioChatbot').then((m) => ({ default: m.PortfolioChatbot }));
+const loadResumeModal = () => import('./components/ResumeModal').then((m) => ({ default: m.ResumeModal }));
 
 const LazyProjectDrawer = lazy(loadProjectDrawer);
 const LazyCommandPalette = lazy(loadCommandPalette);
@@ -52,6 +48,9 @@ const AdminEditor = import.meta.env.DEV
   : null;
 const DevUnlockBar = import.meta.env.DEV
   ? lazy(() => import('./components/DevUnlockBar').then((m) => ({ default: m.DevUnlockBar })))
+  : null;
+const ProdInquiriesPortal = !import.meta.env.DEV
+  ? lazy(() => import('./components/admin/ProdInquiriesPortal').then((m) => ({ default: m.ProdInquiriesPortal })))
   : null;
 
 export default function App() {
@@ -358,28 +357,30 @@ export default function App() {
     });
   }, []);
 
-  if (import.meta.env.DEV && isKurtAccessPath(pathname) && AdminGate && AdminEditor) {
-    return (
-      <Suspense
-        fallback={
-          <div className="flex min-h-screen items-center justify-center bg-[#FCFCFB] font-mono text-xs text-zinc-600 dark:bg-[#09090B] dark:text-zinc-400">
-            Loading editor...
-          </div>
-        }
-      >
-        {!unlocked ? (
-          <AdminGate
-            onUnlock={() => setUnlocked(true)}
-            onBackHome={() => navigate('/')}
-          />
-        ) : (
-          <AdminEditor
-            onLock={() => setUnlocked(false)}
-            onViewSite={() => navigate('/')}
-          />
-        )}
-      </Suspense>
+  if (isKurtAccessPath(pathname)) {
+    const fallback = (
+      <div className="flex min-h-screen items-center justify-center bg-[#FCFCFB] font-mono text-xs text-zinc-600 dark:bg-[#09090B] dark:text-zinc-400">
+        {import.meta.env.DEV ? 'Loading editor...' : 'Loading inbox...'}
+      </div>
     );
+    if (import.meta.env.DEV && AdminGate && AdminEditor) {
+      return (
+        <Suspense fallback={fallback}>
+          {!unlocked ? (
+            <AdminGate onUnlock={() => setUnlocked(true)} onBackHome={() => navigate('/')} />
+          ) : (
+            <AdminEditor onLock={() => setUnlocked(false)} onViewSite={() => navigate('/')} />
+          )}
+        </Suspense>
+      );
+    }
+    if (!import.meta.env.DEV && ProdInquiriesPortal) {
+      return (
+        <Suspense fallback={fallback}>
+          <ProdInquiriesPortal onBackHome={() => navigate('/')} />
+        </Suspense>
+      );
+    }
   }
 
   return (
@@ -406,14 +407,8 @@ export default function App() {
 
       <main id="main-content" inert={mobileMenuOpen}>
         <MemoHero onSelectProject={handleSelectProject} />
-        <MemoProjectsSection
-          onSelectProject={handleSelectProject}
-          onPrefetchProjectDrawer={prefetchProjectDrawer}
-        />
-        <MemoExperienceSection
-          onAskSkill={handleAskSkill}
-          onOpenResume={handleOpenResume}
-        />
+        <MemoProjectsSection onSelectProject={handleSelectProject} onPrefetchProjectDrawer={prefetchProjectDrawer} />
+        <MemoExperienceSection onAskSkill={handleAskSkill} onOpenResume={handleOpenResume} />
         <MemoServicesSection onInquireService={handleInquireService} />
         <MemoContactSection prefillInquiry={prefillInquiry} />
       </main>

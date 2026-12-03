@@ -135,11 +135,18 @@ function checkCspScriptHash(vercelConfig) {
   };
 }
 
-// 4. Production bundle isolation: zero dev-only admin strings in dist/assets/*.js
+// 4. Production bundle isolation: zero dev-only CMS editor, key-hash, or dev-middleware strings in dist/assets/*.js
 function checkDistAdminIsolation() {
   const distDir = join(ROOT, 'dist');
   const assetsDir = join(distDir, 'assets');
-  const forbidden = ['AdminEditor', 'AdminGate', 'kurtaccess', 'portfolio_overrides_v2'];
+  const forbidden = [
+    'AdminEditor',
+    'AdminGate',
+    'DevUnlockBar',
+    'portfolio_overrides_v2',
+    'kurtaccess_session_hash_v1',
+    '/__kurtaccess/',
+  ];
 
   if (!existsSync(distDir) || !existsSync(assetsDir)) {
     return {
