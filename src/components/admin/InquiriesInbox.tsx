@@ -28,6 +28,8 @@ import {
 
 interface InquiriesInboxProps {
   onUnreadCountChange?: (count: number) => void;
+  onUnauthorized?: () => void;
+  overline?: string;
 }
 
 type StatusFilter = 'all' | InquiryStatus;
@@ -61,8 +63,12 @@ function getNextQuickStatus(
   return null;
 }
 
-/** Dev-only Supabase inquiries inbox inside /kurtaccess with search, status triage, and delete. */
-export function InquiriesInbox({ onUnreadCountChange }: InquiriesInboxProps) {
+/** Supabase inquiries inbox inside /kurtaccess with search, status triage, and delete. */
+export function InquiriesInbox({
+  onUnreadCountChange,
+  onUnauthorized,
+  overline = '06 · Supabase Inbox',
+}: InquiriesInboxProps) {
   const [inquiries, setInquiries] = useState<ContactInquiry[]>([]);
   const [loading, setLoading] = useState(true);
   const [unconfigured, setUnconfigured] = useState(false);
@@ -80,6 +86,10 @@ export function InquiriesInbox({ onUnreadCountChange }: InquiriesInboxProps) {
     const res = await fetchAdminInquiries();
     setLoading(false);
     if (!res.ok) {
+      if (res.unauthorized) {
+        onUnauthorized?.();
+        return;
+      }
       if (res.unconfigured) {
         setUnconfigured(true);
         setError(res.error);
@@ -92,7 +102,7 @@ export function InquiriesInbox({ onUnreadCountChange }: InquiriesInboxProps) {
     onUnreadCountChange?.(
       res.inquiries.filter((item) => item.status === 'new').length
     );
-  }, [onUnreadCountChange]);
+  }, [onUnreadCountChange, onUnauthorized]);
 
   useEffect(() => {
     void load();
@@ -132,6 +142,10 @@ export function InquiriesInbox({ onUnreadCountChange }: InquiriesInboxProps) {
     const res = await updateAdminInquiryStatus(id, nextStatus);
     setBusyId(null);
     if (!res.ok) {
+      if (res.unauthorized) {
+        onUnauthorized?.();
+        return;
+      }
       setError(res.error);
       return;
     }
@@ -151,6 +165,10 @@ export function InquiriesInbox({ onUnreadCountChange }: InquiriesInboxProps) {
     setBusyId(null);
     setConfirmDeleteId(null);
     if (!res.ok) {
+      if (res.unauthorized) {
+        onUnauthorized?.();
+        return;
+      }
       setError(res.error);
       return;
     }
@@ -173,7 +191,7 @@ export function InquiriesInbox({ onUnreadCountChange }: InquiriesInboxProps) {
   return (
     <div className="space-y-6">
       <AdminSectionHeader
-        overline="06 · Supabase Inbox"
+        overline={overline}
         title="Inquiries"
         count={filtered.length}
         description="View submissions stored in Supabase contact_inquiries, reply via email, update status, or remove spam."
@@ -198,25 +216,32 @@ export function InquiriesInbox({ onUnreadCountChange }: InquiriesInboxProps) {
       {unconfigured ? (
         <div className="rounded-lg border border-zinc-950/[0.08] bg-[#FCFCFB] p-5 dark:border-white/[0.09] dark:bg-[#0D0D10]">
           <p className="text-sm font-medium text-zinc-950 dark:text-zinc-50">
-            Local Supabase read access not configured
+            {import.meta.env.DEV
+              ? 'Local Supabase read access not configured'
+              : 'Production inbox environment variables missing'}
           </p>
           <p className="mt-1.5 max-w-2xl text-xs leading-relaxed text-zinc-600 dark:text-zinc-400">
-            Public submissions use insert-only RLS. To load and manage rows inside
-            /kurtaccess locally, add your Supabase Secret Key (from Supabase Dashboard →
-            Settings → API Keys) to <code className="font-mono">.env.local</code> and
-            restart <code className="font-mono">npm run dev</code>:
+            {import.meta.env.DEV ? (
+              <>
+                Public submissions use insert-only RLS. Add your Supabase Secret Key to{' '}
+                <code className="font-mono">.env.local</code> and restart{' '}
+                <code className="font-mono">npm run dev</code>:
+              </>
+            ) : (
+              <>
+                Add <code className="font-mono">KURTACCESS_PASSWORD</code> and{' '}
+                <code className="font-mono">SUPABASE_SECRET_KEY</code> in Vercel Project
+                Settings → Environment Variables and redeploy:
+              </>
+            )}
           </p>
           <pre className="mt-3 overflow-x-auto rounded-md bg-white p-3 font-mono text-xs text-zinc-900 ring-1 ring-zinc-950/[0.08] dark:bg-[#141417] dark:text-zinc-100 dark:ring-white/[0.1]">
-            SUPABASE_SECRET_KEY=sb_secret_...
+            {import.meta.env.DEV
+              ? 'SUPABASE_SECRET_KEY=sb_secret_...'
+              : 'KURTACCESS_PASSWORD=your_strong_password\nSUPABASE_SECRET_KEY=sb_secret_...'}
           </pre>
           <div className="mt-4">
-            <button
-              type="button"
-              onClick={() => {
-                void load();
-              }}
-              className={ADMIN_PRIMARY_BTN_CLASS}
-            >
+            <button type="button" onClick={() => void load()} className={ADMIN_PRIMARY_BTN_CLASS}>
               Retry Connection
             </button>
           </div>
@@ -410,9 +435,7 @@ export function InquiriesInbox({ onUnreadCountChange }: InquiriesInboxProps) {
                           <button
                             type="button"
                             disabled={isBusy}
-                            onClick={() => {
-                              void handleStatusChange(item.id, quick.next);
-                            }}
+                            onClick={() => void handleStatusChange(item.id, quick.next)}
                             className={ADMIN_SECONDARY_BTN_CLASS}
                           >
                             {quick.label}
@@ -432,9 +455,7 @@ export function InquiriesInbox({ onUnreadCountChange }: InquiriesInboxProps) {
                             <button
                               type="button"
                               disabled={isBusy}
-                              onClick={() => {
-                                void handleDelete(item.id);
-                              }}
+                              onClick={() => void handleDelete(item.id)}
                               className="inline-flex min-h-[44px] items-center rounded-md bg-red-700 px-3 text-xs font-medium text-white hover:bg-red-800 disabled:opacity-50 sm:min-h-[36px]"
                             >
                               Confirm Delete
