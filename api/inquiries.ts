@@ -145,9 +145,9 @@ function parseCookie(request: Request, name: string): string | null {
 function buildSessionCookie(token: string, maxAge: number, secure: boolean): string {
   const parts = [
     `${COOKIE_NAME}=${encodeURIComponent(token)}`,
-    'Path=/api/inquiries',
+    'Path=/',
     'HttpOnly',
-    'SameSite=Strict',
+    'SameSite=Lax',
     `Max-Age=${maxAge}`,
   ];
   if (secure) parts.push('Secure');

@@ -1,29 +1,14 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import {
-  Check,
-  Copy,
-  Inbox,
-  Mail,
-  RefreshCw,
-  Search,
-  Trash2,
-} from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Check, Copy, Inbox, Mail, RefreshCw, Search, Trash2 } from 'lucide-react';
 import { copyTextToClipboard } from '../../utils/clipboard';
 import { safeMailto } from '../../utils/url';
 import {
-  ADMIN_DELETE_BTN_CLASS,
-  ADMIN_PRIMARY_BTN_CLASS,
-  ADMIN_SECONDARY_BTN_CLASS,
-  AdminSectionHeader,
-  getAdminInputClass,
+  ADMIN_DELETE_BTN_CLASS, ADMIN_PRIMARY_BTN_CLASS, ADMIN_SECONDARY_BTN_CLASS,
+  AdminSectionHeader, getAdminInputClass,
 } from './adminShared';
 import {
-  INQUIRY_STATUSES,
-  deleteAdminInquiry,
-  fetchAdminInquiries,
-  updateAdminInquiryStatus,
-  type ContactInquiry,
-  type InquiryStatus,
+  INQUIRY_STATUSES, deleteAdminInquiry, fetchAdminInquiries, updateAdminInquiryStatus,
+  type ContactInquiry, type InquiryStatus,
 } from './inquiriesApi';
 
 interface InquiriesInboxProps {
@@ -79,6 +64,11 @@ export function InquiriesInbox({
   const [confirmDeleteId, setConfirmDeleteId] = useState<number | null>(null);
   const [copiedId, setCopiedId] = useState<number | null>(null);
 
+  const onUnreadCountChangeRef = useRef(onUnreadCountChange);
+  const onUnauthorizedRef = useRef(onUnauthorized);
+  onUnreadCountChangeRef.current = onUnreadCountChange;
+  onUnauthorizedRef.current = onUnauthorized;
+
   const load = useCallback(async () => {
     setLoading(true);
     setError('');
@@ -87,7 +77,7 @@ export function InquiriesInbox({
     setLoading(false);
     if (!res.ok) {
       if (res.unauthorized) {
-        onUnauthorized?.();
+        onUnauthorizedRef.current?.();
         return;
       }
       if (res.unconfigured) {
@@ -99,10 +89,10 @@ export function InquiriesInbox({
       return;
     }
     setInquiries(res.inquiries);
-    onUnreadCountChange?.(
+    onUnreadCountChangeRef.current?.(
       res.inquiries.filter((item) => item.status === 'new').length
     );
-  }, [onUnreadCountChange, onUnauthorized]);
+  }, []);
 
   useEffect(() => {
     void load();

@@ -88,6 +88,12 @@ export function ProdInquiriesPortal({ onBackHome }: ProdInquiriesPortalProps) {
     setAuthState('locked');
   };
 
+  const handleUnauthorized = useCallback(() => {
+    setUnreadCount(0);
+    setError('Session expired. Sign in again.');
+    setAuthState('locked');
+  }, []);
+
   if (authState === 'checking') {
     return (
       <div className="flex min-h-screen items-center justify-center bg-[#FCFCFB] font-mono text-xs text-zinc-600 dark:bg-[#09090B] dark:text-zinc-400">
@@ -147,11 +153,7 @@ export function ProdInquiriesPortal({ onBackHome }: ProdInquiriesPortalProps) {
           <InquiriesInbox
             overline="Live Inbox · Supabase"
             onUnreadCountChange={setUnreadCount}
-            onUnauthorized={() => {
-              setUnreadCount(0);
-              setError('Session expired. Sign in again.');
-              setAuthState('locked');
-            }}
+            onUnauthorized={handleUnauthorized}
           />
         </main>
       </div>
