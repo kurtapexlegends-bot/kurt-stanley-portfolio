@@ -6,7 +6,7 @@ import {
   ProjectGalleryStrip,
   type GalleryScreenItem,
 } from './ProjectGalleryStrip';
-import { ProjectSchematicPreview } from './ProjectSchematicPreview';
+import { LazyProjectSchematic } from './LazyProjectSchematic';
 import { hasProjectDemo } from './demoSpecs';
 
 const loadProjectArchitectureDiagram = () =>
@@ -421,7 +421,7 @@ export function ProjectMediaStage({
             )}
           </>
         ) : (
-          <ProjectSchematicPreview previewType={project.previewType} />
+          <LazyProjectSchematic previewType={project.previewType} />
         )}
       </div>
 

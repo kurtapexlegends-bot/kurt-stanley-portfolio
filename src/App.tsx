@@ -8,9 +8,8 @@ import type { ProjectItem } from './data/portfolio';
 import { Navbar } from './components/Navbar';
 import { Hero } from './components/Hero';
 import { ProjectsSection } from './components/ProjectsSection';
-import { ServicesSection } from './components/ServicesSection';
-import { ExperienceSection } from './components/ExperienceSection';
-import { ContactSection, type PrefillInquiry } from './components/ContactSection';
+import { BelowFoldSections } from './components/BelowFoldSections';
+import type { PrefillInquiry } from './components/ContactSection';
 import { Footer } from './components/Footer';
 import { ChatLauncherButton } from './components/chat/ChatLauncherButton';
 import { ToastViewport } from './components/ToastViewport';
@@ -35,9 +34,6 @@ const LazyResumeModal = lazy(loadResumeModal);
 const MemoNavbar = memo(Navbar);
 const MemoHero = memo(Hero);
 const MemoProjectsSection = memo(ProjectsSection);
-const MemoServicesSection = memo(ServicesSection);
-const MemoExperienceSection = memo(ExperienceSection);
-const MemoContactSection = memo(ContactSection);
 const MemoFooter = memo(Footer);
 
 const AdminGate = import.meta.env.DEV
@@ -178,11 +174,16 @@ export default function App() {
   }, []);
 
   const handleSelectProject = useCallback(
-    (project: ProjectItem, visibleList?: ProjectItem[]) => {
+    (
+      project: ProjectItem,
+      visibleList?: ProjectItem[],
+      initialTab?: 'preview' | 'architecture' | 'walkthrough'
+    ) => {
       const wasClosed = !data.projects.some(
         (p) => p.id === selectedProjectIdRef.current
       );
-      setSelectedProjectTab(undefined);
+      setSelectedProjectTab(initialTab);
+      if (initialTab) setSelectedProjectTabNonce((n) => n + 1);
       if (visibleList !== undefined) {
         setActiveProjectList(visibleList);
       } else if (wasClosed) {
@@ -207,9 +208,7 @@ export default function App() {
 
   const handleSelectProjectFromChat = useCallback(
     (project: ProjectItem, initialTab?: 'preview' | 'architecture' | 'walkthrough') => {
-      handleSelectProject(project);
-      setSelectedProjectTab(initialTab ?? 'preview');
-      setSelectedProjectTabNonce((n) => n + 1);
+      handleSelectProject(project, undefined, initialTab ?? 'preview');
     },
     [handleSelectProject]
   );
@@ -408,9 +407,12 @@ export default function App() {
       <main id="main-content" inert={mobileMenuOpen}>
         <MemoHero onSelectProject={handleSelectProject} />
         <MemoProjectsSection onSelectProject={handleSelectProject} onPrefetchProjectDrawer={prefetchProjectDrawer} />
-        <MemoExperienceSection onAskSkill={handleAskSkill} onOpenResume={handleOpenResume} />
-        <MemoServicesSection onInquireService={handleInquireService} />
-        <MemoContactSection prefillInquiry={prefillInquiry} />
+        <BelowFoldSections
+          prefillInquiry={prefillInquiry}
+          onAskSkill={handleAskSkill}
+          onOpenResume={handleOpenResume}
+          onInquireService={handleInquireService}
+        />
       </main>
 
       <MemoFooter inert={mobileMenuOpen} />

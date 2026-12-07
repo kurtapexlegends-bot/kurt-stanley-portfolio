@@ -1,7 +1,7 @@
 import { ArrowUpRight, ChevronLeft, ChevronRight, Github } from 'lucide-react';
 import type { ProjectItem } from '../../data/portfolio';
 import { safeHref } from '../../utils/url';
-import { ProjectSchematicPreview } from './ProjectSchematicPreview';
+import { LazyProjectSchematic } from './LazyProjectSchematic';
 import {
   markProjectImageFailed,
   useSharedFailedImages,
@@ -81,7 +81,7 @@ export function MobileProjectsCarousel({
                     className="h-full w-full object-cover object-top"
                   />
                 ) : (
-                  <ProjectSchematicPreview previewType={project.previewType} />
+                  <LazyProjectSchematic previewType={project.previewType} />
                 )}
               </div>
 
@@ -134,7 +134,7 @@ export function MobileProjectsCarousel({
                       aria-hidden="true"
                       className="inline-flex items-center gap-1 text-xs font-medium text-zinc-950 underline decoration-zinc-300 underline-offset-4 dark:text-zinc-100 dark:decoration-zinc-700"
                     >
-                      <span>Case study</span>
+                      <span>Inspect</span>
                       <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
                     </span>
 

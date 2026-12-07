@@ -1,7 +1,7 @@
 import { ArrowUpRight } from 'lucide-react';
 import type { ProjectItem } from '../../data/portfolio';
 import { safeHref } from '../../utils/url';
-import { ProjectSchematicPreview } from '../projects/ProjectSchematicPreview';
+import { LazyProjectSchematic } from '../projects/LazyProjectSchematic';
 import {
   markProjectImageFailed,
   useSharedFailedImages,
@@ -68,7 +68,7 @@ export function HeroMobileFeaturedRow({
             className="h-full w-full object-cover object-top"
           />
         ) : (
-          <ProjectSchematicPreview previewType={project.previewType} />
+          <LazyProjectSchematic previewType={project.previewType} />
         )}
       </div>
 

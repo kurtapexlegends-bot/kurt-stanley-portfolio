@@ -1,7 +1,7 @@
 import type { RefObject } from 'react';
 import type { ProjectItem } from '../../data/portfolio';
 import { safeHref } from '../../utils/url';
-import { ProjectSchematicPreview } from './ProjectSchematicPreview';
+import { LazyProjectSchematic } from './LazyProjectSchematic';
 
 export const PREVIEW_LERP = 0.16;
 const VIEWPORT_MARGIN = 16;
@@ -79,7 +79,7 @@ export function ProjectHoverPreview({
             />
           </div>
         ) : (
-          <ProjectSchematicPreview previewType={project.previewType} />
+          <LazyProjectSchematic previewType={project.previewType} />
         )}
 
         <div className="mt-2.5 flex items-center justify-between gap-2 px-1 font-mono text-[11px] text-zinc-500 dark:text-zinc-400">

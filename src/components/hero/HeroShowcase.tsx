@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ArrowUpRight, ChevronLeft, ChevronRight } from 'lucide-react';
 import type { ProjectItem } from '../../data/portfolio';
 import { safeHref } from '../../utils/url';
-import { ProjectSchematicPreview } from '../projects/ProjectSchematicPreview';
+import { LazyProjectSchematic } from '../projects/LazyProjectSchematic';
 import {
   markProjectImageFailed,
   useSharedFailedImages,
@@ -243,7 +243,7 @@ export function HeroShowcase({
                     className="h-full w-full object-cover object-top transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.02] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
                   />
                 ) : (
-                  <ProjectSchematicPreview previewType={project.previewType} />
+                  <LazyProjectSchematic previewType={project.previewType} />
                 )}
               </div>
             );

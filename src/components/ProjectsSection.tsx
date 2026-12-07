@@ -1,4 +1,6 @@
 import {
+  lazy,
+  Suspense,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -10,8 +12,6 @@ import { createPortal } from 'react-dom';
 import { usePortfolio } from '../context/PortfolioContext';
 import type { ProjectCategory, ProjectItem } from '../data/portfolio';
 import { useReveal } from '../hooks/useReveal';
-import { MobileProjectsCarousel } from './projects/MobileProjectsCarousel';
-import { ProjectArchiveTable } from './projects/ProjectArchiveTable';
 import { ProjectHoverPreview } from './projects/ProjectHoverPreview';
 import { ProjectRow } from './projects/ProjectRow';
 import {
@@ -19,6 +19,17 @@ import {
   type ProjectViewMode,
 } from './projects/ProjectsToolbar';
 import { useFloatingPreview } from './projects/useFloatingPreview';
+
+const LazyMobileProjectsCarousel = lazy(() =>
+  import('./projects/MobileProjectsCarousel').then((m) => ({
+    default: m.MobileProjectsCarousel,
+  }))
+);
+const LazyProjectArchiveTable = lazy(() =>
+  import('./projects/ProjectArchiveTable').then((m) => ({
+    default: m.ProjectArchiveTable,
+  }))
+);
 
 interface ProjectsSectionProps {
   onSelectProject: (
@@ -376,11 +387,13 @@ export function ProjectsSection({
             </button>
           </div>
         ) : viewMode === 'archive' ? (
-          <ProjectArchiveTable
-            projects={visibleProjects}
-            onSelectProject={handleSelectProject}
-            onPrefetchProjectDrawer={onPrefetchProjectDrawer}
-          />
+          <Suspense fallback={<div className="min-h-[280px]" aria-hidden="true" />}>
+            <LazyProjectArchiveTable
+              projects={visibleProjects}
+              onSelectProject={handleSelectProject}
+              onPrefetchProjectDrawer={onPrefetchProjectDrawer}
+            />
+          </Suspense>
         ) : (
           <div className="space-y-10">
             {featuredProjects.length > 0 &&
@@ -397,21 +410,25 @@ export function ProjectsSection({
                   onPointerEnter={onPrefetchProjectDrawer}
                   onFocus={onPrefetchProjectDrawer}
                 >
-                  <MobileProjectsCarousel
-                    projects={featuredProjects}
-                    onSelectProject={handleSelectProject}
-                    resetKey={`${activeCategory}:${searchQuery}`}
-                  />
+                  <Suspense fallback={<div className="min-h-[380px]" aria-hidden="true" />}>
+                    <LazyMobileProjectsCarousel
+                      projects={featuredProjects}
+                      onSelectProject={handleSelectProject}
+                      resetKey={`${activeCategory}:${searchQuery}`}
+                    />
+                  </Suspense>
                 </div>
               ))}
 
             {archiveProjects.length > 0 && (
-              <ProjectArchiveTable
-                projects={archiveProjects}
-                heading="More Projects — Archive"
-                onSelectProject={handleSelectProject}
-                onPrefetchProjectDrawer={onPrefetchProjectDrawer}
-              />
+              <Suspense fallback={null}>
+                <LazyProjectArchiveTable
+                  projects={archiveProjects}
+                  heading="More Projects — Archive"
+                  onSelectProject={handleSelectProject}
+                  onPrefetchProjectDrawer={onPrefetchProjectDrawer}
+                />
+              </Suspense>
             )}
           </div>
         )}
