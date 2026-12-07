@@ -1,16 +1,18 @@
 @keyframes drawer-content-fade {
   from {
     opacity: 0;
-    transform: translateY(4px);
+    filter: blur(2px);
+    transform: translate3d(0, 6px, 0);
   }
   to {
     opacity: 1;
+    filter: blur(0);
     transform: none;
   }
 }
 
 .drawer-content-fade {
-  animation: drawer-content-fade 180ms var(--ease-out) both;
+  animation: drawer-content-fade 220ms var(--ease-out) both;
 }
 
 /* Native <dialog> project details drawer */
@@ -30,25 +32,25 @@ dialog.project-drawer {
   border-left: 1px solid var(--hairline);
   box-shadow: var(--drawer-shadow);
   opacity: 0;
-  transform: translateX(32px);
+  transform: translate3d(48px, 0, 0);
   transition:
-    display 260ms allow-discrete,
-    overlay 260ms allow-discrete,
-    opacity 260ms var(--ease-drawer),
-    transform 260ms var(--ease-drawer);
+    display 320ms allow-discrete,
+    overlay 320ms allow-discrete,
+    opacity 280ms var(--ease-drawer),
+    transform 320ms var(--ease-drawer);
 }
 
 dialog.project-drawer[open] {
   display: flex;
   flex-direction: column;
   opacity: 1;
-  transform: translateX(0);
+  transform: translate3d(0, 0, 0);
 }
 
 @starting-style {
   dialog.project-drawer[open] {
     opacity: 0;
-    transform: translateX(32px);
+    transform: translate3d(48px, 0, 0);
   }
 }
 
@@ -60,12 +62,12 @@ dialog.project-drawer::backdrop {
   overflow: hidden;
   overscroll-behavior: contain;
   background: var(--backdrop);
-  backdrop-filter: blur(3px);
+  backdrop-filter: blur(5px);
   opacity: 0;
   transition:
-    display 260ms allow-discrete,
-    overlay 260ms allow-discrete,
-    opacity 260ms var(--ease-drawer);
+    display 320ms allow-discrete,
+    overlay 320ms allow-discrete,
+    opacity 280ms var(--ease-drawer);
 }
 
 dialog.project-drawer[open]::backdrop {
@@ -88,16 +90,16 @@ dialog.project-drawer[open]::backdrop {
     border-top: 1px solid var(--hairline);
     border-radius: 0.5rem 0.5rem 0 0;
     box-shadow: var(--drawer-mobile-shadow);
-    transform: translateY(28px);
+    transform: translate3d(0, 20%, 0);
   }
 
   dialog.project-drawer[open] {
-    transform: translateY(0);
+    transform: translate3d(0, 0, 0);
   }
 
   @starting-style {
     dialog.project-drawer[open] {
-      transform: translateY(28px);
+      transform: translate3d(0, 20%, 0);
     }
   }
 }

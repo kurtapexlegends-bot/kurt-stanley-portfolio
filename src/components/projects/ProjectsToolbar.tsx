@@ -207,7 +207,7 @@ export function ProjectsToolbar({
                 setSearchOpen(true);
               }
             }}
-            className={`inline-flex h-9 w-9 items-center justify-center rounded-lg transition-colors ${
+            className={`inline-flex h-9 w-9 items-center justify-center rounded-lg transition-[color,background-color,transform] duration-150 active:scale-[0.95] motion-reduce:transition-none motion-reduce:transform-none ${
               isSearchVisible
                 ? 'bg-zinc-950 text-white dark:bg-zinc-100 dark:text-zinc-950'
                 : 'bg-white text-zinc-600 ring-1 ring-zinc-950/[0.08] hover:text-zinc-950 dark:bg-[#111113] dark:text-zinc-400 dark:ring-white/[0.1] dark:hover:text-zinc-50'
@@ -227,7 +227,7 @@ export function ProjectsToolbar({
               aria-label="Featured view"
               title="Featured view"
               onClick={() => onViewModeChange('editorial')}
-              className={`inline-flex h-7 w-7 items-center justify-center rounded-md transition-colors ${
+              className={`inline-flex h-7 w-7 items-center justify-center rounded-md transition-[color,background-color,transform] duration-150 active:scale-[0.94] motion-reduce:transition-none motion-reduce:transform-none ${
                 viewMode === 'editorial'
                   ? 'bg-zinc-950 text-white dark:bg-zinc-100 dark:text-zinc-950'
                   : 'text-zinc-500 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-zinc-50'
@@ -241,7 +241,7 @@ export function ProjectsToolbar({
               aria-label="Compact archive table view"
               title="Archive table view"
               onClick={() => onViewModeChange('archive')}
-              className={`inline-flex h-7 w-7 items-center justify-center rounded-md transition-colors ${
+              className={`inline-flex h-7 w-7 items-center justify-center rounded-md transition-[color,background-color,transform] duration-150 active:scale-[0.94] motion-reduce:transition-none motion-reduce:transform-none ${
                 viewMode === 'archive'
                   ? 'bg-zinc-950 text-white dark:bg-zinc-100 dark:text-zinc-950'
                   : 'text-zinc-500 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-zinc-50'

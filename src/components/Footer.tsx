@@ -47,10 +47,13 @@ export function Footer({ inert = false }: FooterProps) {
           </div>
           <a
             href="#top"
-            className="inline-flex min-h-[44px] items-center gap-1 text-xs font-medium text-zinc-950 underline-offset-4 hover:underline dark:text-zinc-100"
+            className="group inline-flex min-h-[44px] items-center gap-1 text-xs font-medium text-zinc-950 underline-offset-4 transition-transform duration-150 hover:underline active:scale-[0.96] motion-reduce:transition-none motion-reduce:transform-none dark:text-zinc-100"
           >
             <span>Back to top</span>
-            <ArrowUp className="h-3.5 w-3.5" aria-hidden="true" />
+            <ArrowUp
+              className="h-3.5 w-3.5 transition-transform duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] group-hover:-translate-y-0.5 motion-reduce:transition-none motion-reduce:group-hover:translate-y-0"
+              aria-hidden="true"
+            />
           </a>
         </div>
       </div>
@@ -58,7 +61,7 @@ export function Footer({ inert = false }: FooterProps) {
       <div className="mx-auto mt-8 max-w-5xl overflow-hidden border-t border-zinc-950/[0.08] px-5 pt-6 dark:border-white/[0.09] sm:mt-10 sm:px-6 sm:pt-8">
         <p
           aria-hidden="true"
-          className="select-none text-center text-[clamp(2.5rem,11vw,7.25rem)] font-medium uppercase leading-[0.88] tracking-[-0.045em] text-zinc-950/[0.06] dark:text-white/[0.065]"
+          className="footer-wordmark-scroll select-none text-center text-[clamp(2.5rem,11vw,7.25rem)] font-medium uppercase leading-[0.88] tracking-[-0.045em] text-zinc-950/[0.06] dark:text-white/[0.065]"
         >
           {portfolio.profile.name.toUpperCase()}
         </p>

@@ -52,7 +52,8 @@
   --schematic-subtle: #52525b;
   --schematic-faint: #d4d4d8;
 
-  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
 }
 
@@ -144,53 +145,68 @@ body {
 @keyframes hero-enter {
   from {
     opacity: 0;
-    transform: translate3d(0, 6px, 0);
+    filter: blur(3px);
+    transform: translate3d(0, 8px, 0);
   }
   to {
     opacity: 1;
+    filter: blur(0);
     transform: translate3d(0, 0, 0);
   }
 }
 
 @keyframes hero-enter-lcp {
   from {
-    transform: translate3d(0, 6px, 0);
+    filter: blur(4px);
+    transform: translate3d(0, 10px, 0);
   }
   to {
+    filter: blur(0);
     transform: translate3d(0, 0, 0);
   }
 }
 
-/* Desktop-only blur polish for Hero text (never applied to mobile GPUs or LCP image container) */
-@media (hover: hover) and (pointer: fine) {
-  @keyframes hero-enter {
-    from {
-      opacity: 0;
-      filter: blur(4px);
-      transform: translate3d(0, 6px, 0);
-    }
-    to {
-      opacity: 1;
-      filter: blur(0);
-      transform: translate3d(0, 0, 0);
-    }
+@keyframes hero-frame-enter {
+  from {
+    clip-path: inset(0 0 8% 0 round 8px);
+    transform: translate3d(0, 10px, 0) scale(0.985);
+  }
+  to {
+    clip-path: inset(0 0 0 0 round 8px);
+    transform: translate3d(0, 0, 0) scale(1);
   }
 }
 
+@keyframes status-halo {
+  0% {
+    transform: scale(1);
+    opacity: 0.55;
+  }
+  70%,
+  100% {
+    transform: scale(2.6);
+    opacity: 0;
+  }
+}
+
+.status-halo {
+  animation: status-halo 2.8s var(--ease-out) infinite;
+}
+
 .hero-stagger-1 {
-  animation: hero-enter 340ms var(--ease-out) 0ms both;
+  animation: hero-enter 440ms var(--ease-out) 0ms both;
 }
 
 .hero-stagger-2 {
-  animation: hero-enter-lcp 380ms var(--ease-out) 0ms both;
+  animation: hero-enter-lcp 520ms var(--ease-out) 0ms both;
 }
 
 .hero-stagger-3 {
-  animation: hero-enter-lcp 400ms var(--ease-out) 45ms both;
+  animation: hero-enter-lcp 520ms var(--ease-out) 70ms both;
 }
 
 .hero-stagger-4 {
-  animation: hero-enter-lcp 420ms var(--ease-out) 90ms both;
+  animation: hero-frame-enter 560ms var(--ease-out) 130ms both;
 }
 
 @keyframes hero-showcase-fill {
@@ -207,39 +223,96 @@ body {
   animation: hero-showcase-fill 6000ms linear forwards;
 }
 
+/* Mobile nav menu first-mount smooth entry */
+.mobile-nav-backdrop[data-open='true'] {
+  opacity: 1;
+}
+
+@starting-style {
+  .mobile-nav-backdrop[data-open='true'] {
+    opacity: 0;
+  }
+}
+
+.mobile-nav-sheet[data-open='true'] {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+@starting-style {
+  .mobile-nav-sheet[data-open='true'] {
+    opacity: 0;
+    transform: translate3d(0, -8px, 0);
+  }
+}
+
 /* Once-only scroll reveal for below-the-fold sections (never applied to Hero LCP) */
 .reveal {
   opacity: 0;
-  transform: translate3d(0, 10px, 0);
+  transform: translate3d(0, 16px, 0);
   transition:
-    opacity 400ms var(--ease-out),
-    transform 400ms var(--ease-out);
+    opacity 540ms var(--ease-out),
+    transform 540ms var(--ease-out),
+    filter 540ms var(--ease-out);
 }
 
-.reveal-visible {
-  opacity: 1;
-  transform: none;
-}
-
-.reveal-stagger > :not([aria-hidden="true"]) {
+.reveal-frame {
   opacity: 0;
-  transform: translate3d(0, 10px, 0);
+  transform: translate3d(0, 18px, 0) scale(0.986);
   transition:
-    opacity 400ms var(--ease-out),
-    transform 400ms var(--ease-out);
+    opacity 580ms var(--ease-out),
+    transform 580ms var(--ease-out);
 }
 
-.reveal-stagger.reveal-visible > :not([aria-hidden="true"]) {
+@media (min-width: 768px) {
+  .reveal {
+    filter: blur(2.5px);
+  }
+}
+
+.reveal-visible,
+.reveal-visible .reveal-frame,
+.reveal-frame.reveal-visible {
+  opacity: 1;
+  transform: none;
+  filter: none;
+}
+
+.reveal-delay-1 {
+  transition-delay: 75ms;
+}
+
+.reveal-delay-2 {
+  transition-delay: 140ms;
+}
+
+.reveal-stagger > :not([aria-hidden="true"]),
+.reveal-stagger-rows > article > button {
+  opacity: 0;
+  transform: translate3d(0, 14px, 0);
+  transition:
+    opacity 500ms var(--ease-out),
+    transform 500ms var(--ease-out);
+}
+
+.reveal-stagger.reveal-visible > :not([aria-hidden="true"]),
+.reveal-stagger-rows.reveal-visible > article > button {
   opacity: 1;
   transform: none;
 }
 
-.reveal-stagger.reveal-visible > :not([aria-hidden="true"]):nth-child(1) { transition-delay: 0ms; }
-.reveal-stagger.reveal-visible > :not([aria-hidden="true"]):nth-child(2) { transition-delay: 35ms; }
-.reveal-stagger.reveal-visible > :not([aria-hidden="true"]):nth-child(3) { transition-delay: 65ms; }
-.reveal-stagger.reveal-visible > :not([aria-hidden="true"]):nth-child(4) { transition-delay: 90ms; }
-.reveal-stagger.reveal-visible > :not([aria-hidden="true"]):nth-child(5) { transition-delay: 110ms; }
-.reveal-stagger.reveal-visible > :not([aria-hidden="true"]):nth-child(n + 6) { transition-delay: 125ms; }
+.reveal-stagger.reveal-visible > :not([aria-hidden="true"]):nth-child(1),
+.reveal-stagger-rows.reveal-visible > article:nth-child(1) > button { transition-delay: 0ms; }
+.reveal-stagger.reveal-visible > :not([aria-hidden="true"]):nth-child(2),
+.reveal-stagger-rows.reveal-visible > article:nth-child(2) > button { transition-delay: 48ms; }
+.reveal-stagger.reveal-visible > :not([aria-hidden="true"]):nth-child(3),
+.reveal-stagger-rows.reveal-visible > article:nth-child(3) > button { transition-delay: 92ms; }
+.reveal-stagger.reveal-visible > :not([aria-hidden="true"]):nth-child(4),
+.reveal-stagger-rows.reveal-visible > article:nth-child(4) > button { transition-delay: 132ms; }
+.reveal-stagger.reveal-visible > :not([aria-hidden="true"]):nth-child(5),
+.reveal-stagger-rows.reveal-visible > article:nth-child(5) > button { transition-delay: 168ms; }
+.reveal-stagger.reveal-visible > :not([aria-hidden="true"]):nth-child(n + 6),
+.reveal-stagger-rows.reveal-visible > article:nth-child(n + 6) > button { transition-delay: 200ms; }
 
 @keyframes floating-preview-enter {
   from {
@@ -325,6 +398,59 @@ html:has(dialog[open]) {
     }
   }
 
+  /* Native GPU scroll-driven depth & editorial drafting accents (progressive enhancement) */
+  @supports ((animation-timeline: view()) and (animation-range: entry)) {
+    @keyframes hero-scroll-recede {
+      from {
+        transform: translate3d(0, 0, 0) scale(1);
+      }
+      to {
+        transform: translate3d(0, -20px, 0) scale(0.985);
+      }
+    }
+
+    @keyframes scroll-divider-draw {
+      from {
+        transform: scaleX(0);
+      }
+      to {
+        transform: scaleX(1);
+      }
+    }
+
+    @keyframes footer-wordmark-rise {
+      from {
+        opacity: 0.2;
+        transform: translate3d(0, 28px, 0) scale(0.965);
+      }
+      to {
+        opacity: 1;
+        transform: translate3d(0, 0, 0) scale(1);
+      }
+    }
+
+    @media (min-width: 768px) {
+      .hero-scroll-depth {
+        animation: hero-scroll-recede auto linear both;
+        animation-timeline: view(block);
+        animation-range: exit 0% exit 100%;
+      }
+    }
+
+    .scroll-divider-draw {
+      transform-origin: left center;
+      animation: scroll-divider-draw auto linear both;
+      animation-timeline: view(block);
+      animation-range: entry 5% entry 65%;
+    }
+
+    .footer-wordmark-scroll {
+      animation: footer-wordmark-rise auto linear both;
+      animation-timeline: view(block);
+      animation-range: entry 0% entry 92%;
+    }
+  }
+
   @keyframes toast-enter {
     from {
       opacity: 0;
@@ -382,10 +508,15 @@ html:has(dialog[open]) {
   .hero-stagger-2,
   .hero-stagger-3,
   .hero-stagger-4,
+  .status-halo,
   .floating-preview-enter,
   .toast-enter,
   .toast-exit {
     animation: none;
+  }
+
+  .status-halo {
+    display: none;
   }
 
   .hero-showcase-bar {
@@ -394,12 +525,24 @@ html:has(dialog[open]) {
   }
 
   .reveal,
+  .reveal-frame,
   .reveal-stagger > :not([aria-hidden="true"]),
-  .reveal-stagger.reveal-visible > :not([aria-hidden="true"]) {
+  .reveal-stagger.reveal-visible > :not([aria-hidden="true"]),
+  .reveal-stagger-rows > article > button,
+  .reveal-stagger-rows.reveal-visible > article > button {
     opacity: 1;
     transform: none;
+    filter: none;
     transition: none;
     transition-delay: 0ms;
+  }
+
+  .hero-scroll-depth,
+  .scroll-divider-draw,
+  .footer-wordmark-scroll {
+    animation: none;
+    opacity: 1;
+    transform: none;
   }
 
   ::view-transition-group(*),

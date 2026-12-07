@@ -13,25 +13,25 @@ dialog.command-palette {
   box-shadow: var(--palette-shadow);
   overflow: hidden;
   opacity: 0;
-  transform: scale(0.97) translateY(-6px);
+  transform: scale(0.97) translate3d(0, -4px, 0);
   transition:
-    display 180ms allow-discrete,
-    overlay 180ms allow-discrete,
-    opacity 180ms var(--ease-out),
-    transform 180ms var(--ease-out);
+    display 130ms allow-discrete,
+    overlay 130ms allow-discrete,
+    opacity 130ms var(--ease-out),
+    transform 130ms var(--ease-out);
 }
 
 dialog.command-palette[open] {
   display: flex;
   flex-direction: column;
   opacity: 1;
-  transform: scale(1) translateY(0);
+  transform: scale(1) translate3d(0, 0, 0);
 }
 
 @starting-style {
   dialog.command-palette[open] {
     opacity: 0;
-    transform: scale(0.97) translateY(-6px);
+    transform: scale(0.97) translate3d(0, -4px, 0);
   }
 }
 
@@ -46,9 +46,9 @@ dialog.command-palette::backdrop {
   backdrop-filter: blur(4px);
   opacity: 0;
   transition:
-    display 180ms allow-discrete,
-    overlay 180ms allow-discrete,
-    opacity 180ms var(--ease-out);
+    display 130ms allow-discrete,
+    overlay 130ms allow-discrete,
+    opacity 130ms var(--ease-out);
 }
 
 dialog.command-palette[open]::backdrop {

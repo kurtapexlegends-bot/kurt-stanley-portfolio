@@ -37,12 +37,12 @@ interface PillInset {
 const PILL_MOVE_CLASSES = [
   'transition-[clip-path,opacity]',
   'duration-[200ms]',
-  'ease-[cubic-bezier(0.22,1,0.36,1)]',
+  'ease-[cubic-bezier(0.23,1,0.32,1)]',
 ] as const;
 const ACTIVE_PILL_MOVE_CLASSES = [
   'transition-[clip-path,opacity]',
-  'duration-[240ms]',
-  'ease-[cubic-bezier(0.22,1,0.36,1)]',
+  'duration-[260ms]',
+  'ease-[cubic-bezier(0.23,1,0.32,1)]',
 ] as const;
 const PILL_FADE_CLASSES = [
   'transition-opacity',
@@ -242,14 +242,18 @@ export function Navbar({
   return (
     <header
       ref={headerRef}
-      className="sticky top-0 z-30 border-b border-zinc-950/[0.08] dark:border-white/[0.09]"
+      className={`sticky top-0 z-30 border-b transition-[border-color,box-shadow] duration-200 motion-reduce:transition-none ${
+        isScrolled
+          ? 'border-zinc-950/[0.09] shadow-[0_1px_0_rgba(9,9,11,0.03)] dark:border-white/[0.1] dark:shadow-[0_1px_0_rgba(0,0,0,0.45)]'
+          : 'border-zinc-950/[0.05] dark:border-white/[0.06]'
+      }`}
     >
       <div
         aria-hidden="true"
         className={`pointer-events-none absolute inset-0 z-10 transition-colors duration-200 motion-reduce:transition-none ${
           isScrolled
-            ? 'bg-[#FCFCFB]/[0.98] dark:bg-[#09090B]/[0.98]'
-            : 'bg-[#FCFCFB]/[0.94] dark:bg-[#09090B]/[0.94]'
+            ? 'bg-[#FCFCFB]/[0.96] md:bg-[#FCFCFB]/[0.82] md:backdrop-blur-md dark:bg-[#09090B]/[0.96] dark:md:bg-[#09090B]/[0.82]'
+            : 'bg-[#FCFCFB]/[0.98] dark:bg-[#09090B]/[0.98]'
         }`}
       />
       <div className="relative z-20 mx-auto flex h-14 max-w-5xl items-center justify-between px-5 sm:h-16 sm:px-6">

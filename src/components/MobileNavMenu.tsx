@@ -39,18 +39,20 @@ export function MobileNavMenu({
     <>
       <div
         aria-hidden="true"
+        data-open={open ? 'true' : 'false'}
         onClick={onClose}
-        className={`fixed inset-x-0 top-14 bottom-0 z-0 bg-zinc-950/30 transition-opacity duration-200 motion-reduce:transition-none dark:bg-black/55 sm:top-16 md:hidden ${
+        className={`mobile-nav-backdrop fixed inset-x-0 top-14 bottom-0 z-0 bg-zinc-950/30 transition-opacity duration-200 motion-reduce:transition-none dark:bg-black/55 sm:top-16 md:hidden ${
           open ? 'opacity-100' : 'pointer-events-none opacity-0'
         }`}
       />
       <div
         ref={containerRef}
         aria-hidden={!open}
-        className={`absolute inset-x-0 top-full z-20 max-h-[calc(100dvh-3.5rem)] overflow-y-auto overscroll-contain border-b border-zinc-950/[0.08] bg-[#FCFCFB] shadow-[0_16px_32px_-12px_rgba(9,9,11,0.12)] transition-[transform,opacity] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none dark:border-white/[0.09] dark:bg-[#09090B] dark:shadow-[0_16px_32px_-12px_rgba(0,0,0,0.65)] md:hidden ${
+        data-open={open ? 'true' : 'false'}
+        className={`mobile-nav-sheet absolute inset-x-0 top-full z-20 max-h-[calc(100dvh-3.5rem)] overflow-y-auto overscroll-contain border-b border-zinc-950/[0.08] bg-[#FCFCFB] shadow-[0_16px_32px_-12px_rgba(9,9,11,0.12)] transition-[transform,opacity] duration-[220ms] ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none dark:border-white/[0.09] dark:bg-[#09090B] dark:shadow-[0_16px_32px_-12px_rgba(0,0,0,0.65)] md:hidden ${
           open
             ? 'translate-y-0 opacity-100'
-            : 'pointer-events-none -translate-y-1.5 opacity-0'
+            : 'pointer-events-none -translate-y-2 opacity-0'
         }`}
       >
       <nav

@@ -6,29 +6,29 @@
 .chatbot-panel[data-open='false'] {
   visibility: hidden;
   opacity: 0;
-  transform: scale(0.95) translateY(8px);
+  transform: scale(0.94) translate3d(0, 10px, 0);
   pointer-events: none;
   transition:
-    opacity 150ms var(--ease-out),
-    transform 150ms var(--ease-out),
-    visibility 0ms linear 150ms;
+    opacity 160ms var(--ease-out),
+    transform 160ms var(--ease-out),
+    visibility 0ms linear 160ms;
 }
 
 .chatbot-panel[data-open='true'] {
   visibility: visible;
   opacity: 1;
-  transform: scale(1) translateY(0);
+  transform: scale(1) translate3d(0, 0, 0);
   pointer-events: auto;
   transition:
-    opacity 200ms var(--ease-drawer),
-    transform 200ms var(--ease-drawer),
+    opacity 240ms var(--ease-drawer),
+    transform 240ms var(--ease-drawer),
     visibility 0ms linear 0ms;
 }
 
 @starting-style {
   .chatbot-panel[data-open='true'] {
     opacity: 0;
-    transform: scale(0.95) translateY(8px);
+    transform: scale(0.94) translate3d(0, 10px, 0);
   }
 }
 

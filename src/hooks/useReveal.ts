@@ -5,7 +5,14 @@ function prefersReducedMotion(): boolean {
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
-export function useReveal<T extends HTMLElement = HTMLDivElement>() {
+export interface UseRevealOptions {
+  rootMargin?: string;
+}
+
+export function useReveal<T extends HTMLElement = HTMLDivElement>(
+  options?: UseRevealOptions
+) {
+  const rootMargin = options?.rootMargin ?? '0px 0px -44px 0px';
   const ref = useRef<T | null>(null);
   const [isVisible, setIsVisible] = useState<boolean>(() => {
     if (typeof window === 'undefined') return true;
@@ -28,12 +35,12 @@ export function useReveal<T extends HTMLElement = HTMLDivElement>() {
           observer.disconnect();
         }
       },
-      { threshold: 0, rootMargin: '0px 0px -8px 0px' }
+      { threshold: 0.01, rootMargin }
     );
 
     observer.observe(node);
     return () => observer.disconnect();
-  }, [isVisible]);
+  }, [isVisible, rootMargin]);
 
   return { ref, isVisible };
 }
