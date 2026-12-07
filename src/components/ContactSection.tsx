@@ -86,7 +86,7 @@ export function ContactSection({ prefillInquiry }: ContactSectionProps) {
 
   useEffect(() => {
     if (typeof window === 'undefined' || !window.matchMedia) return;
-    const mq = window.matchMedia('(max-width: 1023px)');
+    const mq = window.matchMedia('(max-width: 767px)');
     const sync = () => setIsMobileTabs(mq.matches);
     sync();
     mq.addEventListener('change', sync);
@@ -362,7 +362,7 @@ export function ContactSection({ prefillInquiry }: ContactSectionProps) {
         ref={revealRef}
         className={`reveal mx-auto max-w-5xl px-5 sm:px-6 ${isVisible ? 'reveal-visible' : ''}`}
       >
-        <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-start lg:gap-12">
+        <div className="grid grid-cols-1 gap-8 md:grid-cols-12 md:items-start md:gap-8 lg:gap-12">
           <ContactDirectInfo
             heading={contact.heading}
             subtext={contact.subtext}
@@ -382,8 +382,8 @@ export function ContactSection({ prefillInquiry }: ContactSectionProps) {
             role={isMobileTabs ? 'tabpanel' : undefined}
             aria-labelledby={isMobileTabs ? 'contact-tab-form' : undefined}
             className={`${
-              mobileTab === 'direct' ? 'hidden lg:block' : 'block'
-            } rounded-lg bg-white p-5 ring-1 ring-zinc-950/[0.07] dark:bg-[#111113] dark:ring-white/[0.1] sm:p-8 lg:col-span-8`}
+              mobileTab === 'direct' ? 'hidden md:block' : 'block'
+            } rounded-lg bg-white p-5 ring-1 ring-zinc-950/[0.07] dark:bg-[#111113] dark:ring-white/[0.1] sm:p-6 md:col-span-7 lg:col-span-8 lg:p-8`}
           >
             <div aria-live="polite" className="sr-only">
               {announcement}

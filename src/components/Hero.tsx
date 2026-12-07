@@ -362,9 +362,7 @@ export function Hero({ onSelectProject }: HeroProps) {
           {hasProjects && (
             <div className="hero-stagger-4 min-w-0 lg:col-span-5">
               {isDesktopShowcase ? (
-                <div className="md:max-w-2xl lg:max-w-none">
-                  <HeroShowcase projects={heroProjects} onSelectProject={onSelectProject} />
-                </div>
+                <HeroShowcase projects={heroProjects} onSelectProject={onSelectProject} />
               ) : (
                 <HeroMobileFeaturedRow
                   project={heroProjects[0]}
@@ -375,8 +373,8 @@ export function Hero({ onSelectProject }: HeroProps) {
           )}
         </div>
 
-        <div className="hero-stagger-4 mt-6 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-zinc-950/[0.08] pt-3.5 font-mono text-xs tabular-nums text-zinc-500 dark:border-white/[0.09] dark:text-zinc-400 sm:mt-8 sm:justify-start lg:mt-10 lg:pt-4">
-          <span>
+        <div className="hero-stagger-4 mt-6 flex flex-col gap-1.5 border-t border-zinc-950/[0.08] pt-3.5 font-mono text-xs tabular-nums text-zinc-500 dark:border-white/[0.09] dark:text-zinc-400 sm:mt-8 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-4 sm:gap-y-2 lg:mt-10 lg:pt-4">
+          <span className="truncate">
             {localTime
               ? `${profile.location} · ${localTime} ${profile.timezone}`
               : `${profile.location} · ${profile.timezone}`}
@@ -390,13 +388,13 @@ export function Hero({ onSelectProject }: HeroProps) {
             <span className="hidden sm:inline">{profile.focusSummary}</span>
           )}
           {(githubHref || linkedinHref) && (
-            <div className="flex items-center gap-2 sm:hidden">
+            <div className="flex items-center gap-4 sm:hidden">
               {githubHref && (
                 <a
                   href={githubHref}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex min-h-[44px] items-center px-1.5 text-zinc-700 underline decoration-zinc-300 underline-offset-4 hover:text-zinc-950 dark:text-zinc-300 dark:decoration-zinc-700 dark:hover:text-zinc-50 sm:min-h-0"
+                  className="inline-flex min-h-[36px] items-center text-zinc-700 underline decoration-zinc-300 underline-offset-4 hover:text-zinc-950 dark:text-zinc-300 dark:decoration-zinc-700 dark:hover:text-zinc-50"
                 >
                   GitHub
                 </a>
@@ -406,7 +404,7 @@ export function Hero({ onSelectProject }: HeroProps) {
                   href={linkedinHref}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex min-h-[44px] items-center px-1.5 text-zinc-700 underline decoration-zinc-300 underline-offset-4 hover:text-zinc-950 dark:text-zinc-300 dark:decoration-zinc-700 dark:hover:text-zinc-50 sm:min-h-0"
+                  className="inline-flex min-h-[36px] items-center text-zinc-700 underline decoration-zinc-300 underline-offset-4 hover:text-zinc-950 dark:text-zinc-300 dark:decoration-zinc-700 dark:hover:text-zinc-50"
                 >
                   LinkedIn
                 </a>

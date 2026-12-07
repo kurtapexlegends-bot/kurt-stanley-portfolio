@@ -54,7 +54,7 @@ export function ContactDirectInfo({
   };
 
   return (
-    <div className="space-y-5 lg:col-span-4 lg:space-y-6">
+    <div className="space-y-5 md:col-span-5 lg:col-span-4 lg:space-y-6">
       <div>
         <h2 className="text-2xl font-medium tracking-[-0.025em] text-zinc-950 dark:text-zinc-50 sm:text-3xl">
           {heading}
@@ -65,7 +65,7 @@ export function ContactDirectInfo({
       <div
         role="tablist"
         aria-label="Contact options"
-        className="grid grid-cols-2 gap-1 rounded-lg bg-white p-1 ring-1 ring-zinc-950/[0.08] dark:bg-[#111113] dark:ring-white/[0.1] lg:hidden"
+        className="grid grid-cols-2 gap-1 rounded-lg bg-white p-1 ring-1 ring-zinc-950/[0.08] dark:bg-[#111113] dark:ring-white/[0.1] md:hidden"
       >
         <button
           ref={directTabRef}
@@ -109,18 +109,18 @@ export function ContactDirectInfo({
         id="contact-panel-direct"
         role={isMobileTabs ? 'tabpanel' : undefined}
         aria-labelledby={isMobileTabs ? 'contact-tab-direct' : undefined}
-        className={mobileTab === 'form' ? 'hidden lg:block' : 'block'}
+        className={mobileTab === 'form' ? 'hidden md:block' : 'block'}
       >
-        <div className="rounded-lg bg-white p-4 ring-1 ring-zinc-950/[0.08] dark:bg-[#111113] dark:ring-white/[0.1] lg:rounded-none lg:border-t lg:border-zinc-950/[0.08] lg:bg-transparent lg:p-0 lg:pt-5 lg:ring-0 lg:dark:border-white/[0.09] lg:dark:bg-transparent">
-          <div className="flex items-center justify-between gap-2.5 sm:gap-3 lg:gap-2">
-            <p className="min-w-0 break-all font-mono text-[12px] font-medium tracking-[-0.02em] text-zinc-950 dark:text-zinc-50 sm:text-sm sm:tracking-normal lg:text-[11.5px] lg:tracking-[-0.025em] xl:text-[12.5px]">
+        <div className="rounded-lg bg-white p-4 ring-1 ring-zinc-950/[0.08] dark:bg-[#111113] dark:ring-white/[0.1] md:rounded-none md:border-t md:border-zinc-950/[0.08] md:bg-transparent md:p-0 md:pt-5 md:ring-0 md:dark:border-white/[0.09] md:dark:bg-transparent">
+          <div className="flex items-center justify-between gap-2.5 sm:gap-3 md:gap-2">
+            <p className="min-w-0 break-all font-mono text-[12px] font-medium tracking-[-0.02em] text-zinc-950 dark:text-zinc-50 sm:text-sm sm:tracking-normal md:text-[11.5px] md:tracking-[-0.025em] xl:text-[12.5px]">
               {email}
             </p>
             <button
               type="button"
               onClick={onCopyEmail}
               aria-label={emailCopyState === 'copied' ? 'Email copied' : 'Copy email address'}
-              className={`inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-md bg-white px-2.5 py-1.5 text-xs font-medium ring-1 transition-[color,background-color,box-shadow,transform] duration-150 ease-out hover:bg-zinc-50 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none dark:bg-[#111113] dark:hover:bg-zinc-900 sm:px-3 lg:min-h-[38px] lg:px-2.5 ${
+              className={`inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-md bg-white px-2.5 py-1.5 text-xs font-medium ring-1 transition-[color,background-color,box-shadow,transform] duration-150 ease-out hover:bg-zinc-50 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none dark:bg-[#111113] dark:hover:bg-zinc-900 sm:px-3 md:min-h-[38px] md:px-2.5 ${
                 emailCopyState === 'failed'
                   ? 'text-red-700 ring-red-300 hover:ring-red-400 dark:text-red-400 dark:ring-red-500/40 dark:hover:ring-red-500/60'
                   : 'text-zinc-950 ring-zinc-950/[0.1] hover:ring-zinc-950/25 dark:text-zinc-100 dark:ring-white/[0.12] dark:hover:ring-white/25'
@@ -161,7 +161,7 @@ export function ContactDirectInfo({
 
           <a
             href={directMailHref}
-            className="mt-4 inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-md bg-zinc-950 px-4 py-2.5 text-xs font-medium text-white transition-[color,background-color,box-shadow,transform] duration-150 ease-out hover:bg-zinc-800 active:scale-[0.98] dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-white lg:bg-white lg:text-zinc-950 lg:ring-1 lg:ring-zinc-950/[0.1] lg:hover:bg-zinc-50 lg:hover:ring-zinc-950/25 lg:dark:bg-[#111113] lg:dark:text-zinc-100 lg:dark:ring-white/[0.12] lg:dark:hover:bg-zinc-900 lg:dark:hover:ring-white/25"
+            className="mt-4 inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-md bg-zinc-950 px-4 py-2.5 text-xs font-medium text-white transition-[color,background-color,box-shadow,transform] duration-150 ease-out hover:bg-zinc-800 active:scale-[0.98] dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-white md:bg-white md:text-zinc-950 md:ring-1 md:ring-zinc-950/[0.1] md:hover:bg-zinc-50 md:hover:ring-zinc-950/25 md:dark:bg-[#111113] md:dark:text-zinc-100 md:dark:ring-white/[0.12] md:dark:hover:bg-zinc-900 md:dark:hover:ring-white/25"
           >
             <Mail className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Email Directly</span>
@@ -174,7 +174,7 @@ export function ContactDirectInfo({
                   href={githubHref}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-md bg-[#FCFCFB] px-3 py-2 text-xs font-medium text-zinc-900 ring-1 ring-zinc-950/[0.08] transition-[color,background-color,box-shadow,transform] duration-150 ease-out hover:bg-zinc-50 hover:ring-zinc-950/25 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none dark:bg-[#09090B] dark:text-zinc-100 dark:ring-white/[0.12] dark:hover:bg-zinc-900 dark:hover:ring-white/25 sm:min-h-[42px] lg:bg-white lg:dark:bg-[#111113]"
+                  className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-md bg-[#FCFCFB] px-3 py-2 text-xs font-medium text-zinc-900 ring-1 ring-zinc-950/[0.08] transition-[color,background-color,box-shadow,transform] duration-150 ease-out hover:bg-zinc-50 hover:ring-zinc-950/25 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none dark:bg-[#09090B] dark:text-zinc-100 dark:ring-white/[0.12] dark:hover:bg-zinc-900 dark:hover:ring-white/25 sm:min-h-[42px] md:bg-white md:dark:bg-[#111113]"
                 >
                   <Github className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>GitHub</span>
@@ -186,7 +186,7 @@ export function ContactDirectInfo({
                   href={linkedinHref}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-md bg-[#FCFCFB] px-3 py-2 text-xs font-medium text-zinc-900 ring-1 ring-zinc-950/[0.08] transition-[color,background-color,box-shadow,transform] duration-150 ease-out hover:bg-zinc-50 hover:ring-zinc-950/25 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none dark:bg-[#09090B] dark:text-zinc-100 dark:ring-white/[0.12] dark:hover:bg-zinc-900 dark:hover:ring-white/25 sm:min-h-[42px] lg:bg-white lg:dark:bg-[#111113]"
+                  className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-md bg-[#FCFCFB] px-3 py-2 text-xs font-medium text-zinc-900 ring-1 ring-zinc-950/[0.08] transition-[color,background-color,box-shadow,transform] duration-150 ease-out hover:bg-zinc-50 hover:ring-zinc-950/25 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none dark:bg-[#09090B] dark:text-zinc-100 dark:ring-white/[0.12] dark:hover:bg-zinc-900 dark:hover:ring-white/25 sm:min-h-[42px] md:bg-white md:dark:bg-[#111113]"
                 >
                   <Linkedin className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>LinkedIn</span>
