@@ -15,6 +15,7 @@ export interface ContactDirectInfoProps {
   mobileTab: 'direct' | 'form';
   onMobileTabChange: (tab: 'direct' | 'form') => void;
   isMobileTabs: boolean;
+  isVisible?: boolean;
 }
 
 export function ContactDirectInfo({
@@ -29,6 +30,7 @@ export function ContactDirectInfo({
   mobileTab,
   onMobileTabChange,
   isMobileTabs,
+  isVisible = true,
 }: ContactDirectInfoProps) {
   const directTabRef = useRef<HTMLButtonElement>(null);
   const formTabRef = useRef<HTMLButtonElement>(null);
@@ -54,7 +56,11 @@ export function ContactDirectInfo({
   };
 
   return (
-    <div className="space-y-5 md:col-span-5 lg:col-span-4 lg:space-y-6">
+    <div
+      className={`reveal space-y-5 md:col-span-5 lg:col-span-4 lg:space-y-6 ${
+        isVisible ? 'reveal-visible' : ''
+      }`}
+    >
       <div>
         <h2 className="text-2xl font-medium tracking-[-0.025em] text-zinc-950 dark:text-zinc-50 sm:text-3xl">
           {heading}

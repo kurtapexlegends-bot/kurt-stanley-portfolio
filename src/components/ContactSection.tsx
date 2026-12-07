@@ -358,11 +358,11 @@ export function ContactSection({ prefillInquiry }: ContactSectionProps) {
 
   return (
     <section id="contact" className="section-deferred [--section-intrinsic-h:760px] bg-[#FCFCFB] py-12 dark:bg-[#09090B] sm:py-20">
-      <div
-        ref={revealRef}
-        className={`reveal mx-auto max-w-5xl px-5 sm:px-6 ${isVisible ? 'reveal-visible' : ''}`}
-      >
-        <div className="grid grid-cols-1 gap-8 md:grid-cols-12 md:items-start md:gap-8 lg:gap-12">
+      <div className="mx-auto max-w-5xl px-5 sm:px-6">
+        <div
+          ref={revealRef}
+          className="grid grid-cols-1 gap-8 md:grid-cols-12 md:items-start md:gap-8 lg:gap-12"
+        >
           <ContactDirectInfo
             heading={contact.heading}
             subtext={contact.subtext}
@@ -375,13 +375,14 @@ export function ContactSection({ prefillInquiry }: ContactSectionProps) {
             mobileTab={mobileTab}
             onMobileTabChange={setMobileTab}
             isMobileTabs={isMobileTabs}
+            isVisible={isVisible}
           />
 
           <div
             id="contact-panel-form"
             role={isMobileTabs ? 'tabpanel' : undefined}
             aria-labelledby={isMobileTabs ? 'contact-tab-form' : undefined}
-            className={`${
+            className={`reveal-frame reveal-delay-1 ${isVisible ? 'reveal-visible' : ''} ${
               mobileTab === 'direct' ? 'hidden md:block' : 'block'
             } rounded-lg bg-white p-5 ring-1 ring-zinc-950/[0.07] dark:bg-[#111113] dark:ring-white/[0.1] sm:p-6 md:col-span-7 lg:col-span-8 lg:p-8`}
           >

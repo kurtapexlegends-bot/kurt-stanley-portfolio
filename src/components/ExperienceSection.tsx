@@ -71,11 +71,13 @@ export function ExperienceSection({
       id="experience"
       className="section-deferred [--section-intrinsic-h:1080px] border-b border-zinc-950/[0.08] bg-[#FCFCFB] py-12 dark:border-white/[0.09] dark:bg-[#09090B] sm:py-20"
     >
-      <div
-        ref={revealRef}
-        className={`reveal mx-auto max-w-5xl px-5 sm:px-6 ${isVisible ? 'reveal-visible' : ''}`}
-      >
-        <div className="flex items-center justify-between gap-3 pb-6 sm:items-end sm:gap-6 sm:pb-8">
+      <div className="mx-auto max-w-5xl px-5 sm:px-6">
+        <div ref={revealRef}>
+        <div
+          className={`reveal flex items-center justify-between gap-3 pb-6 sm:items-end sm:gap-6 sm:pb-8 ${
+            isVisible ? 'reveal-visible' : ''
+          }`}
+        >
           <h2 className="text-2xl font-medium tracking-[-0.025em] text-zinc-950 dark:text-zinc-50 sm:text-3xl">
             Experience
           </h2>
@@ -118,7 +120,11 @@ export function ExperienceSection({
             style={{ transform: 'scaleY(0)' }}
           />
 
-          <div className="divide-y divide-zinc-950/[0.08] border-y border-zinc-950/[0.08] dark:divide-white/[0.09] dark:border-white/[0.09]">
+          <div
+            className={`reveal-stagger-rows divide-y divide-zinc-950/[0.08] border-y border-zinc-950/[0.08] dark:divide-white/[0.09] dark:border-white/[0.09] ${
+              isVisible ? 'reveal-visible' : ''
+            }`}
+          >
             {entries.map(({ item, kind, isPresent, stateKey }, idx) => {
               const panelId = `experience-panel-${stateKey
                 .toLowerCase()
@@ -133,7 +139,7 @@ export function ExperienceSection({
                     aria-hidden="true"
                     data-reached="false"
                     data-present={isPresent ? 'true' : undefined}
-                    className="pointer-events-none absolute top-[22px] -left-[25px] h-[9px] w-[9px] rounded-[2px] bg-[#FCFCFB] ring-1 ring-zinc-950/25 transition-[background-color,box-shadow,transform] duration-200 data-[reached=true]:bg-zinc-950 data-[reached=true]:ring-zinc-950 data-[present=true]:data-[reached=true]:outline-1 data-[present=true]:data-[reached=true]:outline-zinc-950/25 data-[present=true]:data-[reached=true]:outline-offset-2 dark:bg-[#09090B] dark:ring-white/30 dark:data-[reached=true]:bg-zinc-100 dark:data-[reached=true]:ring-zinc-100 dark:data-[present=true]:data-[reached=true]:outline-white/30 sm:top-[26px] sm:-left-[35px]"
+                    className="pointer-events-none absolute top-[22px] -left-[25px] h-[9px] w-[9px] rounded-[2px] bg-[#FCFCFB] ring-1 ring-zinc-950/25 transition-[background-color,box-shadow,transform] duration-300 ease-[cubic-bezier(0.23,1,0.32,1)] data-[reached=true]:scale-110 data-[reached=true]:bg-zinc-950 data-[reached=true]:ring-zinc-950 data-[present=true]:data-[reached=true]:outline-1 data-[present=true]:data-[reached=true]:outline-zinc-950/25 data-[present=true]:data-[reached=true]:outline-offset-2 dark:bg-[#09090B] dark:ring-white/30 dark:data-[reached=true]:bg-zinc-100 dark:data-[reached=true]:ring-zinc-100 dark:data-[present=true]:data-[reached=true]:outline-white/30 sm:top-[26px] sm:-left-[35px]"
                   />
 
                   <button
@@ -232,10 +238,10 @@ export function ExperienceSection({
             })}
           </div>
         </div>
+        </div>
 
         <SkillsSection
           skills={portfolio.skills}
-          isVisible={isVisible}
           onAskSkill={onAskSkill}
         />
 
@@ -249,7 +255,6 @@ export function ExperienceSection({
         >
           <LazyGitHubContributions
             githubUrl={portfolio.contact.githubUrl}
-            isVisible={isVisible}
           />
         </Suspense>
       </div>

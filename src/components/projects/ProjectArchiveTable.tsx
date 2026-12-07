@@ -1,5 +1,6 @@
 import { ArrowUpRight, Github } from 'lucide-react';
 import type { ProjectItem } from '../../data/portfolio';
+import { useReveal } from '../../hooks/useReveal';
 import { safeHref } from '../../utils/url';
 
 export interface ProjectArchiveTableProps {
@@ -16,15 +17,22 @@ export function ProjectArchiveTable({
   onSelectProject,
   onPrefetchProjectDrawer,
 }: ProjectArchiveTableProps) {
+  const { ref: revealRef, isVisible } = useReveal<HTMLDivElement>();
+
   if (projects.length === 0) return null;
 
   return (
     <div
+      ref={revealRef}
       onPointerEnter={onPrefetchProjectDrawer}
       onFocus={onPrefetchProjectDrawer}
     >
       {heading && (
-        <div className="mb-3 flex items-baseline justify-between gap-2">
+        <div
+          className={`reveal mb-3 flex items-baseline justify-between gap-2 ${
+            isVisible ? 'reveal-visible' : ''
+          }`}
+        >
           <h3 className="font-mono text-[11px] uppercase tracking-[0.08em] text-zinc-500 dark:text-zinc-400">
             {heading}
           </h3>
@@ -34,7 +42,11 @@ export function ProjectArchiveTable({
         </div>
       )}
 
-      <div className="overflow-hidden rounded-lg bg-white ring-1 ring-zinc-950/[0.08] dark:bg-[#111113] dark:ring-white/[0.1]">
+      <div
+        className={`reveal-frame reveal-delay-1 overflow-hidden rounded-lg bg-white ring-1 ring-zinc-950/[0.08] dark:bg-[#111113] dark:ring-white/[0.1] ${
+          isVisible ? 'reveal-visible' : ''
+        }`}
+      >
         <div className="hidden grid-cols-[64px_minmax(0,1.4fr)_120px_minmax(0,1fr)_88px] items-center gap-4 border-b border-zinc-950/[0.08] bg-[#FCFCFB] px-4 py-2.5 font-mono text-[10px] uppercase tracking-[0.08em] text-zinc-500 dark:border-white/[0.09] dark:bg-[#0D0D10] dark:text-zinc-400 md:grid">
           <span>Year</span>
           <span>Project</span>
@@ -43,7 +55,11 @@ export function ProjectArchiveTable({
           <span className="text-right">Links</span>
         </div>
 
-        <ul className="divide-y divide-zinc-950/[0.08] dark:divide-white/[0.08]">
+        <ul
+          className={`reveal-stagger divide-y divide-zinc-950/[0.08] dark:divide-white/[0.08] ${
+            isVisible ? 'reveal-visible' : ''
+          }`}
+        >
           {projects.map((project) => {
             const liveHref = safeHref(project.liveUrl);
             const repoHref = safeHref(project.repoUrl);

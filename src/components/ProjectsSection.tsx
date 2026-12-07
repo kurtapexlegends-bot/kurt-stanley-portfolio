@@ -353,17 +353,19 @@ export function ProjectsSection({
     >
       <div
         ref={revealRef}
-        className={`reveal mx-auto max-w-5xl px-5 sm:px-6 ${isVisible ? 'reveal-visible' : ''}`}
+        className="mx-auto max-w-5xl px-5 sm:px-6"
       >
-        <ProjectsToolbar
-          activeCategory={activeCategory}
-          categoryCounts={categoryCounts}
-          searchQuery={searchQuery}
-          viewMode={viewMode}
-          onCategoryChange={setActiveCategory}
-          onSearchChange={setSearchQuery}
-          onViewModeChange={setViewMode}
-        />
+        <div className={`reveal ${isVisible ? 'reveal-visible' : ''}`}>
+          <ProjectsToolbar
+            activeCategory={activeCategory}
+            categoryCounts={categoryCounts}
+            searchQuery={searchQuery}
+            viewMode={viewMode}
+            onCategoryChange={setActiveCategory}
+            onSearchChange={setSearchQuery}
+            onViewModeChange={setViewMode}
+          />
+        </div>
 
         <p aria-live="polite" className="sr-only">
           Showing {visibleProjects.length} project
@@ -409,6 +411,7 @@ export function ProjectsSection({
                 <div
                   onPointerEnter={onPrefetchProjectDrawer}
                   onFocus={onPrefetchProjectDrawer}
+                  className={`reveal-frame reveal-delay-1 ${isVisible ? 'reveal-visible' : ''}`}
                 >
                   <Suspense fallback={<div className="min-h-[380px]" aria-hidden="true" />}>
                     <LazyMobileProjectsCarousel

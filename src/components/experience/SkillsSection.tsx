@@ -1,18 +1,18 @@
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import './skillsMarquee.css';
 import type { SkillGroup } from '../../data/portfolio';
+import { useReveal } from '../../hooks/useReveal';
 
 export interface SkillsSectionProps {
   skills: SkillGroup[];
-  isVisible: boolean;
   onAskSkill?: (skill: string) => void;
 }
 
 export const SkillsSection = memo(function SkillsSection({
   skills,
-  isVisible,
   onAskSkill,
 }: SkillsSectionProps) {
+  const { ref: revealRef, isVisible } = useReveal<HTMLDivElement>();
   const [viewMode, setViewMode] = useState<'marquee' | 'index'>('marquee');
   const [pausedBand, setPausedBand] = useState<number | null>(null);
   const [isInView, setIsInView] = useState(
@@ -64,9 +64,18 @@ export const SkillsSection = memo(function SkillsSection({
   return (
     <div
       ref={sectionRef}
-      className="mt-10 border-t border-zinc-950/[0.08] pt-8 dark:border-white/[0.09] sm:mt-12 sm:pt-10"
+      className="relative mt-10 pt-8 sm:mt-12 sm:pt-10"
     >
-      <div className="flex items-center justify-between gap-3 pb-4 sm:pb-5">
+      <span
+        aria-hidden="true"
+        className="scroll-divider-draw pointer-events-none absolute top-0 right-0 left-0 h-px bg-zinc-950/[0.08] dark:bg-white/[0.09]"
+      />
+      <div
+        ref={revealRef}
+        className={`reveal flex items-center justify-between gap-3 pb-4 sm:pb-5 ${
+          isVisible ? 'reveal-visible' : ''
+        }`}
+      >
         <div className="flex min-w-0 flex-col gap-0.5 sm:flex-row sm:items-baseline sm:gap-2.5">
           <h3
             id="skills-heading"
@@ -116,7 +125,9 @@ export const SkillsSection = memo(function SkillsSection({
 
       {viewMode === 'index' ? (
         <div
-          className={`grid grid-cols-1 gap-3 sm:grid-cols-2 ${
+          className={`reveal-stagger grid grid-cols-1 gap-3 sm:grid-cols-2 ${
+            isVisible ? 'reveal-visible' : ''
+          } ${
             groups.length === 2 || groups.length === 4
               ? 'lg:grid-cols-2'
               : 'lg:grid-cols-3'
@@ -189,7 +200,7 @@ export const SkillsSection = memo(function SkillsSection({
         </div>
       ) : (
         <div
-          className={`reveal divide-y divide-zinc-950/[0.08] border-y border-zinc-950/[0.08] dark:divide-white/[0.09] dark:border-white/[0.09] ${
+          className={`reveal-frame reveal-delay-1 divide-y divide-zinc-950/[0.08] border-y border-zinc-950/[0.08] dark:divide-white/[0.09] dark:border-white/[0.09] ${
             isVisible ? 'reveal-visible' : ''
           }`}
         >

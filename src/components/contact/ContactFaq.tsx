@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Plus } from 'lucide-react';
+import { useReveal } from '../../hooks/useReveal';
 
 export interface ContactFaqProps {
   location: string;
@@ -20,6 +21,9 @@ export function ContactFaq({
   timezone,
   focusSummary,
 }: ContactFaqProps) {
+  const { ref: revealRef, isVisible } = useReveal<HTMLDivElement>({
+    rootMargin: '0px 0px -16px 0px',
+  });
   const [openIndex, setOpenIndex] = useState<number | null>(null);
 
   const items: FaqItem[] = [
@@ -51,9 +55,16 @@ export function ContactFaq({
   ];
 
   return (
-    <div className="mt-12 border-t border-zinc-950/[0.08] pt-10 dark:border-white/[0.09] sm:mt-16 sm:pt-12">
+    <div
+      ref={revealRef}
+      className="relative mt-12 pt-10 sm:mt-16 sm:pt-12"
+    >
+      <span
+        aria-hidden="true"
+        className="scroll-divider-draw pointer-events-none absolute top-0 right-0 left-0 h-px bg-zinc-950/[0.08] dark:bg-white/[0.09]"
+      />
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:gap-12">
-        <div className="lg:col-span-4">
+        <div className={`reveal lg:col-span-4 ${isVisible ? 'reveal-visible' : ''}`}>
           <h3 className="font-mono text-[11px] uppercase tracking-[0.08em] text-zinc-500 dark:text-zinc-400">
             Common Questions
           </h3>
@@ -62,7 +73,11 @@ export function ContactFaq({
           </p>
         </div>
 
-        <div className="divide-y divide-zinc-950/[0.08] overflow-hidden rounded-lg bg-white ring-1 ring-zinc-950/[0.08] dark:divide-white/[0.09] dark:bg-[#111113] dark:ring-white/[0.1] lg:col-span-8">
+        <div
+          className={`reveal-frame reveal-delay-1 reveal-stagger divide-y divide-zinc-950/[0.08] overflow-hidden rounded-lg bg-white ring-1 ring-zinc-950/[0.08] dark:divide-white/[0.09] dark:bg-[#111113] dark:ring-white/[0.1] lg:col-span-8 ${
+            isVisible ? 'reveal-visible' : ''
+          }`}
+        >
           {items.map((item, idx) => {
             const isOpen = openIndex === idx;
             const panelId = `faq-panel-${item.id}`;

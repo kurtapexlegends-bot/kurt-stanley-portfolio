@@ -1,5 +1,6 @@
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowUpRight } from 'lucide-react';
+import { useReveal } from '../../hooks/useReveal';
 import {
   fetchGitHubActivity,
   getCachedGitHubActivity,
@@ -18,7 +19,6 @@ import {
 
 export interface GitHubContributionsProps {
   githubUrl?: string;
-  isVisible: boolean;
 }
 
 const MONTH_FORMATTER = new Intl.DateTimeFormat('en-US', {
@@ -51,8 +51,8 @@ function formatDayReadout(day: ContributionDay): string {
 /** Lazily loaded monochrome GitHub contributions heatmap paired with Experience & Skills. */
 export const GitHubContributions = memo(function GitHubContributions({
   githubUrl,
-  isVisible,
 }: GitHubContributionsProps) {
+  const { ref: revealRef, isVisible } = useReveal<HTMLDivElement>();
   const sectionRef = useRef<HTMLDivElement>(null);
   const selectedCellRef = useRef<HTMLElement | null>(null);
 
@@ -224,9 +224,18 @@ export const GitHubContributions = memo(function GitHubContributions({
   return (
     <div
       ref={sectionRef}
-      className="mt-10 border-t border-zinc-950/[0.08] pt-8 dark:border-white/[0.09] sm:mt-12 sm:pt-10"
+      className="relative mt-10 pt-8 sm:mt-12 sm:pt-10"
     >
-      <div className="flex flex-wrap items-baseline justify-between gap-2 pb-4 sm:pb-5">
+      <span
+        aria-hidden="true"
+        className="scroll-divider-draw pointer-events-none absolute top-0 right-0 left-0 h-px bg-zinc-950/[0.08] dark:bg-white/[0.09]"
+      />
+      <div
+        ref={revealRef}
+        className={`reveal flex flex-wrap items-baseline justify-between gap-2 pb-4 sm:pb-5 ${
+          isVisible ? 'reveal-visible' : ''
+        }`}
+      >
         <h3 className="font-mono text-[11px] uppercase tracking-[0.08em] text-zinc-500 dark:text-zinc-400">
           GitHub Activity
         </h3>
@@ -245,7 +254,7 @@ export const GitHubContributions = memo(function GitHubContributions({
       </div>
 
       <div
-        className={`reveal relative rounded-lg bg-white p-4 ring-1 ring-zinc-950/[0.08] dark:bg-[#111113] dark:ring-white/[0.1] sm:p-5 ${
+        className={`reveal-frame reveal-delay-1 relative rounded-lg bg-white p-4 ring-1 ring-zinc-950/[0.08] dark:bg-[#111113] dark:ring-white/[0.1] sm:p-5 ${
           isVisible ? 'reveal-visible' : ''
         }`}
       >

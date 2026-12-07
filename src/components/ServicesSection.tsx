@@ -92,9 +92,13 @@ export function ServicesSection({ onInquireService }: ServicesSectionProps) {
     >
       <div
         ref={revealRef}
-        className={`reveal mx-auto max-w-5xl px-5 sm:px-6 ${isVisible ? 'reveal-visible' : ''}`}
+        className="mx-auto max-w-5xl px-5 sm:px-6"
       >
-        <div className="flex flex-col gap-1.5 sm:flex-row sm:items-end sm:justify-between">
+        <div
+          className={`reveal flex flex-col gap-1.5 sm:flex-row sm:items-end sm:justify-between ${
+            isVisible ? 'reveal-visible' : ''
+          }`}
+        >
           <h2 className="text-2xl font-medium tracking-[-0.025em] text-zinc-950 dark:text-zinc-50 sm:text-3xl">
             Services
           </h2>
@@ -105,7 +109,11 @@ export function ServicesSection({ onInquireService }: ServicesSectionProps) {
 
         {/* Mobile & Tablet: framed vertical expanding pillar stack */}
         {serviceCount > 0 && (
-          <div className="mt-6 divide-y divide-zinc-950/[0.08] overflow-hidden rounded-lg bg-white ring-1 ring-zinc-950/[0.08] dark:divide-white/[0.09] dark:bg-[#111113] dark:ring-white/[0.1] sm:mt-8 lg:hidden">
+          <div
+            className={`reveal-frame reveal-delay-1 reveal-stagger mt-6 divide-y divide-zinc-950/[0.08] overflow-hidden rounded-lg bg-white ring-1 ring-zinc-950/[0.08] dark:divide-white/[0.09] dark:bg-[#111113] dark:ring-white/[0.1] sm:mt-8 lg:hidden ${
+              isVisible ? 'reveal-visible' : ''
+            }`}
+          >
             {portfolio.services.map((service, idx) => {
               const isOpen = idx === safeMobileOpenIndex;
               const mobilePanelId = `mobile-service-panel-${idx}`;
@@ -219,7 +227,11 @@ export function ServicesSection({ onInquireService }: ServicesSectionProps) {
 
         {/* Desktop: atomic grid-template-columns pillars with hover-intent & fixed inner width */}
         {serviceCount > 0 && (
-          <div className="relative mt-8 hidden lg:block">
+          <div
+            className={`reveal-frame reveal-delay-1 relative mt-8 hidden lg:block ${
+              isVisible ? 'reveal-visible' : ''
+            }`}
+          >
             <span
               aria-hidden="true"
               className="pointer-events-none absolute -top-2 -left-1.5 select-none font-mono text-[11px] leading-none text-zinc-950/25 dark:text-white/20"
