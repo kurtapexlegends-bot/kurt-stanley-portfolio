@@ -352,7 +352,7 @@ export const GitHubContributions = memo(function GitHubContributions({
               onToggleIdx={handleToggleIdx}
             />
 
-            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-zinc-950/[0.06] pt-3 font-mono text-[11px] tabular-nums dark:border-white/[0.08]">
+            <div className="mt-3 flex flex-col gap-2 border-t border-zinc-950/[0.06] pt-3 font-mono text-[11px] tabular-nums dark:border-white/[0.08] sm:flex-row sm:items-center sm:justify-between">
               <span
                 className={
                   activeDayReadout
@@ -361,17 +361,19 @@ export const GitHubContributions = memo(function GitHubContributions({
                 }
               >
                 {activeDayReadout ??
-                  (activeLevelFilter !== null
-                    ? `Filtering: ${LEVEL_LABELS[activeLevelFilter]} (click again to reset)`
-                    : 'Hover or tap any day to inspect activity')}
+                  (activeLevelFilter !== null ? (
+                    `Filtering: ${LEVEL_LABELS[activeLevelFilter]} (tap again to reset)`
+                  ) : (
+                    <>
+                      <span className="sm:hidden">Tap any day · Swipe for history</span>
+                      <span className="hidden sm:inline">Hover or tap any day to inspect activity</span>
+                    </>
+                  ))}
               </span>
 
-              <div className="flex items-center gap-2">
-                <span className="text-[10px] text-zinc-400 dark:text-zinc-500 sm:hidden">
-                  Swipe for earlier months
-                </span>
-                <div className="flex items-center gap-1.5 text-zinc-500 dark:text-zinc-400">
-                  <span>Less</span>
+              <div className="flex items-center justify-between gap-2 sm:justify-end">
+                <div className="flex items-center gap-0.5 text-zinc-500 dark:text-zinc-400">
+                  <span className="mr-1">Less</span>
                   {([0, 1, 2, 3, 4] as const).map((lvl) => {
                     const isActive = activeLevelFilter === lvl;
                     return (
@@ -384,17 +386,21 @@ export const GitHubContributions = memo(function GitHubContributions({
                         onClick={() =>
                           setActiveLevelFilter((prev) => (prev === lvl ? null : lvl))
                         }
-                        className={`h-[11px] w-[11px] rounded-[2px] transition-transform hover:scale-110 ${
-                          LEVEL_CLASSES[lvl]
-                        } ${
-                          isActive
-                            ? 'ring-1 ring-zinc-950 ring-offset-1 dark:ring-white dark:ring-offset-[#111113]'
-                            : ''
-                        }`}
-                      />
+                        className="group inline-flex h-7 w-7 touch-manipulation items-center justify-center rounded sm:h-5 sm:w-5"
+                      >
+                        <span
+                          className={`h-[11px] w-[11px] rounded-[2px] transition-transform group-hover:scale-110 ${
+                            LEVEL_CLASSES[lvl]
+                          } ${
+                            isActive
+                              ? 'ring-1 ring-zinc-950 ring-offset-1 dark:ring-white dark:ring-offset-[#111113]'
+                              : ''
+                          }`}
+                        />
+                      </button>
                     );
                   })}
-                  <span>More</span>
+                  <span className="ml-1">More</span>
                 </div>
               </div>
             </div>

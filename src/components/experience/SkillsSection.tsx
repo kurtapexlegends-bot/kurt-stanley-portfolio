@@ -65,8 +65,8 @@ export const SkillsSection = memo(function SkillsSection({
       ref={sectionRef}
       className="mt-10 border-t border-zinc-950/[0.08] pt-8 dark:border-white/[0.09] sm:mt-12 sm:pt-10"
     >
-      <div className="flex flex-wrap items-center justify-between gap-3 pb-4 sm:pb-5">
-        <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
+      <div className="flex items-center justify-between gap-3 pb-4 sm:pb-5">
+        <div className="flex min-w-0 flex-col gap-0.5 sm:flex-row sm:items-baseline sm:gap-2.5">
           <h3
             id="skills-heading"
             className="font-mono text-[11px] uppercase tracking-[0.08em] text-zinc-500 dark:text-zinc-400"
@@ -84,13 +84,13 @@ export const SkillsSection = memo(function SkillsSection({
         <div
           role="group"
           aria-label="Skills display layout"
-          className="inline-flex rounded-md bg-white p-0.5 ring-1 ring-zinc-950/[0.08] dark:bg-[#111113] dark:ring-white/[0.1]"
+          className="inline-flex shrink-0 rounded-md bg-white p-0.5 ring-1 ring-zinc-950/[0.08] dark:bg-[#111113] dark:ring-white/[0.1]"
         >
           <button
             type="button"
             aria-pressed={viewMode === 'marquee'}
             onClick={() => setViewMode('marquee')}
-            className={`min-h-[44px] rounded px-3 text-xs font-medium transition-colors duration-150 motion-reduce:transition-none lg:min-h-[36px] ${
+            className={`min-h-[36px] rounded px-2.5 text-xs font-medium transition-colors duration-150 motion-reduce:transition-none sm:px-3 ${
               viewMode === 'marquee'
                 ? 'bg-zinc-950 text-white dark:bg-zinc-100 dark:text-zinc-950'
                 : 'text-zinc-600 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-zinc-50'
@@ -102,7 +102,7 @@ export const SkillsSection = memo(function SkillsSection({
             type="button"
             aria-pressed={viewMode === 'index'}
             onClick={() => setViewMode('index')}
-            className={`min-h-[44px] rounded px-3 text-xs font-medium transition-colors duration-150 motion-reduce:transition-none lg:min-h-[36px] ${
+            className={`min-h-[36px] rounded px-2.5 text-xs font-medium transition-colors duration-150 motion-reduce:transition-none sm:px-3 ${
               viewMode === 'index'
                 ? 'bg-zinc-950 text-white dark:bg-zinc-100 dark:text-zinc-950'
                 : 'text-zinc-600 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-zinc-50'

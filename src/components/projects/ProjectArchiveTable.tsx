@@ -52,7 +52,7 @@ export function ProjectArchiveTable({
                 key={project.id}
                 className="group transition-colors hover:bg-[#FCFCFB] dark:hover:bg-[#16161A]"
               >
-                <div className="grid grid-cols-1 items-center gap-2 px-4 py-3 md:grid-cols-[64px_minmax(0,1.4fr)_120px_minmax(0,1fr)_88px] md:gap-4">
+                <div className="grid grid-cols-1 items-center gap-2.5 px-4 py-3 md:grid-cols-[64px_minmax(0,1.4fr)_120px_minmax(0,1fr)_88px] md:gap-4">
                   <span className="hidden font-mono text-xs tabular-nums text-zinc-500 dark:text-zinc-400 md:block">
                     {project.year}
                   </span>
@@ -79,45 +79,47 @@ export function ProjectArchiveTable({
                     {project.category}
                   </span>
 
-                  <div className="flex flex-wrap items-center gap-1">
-                    {project.stack.slice(0, 3).map((tech) => (
-                      <span
-                        key={tech}
-                        className="rounded bg-[#FCFCFB] px-1.5 py-0.5 font-mono text-[10px] text-zinc-600 ring-1 ring-zinc-950/[0.07] dark:bg-[#09090B] dark:text-zinc-400 dark:ring-white/[0.09]"
-                      >
-                        {tech}
-                      </span>
-                    ))}
-                    {project.stack.length > 3 && (
-                      <span className="font-mono text-[10px] tabular-nums text-zinc-400 dark:text-zinc-500">
-                        +{project.stack.length - 3}
-                      </span>
-                    )}
-                  </div>
+                  <div className="flex items-center justify-between gap-2 md:contents">
+                    <div className="flex min-w-0 flex-wrap items-center gap-1">
+                      {project.stack.slice(0, 3).map((tech) => (
+                        <span
+                          key={tech}
+                          className="rounded bg-[#FCFCFB] px-1.5 py-0.5 font-mono text-[10px] text-zinc-600 ring-1 ring-zinc-950/[0.07] dark:bg-[#09090B] dark:text-zinc-400 dark:ring-white/[0.09]"
+                        >
+                          {tech}
+                        </span>
+                      ))}
+                      {project.stack.length > 3 && (
+                        <span className="font-mono text-[10px] tabular-nums text-zinc-400 dark:text-zinc-500">
+                          +{project.stack.length - 3}
+                        </span>
+                      )}
+                    </div>
 
-                  <div className="flex items-center justify-end gap-1">
-                    {repoHref && (
-                      <a
-                        href={repoHref}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        aria-label={`${project.title} source code`}
-                        className="inline-flex h-8 w-8 items-center justify-center rounded-md text-zinc-500 transition-colors hover:bg-zinc-950/[0.05] hover:text-zinc-950 dark:text-zinc-400 dark:hover:bg-white/[0.08] dark:hover:text-zinc-50"
-                      >
-                        <Github className="h-3.5 w-3.5" aria-hidden="true" />
-                      </a>
-                    )}
-                    {liveHref && (
-                      <a
-                        href={liveHref}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        aria-label={`${project.title} live site`}
-                        className="inline-flex h-8 w-8 items-center justify-center rounded-md text-zinc-500 transition-colors hover:bg-zinc-950/[0.05] hover:text-zinc-950 dark:text-zinc-400 dark:hover:bg-white/[0.08] dark:hover:text-zinc-50"
-                      >
-                        <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
-                      </a>
-                    )}
+                    <div className="flex shrink-0 items-center justify-end gap-1">
+                      {repoHref && (
+                        <a
+                          href={repoHref}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          aria-label={`${project.title} source code`}
+                          className="inline-flex h-9 w-9 items-center justify-center rounded-md text-zinc-500 transition-colors hover:bg-zinc-950/[0.05] hover:text-zinc-950 dark:text-zinc-400 dark:hover:bg-white/[0.08] dark:hover:text-zinc-50 md:h-8 md:w-8"
+                        >
+                          <Github className="h-3.5 w-3.5" aria-hidden="true" />
+                        </a>
+                      )}
+                      {liveHref && (
+                        <a
+                          href={liveHref}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          aria-label={`${project.title} live site`}
+                          className="inline-flex h-9 w-9 items-center justify-center rounded-md text-zinc-500 transition-colors hover:bg-zinc-950/[0.05] hover:text-zinc-950 dark:text-zinc-400 dark:hover:bg-white/[0.08] dark:hover:text-zinc-50 md:h-8 md:w-8"
+                        >
+                          <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                        </a>
+                      )}
+                    </div>
                   </div>
                 </div>
               </li>

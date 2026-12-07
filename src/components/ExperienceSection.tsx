@@ -75,7 +75,7 @@ export function ExperienceSection({
         ref={revealRef}
         className={`reveal mx-auto max-w-5xl px-5 sm:px-6 ${isVisible ? 'reveal-visible' : ''}`}
       >
-        <div className="flex flex-col justify-between gap-4 pb-6 sm:flex-row sm:items-end sm:gap-6 sm:pb-8">
+        <div className="flex items-center justify-between gap-3 pb-6 sm:items-end sm:gap-6 sm:pb-8">
           <h2 className="text-2xl font-medium tracking-[-0.025em] text-zinc-950 dark:text-zinc-50 sm:text-3xl">
             Experience
           </h2>
@@ -86,7 +86,7 @@ export function ExperienceSection({
                 type="button"
                 onClick={onOpenResume}
                 aria-label="Preview or download Resume PDF"
-                className="inline-flex min-h-[44px] w-fit items-center gap-2 rounded-md bg-zinc-950 px-4 py-2 text-xs font-medium text-white transition-[color,background-color,box-shadow,transform] duration-150 ease-out hover:bg-zinc-800 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-white"
+                className="inline-flex min-h-[38px] shrink-0 items-center gap-2 rounded-md bg-zinc-950 px-3.5 py-2 text-xs font-medium text-white transition-[color,background-color,box-shadow,transform] duration-150 ease-out hover:bg-zinc-800 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-white sm:min-h-[44px] sm:px-4"
               >
                 <FileText className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>Resume PDF</span>
@@ -98,7 +98,7 @@ export function ExperienceSection({
                 target={isExternalResume ? '_blank' : undefined}
                 rel={isExternalResume ? 'noopener noreferrer' : undefined}
                 aria-label="Download Resume PDF"
-                className="inline-flex min-h-[44px] w-fit items-center gap-2 rounded-md bg-zinc-950 px-4 py-2 text-xs font-medium text-white transition-[color,background-color,box-shadow,transform] duration-150 ease-out hover:bg-zinc-800 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-white"
+                className="inline-flex min-h-[38px] shrink-0 items-center gap-2 rounded-md bg-zinc-950 px-3.5 py-2 text-xs font-medium text-white transition-[color,background-color,box-shadow,transform] duration-150 ease-out hover:bg-zinc-800 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-white sm:min-h-[44px] sm:px-4"
               >
                 <ArrowDownToLine className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>Resume PDF</span>
