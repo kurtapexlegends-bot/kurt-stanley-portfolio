@@ -18,7 +18,7 @@ import {
 } from './chatTypes';
 
 const PRICING_SUMMARY_TEXT =
-  `Open to ${RESUME_FACTS.ojtHours}-hour OJT / Internship (from ${RESUME_FACTS.ojtStart}) and scope-based freelance or remote builds.`;
+  `Currently on-site IT Intern (OJT) at Reliance Producer Cooperative — open to scoped evening/weekend freelance builds now and full-time roles starting ${RESUME_FACTS.expectedGraduation}.`;
 
 function buildContactActions(data: PortfolioData, draftTopic?: string): ChatAction[] {
   const actions: ChatAction[] = [];
@@ -28,8 +28,8 @@ function buildContactActions(data: PortfolioData, draftTopic?: string): ChatActi
   actions.push(
     {
       type: 'inquire',
-      serviceTitle: 'OJT / Full-Stack Inquiry',
-      customMessage: buildInquiryDraft(draftTopic ?? 'OJT or project collaboration'),
+      serviceTitle: 'Full-Time / Junior Role',
+      customMessage: buildInquiryDraft(draftTopic ?? 'full-stack role or project collaboration'),
       label: 'Draft Inquiry',
     },
     { type: 'copy-email', label: 'Copy Email' },
@@ -52,7 +52,7 @@ export function formatGreetingReply(data: PortfolioData): ChatResponse {
   const firstName = getFirstName(data.profile.name);
   return finalizeResponse(
     {
-      text: `Hey — ask me anything about ${firstName}'s projects, system architectures, tech stack, or ${RESUME_FACTS.ojtHours}-hour OJT availability.`,
+      text: `Hey — ask me anything about ${firstName}'s projects, system architectures, tech stack, or availability for freelance and post-grad roles.`,
       nextContext: {},
     },
     data
@@ -84,17 +84,17 @@ export function formatWhyHireReply(
     : '• Active Shipping Cadence: Verified multi-repo full-stack builds plus VS Code/Electron developer tools.';
 
   const text = [
-    `Why ${firstName} fits an OJT / Full-Stack Engineering team:`,
+    `Why ${firstName} fits a Full-Stack Engineering team:`,
     `• Solo End-to-End Execution: Engineered LikhangKamay as ${RESUME_FACTS.capstoneRole} — 490 automated tests (3,281 assertions) live on Vercel + Neon PostgreSQL.`,
     '• Production Engineering Discipline: Built strict hub_id multi-tenancy, Spatie RBAC, FIFO inventory/payroll ACID transactions, and 128 passing tests in Pastil ni Liling.',
     githubLine,
-    `• Ready for Onboarding: Seeking a ${RESUME_FACTS.ojtHours}-hour OJT starting ${RESUME_FACTS.ojtStart} (${RESUME_FACTS.workModes}).`,
+    `• Active Industry Experience: ${RESUME_FACTS.ojtStatus}, open to scoped freelance work and full-time roles from ${RESUME_FACTS.expectedGraduation}.`,
   ].join('\n');
 
   return finalizeResponse(
     {
       text,
-      actions: buildContactActions(data, `${RESUME_FACTS.ojtHours}-hour OJT / Full-Stack engineering fit`),
+      actions: buildContactActions(data, 'Full-Stack engineering role or project fit'),
       nextContext: { lastTopic: 'why-hire' },
     },
     data
@@ -176,12 +176,12 @@ export function formatBioAvailabilityReply(
   const { profile } = data;
   const lines = [
     `${RESUME_FACTS.fullName} is a ${profile.role} and ${RESUME_FACTS.degree} student at ${RESUME_FACTS.school} (Expected graduation: ${RESUME_FACTS.expectedGraduation}).`,
-    `Status: Seeking a ${RESUME_FACTS.ojtHours}-hour OJT/Internship starting ${RESUME_FACTS.ojtStart} — ${RESUME_FACTS.workModes}.\nOverlap (${profile.timezone}): ${RESUME_FACTS.overlapWindow}.`,
+    `Status: ${RESUME_FACTS.ojtStatus}. Open to scoped evening/weekend freelance builds now and full-time Junior / Full-Stack roles from ${RESUME_FACTS.expectedGraduation} (${RESUME_FACTS.workModes}).\nSchedule (${profile.timezone}): ${RESUME_FACTS.overlapWindow}.`,
   ];
 
   if (flags.asksNotice) {
     lines.push(
-      `Start date: Ready for ${RESUME_FACTS.ojtHours}-hour OJT onboarding starting ${RESUME_FACTS.ojtStart} or immediate part-time/project scoping.`
+      `Start date: Available on weekday evenings/weekends for scoped freelance projects now, and starting ${RESUME_FACTS.expectedGraduation} for full-time engineering roles.`
     );
   }
   if (flags.asksCompensation) {
@@ -194,7 +194,7 @@ export function formatBioAvailabilityReply(
   return finalizeResponse(
     {
       text: lines.join('\n\n'),
-      actions: buildContactActions(data, `${RESUME_FACTS.ojtHours}-hour OJT / Internship availability`),
+      actions: buildContactActions(data, 'Full-time role or freelance availability'),
       nextContext: { lastTopic: 'availability' },
     },
     data
@@ -314,7 +314,7 @@ export function formatContactReply(data: PortfolioData): ChatResponse {
   if (githubHref) linkLines.push(`GitHub: ${githubHref}`);
   if (linkedinHref) linkLines.push(`LinkedIn: ${linkedinHref}`);
 
-  const actions = buildContactActions(data, 'OJT or project inquiry');
+  const actions = buildContactActions(data, 'Full-time role or freelance project inquiry');
   if (githubHref) actions.push({ type: 'external', url: githubHref, label: 'GitHub' });
   if (linkedinHref && actions.length < 4) {
     actions.push({ type: 'external', url: linkedinHref, label: 'LinkedIn' });
@@ -322,7 +322,7 @@ export function formatContactReply(data: PortfolioData): ChatResponse {
 
   return finalizeResponse(
     {
-      text: `Open for ${RESUME_FACTS.ojtHours}-hour OJT (${RESUME_FACTS.ojtStart}) & select freelance builds.\n\n${linkLines.join('\n')}`,
+      text: `Currently completing ${RESUME_FACTS.ojtHours}-hour OJT — open to post-grad full-time roles (${RESUME_FACTS.expectedGraduation}) & select freelance builds.\n\n${linkLines.join('\n')}`,
       actions: actions.slice(0, 4),
       nextContext: { lastTopic: 'contact' },
     },
@@ -335,7 +335,7 @@ export function formatResumeReply(data: PortfolioData): ChatResponse {
   const topProject = projects[0];
   const summaryLines = [
     `${RESUME_FACTS.fullName} — ${profile.role} (${RESUME_FACTS.degree}, ${RESUME_FACTS.school}, Expected ${RESUME_FACTS.expectedGraduation}).`,
-    `OJT Readiness: ${RESUME_FACTS.ojtHours} hours starting ${RESUME_FACTS.ojtStart} (${RESUME_FACTS.workModes}). Core stack: ${profile.focusSummary}.`,
+    `Status: ${RESUME_FACTS.ojtStatus}. Core stack: ${profile.focusSummary}.`,
   ];
   if (topProject) {
     summaryLines.push(
@@ -350,9 +350,9 @@ export function formatResumeReply(data: PortfolioData): ChatResponse {
   actions.push(
     {
       type: 'inquire',
-      serviceTitle: 'OJT / Internship Opportunity',
-      customMessage: buildInquiryDraft(`${RESUME_FACTS.ojtHours}-hour OJT resume review`),
-      label: 'Send OJT Inquiry',
+      serviceTitle: 'Full-Time / Junior Role',
+      customMessage: buildInquiryDraft('Resume review & engineering role discussion'),
+      label: 'Send Inquiry',
     },
     { type: 'copy-email', label: 'Copy Email' }
   );

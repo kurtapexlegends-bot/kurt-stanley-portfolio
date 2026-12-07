@@ -14,7 +14,7 @@ interface FaqItem {
   answer: string;
 }
 
-/** Monochrome pre-qualification accordion answering common OJT and freelance questions. */
+/** Monochrome pre-qualification accordion answering common availability and freelance questions. */
 export function ContactFaq({
   location,
   timezone,
@@ -26,8 +26,8 @@ export function ContactFaq({
     {
       id: 'availability',
       index: '01',
-      question: 'Are you currently available for OJT / internship or freelance work?',
-      answer: `Yes. As a 4th-year BSIT student at NCST based in ${location} (${timezone}), I am currently open to OJT / internship placements (on-site in Cavite/Metro Manila or remote) as well as scoped freelance web development.`,
+      question: 'Are you available for full-time roles or freelance work?',
+      answer: `I am currently completing my 486-hour BSIT OJT on-site as an IT Intern at Reliance Producer Cooperative in Carmona, Cavite (${location}, ${timezone}) and am not seeking another internship. I am available for scoped freelance builds on weekday evenings and weekends now, and for full-time Junior / Full-Stack roles starting April 2027.`,
     },
     {
       id: 'stack',
@@ -46,7 +46,7 @@ export function ContactFaq({
       id: 'response',
       index: '04',
       question: 'How quickly do you respond to inquiries?',
-      answer: `Typically within the same day during ${timezone} working hours. You can send an inquiry directly using the form above or copy my email for a fast response.`,
+      answer: `Usually the same day — during breaks or weekday evenings and weekends (${timezone}) while I am on-site for OJT. Send an inquiry using the form above or copy my email for a quick reply.`,
     },
   ];
 
@@ -58,7 +58,7 @@ export function ContactFaq({
             Common Questions
           </h3>
           <p className="mt-2.5 text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
-            Quick details on OJT availability, stack focus, and how projects are scoped.
+            Quick details on availability, stack focus, and how projects are scoped.
           </p>
         </div>
 

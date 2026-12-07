@@ -2,7 +2,7 @@ const STARTER_CHIPS = [
   'Featured builds',
   'Why hire Kurt?',
   'Tech stack',
-  'OJT & availability',
+  'Availability & roles',
   'Resume & contact',
 ] as const;
 

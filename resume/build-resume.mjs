@@ -86,8 +86,8 @@ export function renderResumeHtml({ includePhone, phone, includePhoto = false }) 
 
   const photoUrl = pathToFileURL(PRIVATE_PHOTO_FILE).href;
   const objectiveMarkup = `<section aria-labelledby="sec-objective">
-        <h2 id="sec-objective">Objective</h2>
-        <p>4th-year BSIT student seeking a 486-hour OJT/Internship in Software Engineering or Full-Stack, Frontend, or Backend Web Development (available December 2026; onsite or hybrid in Cavite / nearby Metro Manila, or remote). Experienced in building and deploying production web applications, REST APIs, and multi-tenant systems with Laravel, React, Next.js, TypeScript, and PostgreSQL.</p>
+        <h2 id="sec-objective">Summary</h2>
+        <p>4th-year BSIT student currently completing a 486-hour on-site IT Internship (OJT) at Reliance Producer Cooperative, preparing for full-time Junior / Full-Stack Web Developer roles starting April 2027 (Cavite, Metro Manila, or remote). Experienced in building and deploying production web applications, REST APIs, and multi-tenant systems with Laravel, React, Next.js, TypeScript, and PostgreSQL.</p>
       </section>`;
 
   const topBlockMarkup = includePhoto
@@ -124,7 +124,7 @@ export function renderResumeHtml({ includePhone, phone, includePhoto = false }) 
     <style>
       @page {
         size: letter;
-        margin: ${includePhoto ? '0.32in 0.45in' : '0.4in 0.48in'};
+        margin: ${includePhoto ? '0.28in 0.42in' : '0.4in 0.48in'};
       }
 
       * {
@@ -138,8 +138,8 @@ export function renderResumeHtml({ includePhone, phone, includePhoto = false }) 
         background: #ffffff;
         color: #000000;
         font-family: "Times New Roman", Times, Georgia, serif;
-        font-size: ${includePhoto ? '8.75pt' : '9.25pt'};
-        line-height: ${includePhoto ? '1.17' : '1.24'};
+        font-size: ${includePhoto ? '8.35pt' : '9.25pt'};
+        line-height: ${includePhoto ? '1.13' : '1.24'};
         -webkit-print-color-adjust: exact;
         print-color-adjust: exact;
       }
@@ -191,9 +191,9 @@ export function renderResumeHtml({ includePhone, phone, includePhoto = false }) 
       }
 
       h2 {
-        margin: ${includePhoto ? '5pt 0 2.25pt 0' : '7pt 0 3pt 0'};
+        margin: ${includePhoto ? '4pt 0 2pt 0' : '7pt 0 3pt 0'};
         padding-bottom: 1.5pt;
-        font-size: ${includePhoto ? '9.5pt' : '10pt'};
+        font-size: ${includePhoto ? '9.25pt' : '10pt'};
         font-weight: 700;
         text-transform: uppercase;
         letter-spacing: 0.04em;
@@ -226,7 +226,7 @@ export function renderResumeHtml({ includePhone, phone, includePhoto = false }) 
       }
 
       .edu-coursework {
-        margin-top: 2pt;
+        margin-top: ${includePhoto ? '1.5pt' : '2pt'};
       }
 
       .skills-list {
@@ -236,7 +236,7 @@ export function renderResumeHtml({ includePhone, phone, includePhoto = false }) 
       }
 
       .skills-list li {
-        margin-bottom: 1.25pt;
+        margin-bottom: ${includePhoto ? '0.75pt' : '1.25pt'};
       }
 
       .skills-list li:last-child {
@@ -244,7 +244,7 @@ export function renderResumeHtml({ includePhone, phone, includePhoto = false }) 
       }
 
       .entry {
-        margin-bottom: ${includePhoto ? '3.25pt' : '4.5pt'};
+        margin-bottom: ${includePhoto ? '2.5pt' : '4.5pt'};
       }
 
       .entry:last-child {
@@ -298,6 +298,23 @@ export function renderResumeHtml({ includePhone, phone, includePhoto = false }) 
         </ul>
       </section>
 
+      <section aria-labelledby="sec-experience">
+        <h2 id="sec-experience">Experience</h2>
+        <article class="entry">
+          <div class="row-header">
+            <strong>Reliance Producer Cooperative</strong>
+            <span class="row-right">Carmona, Cavite (On-site)</span>
+          </div>
+          <div class="row-header entry-meta">
+            <span>IT Intern (OJT · 486 Hours)</span>
+            <span class="row-right">Dec 2026 – Present</span>
+          </div>
+          <ul class="bullets">
+            <li>Supporting internal software tools, systems/data workflows, and day-to-day technical troubleshooting across on-site cooperative operations.</li>
+          </ul>
+        </article>
+      </section>
+
       <section aria-labelledby="sec-projects">
         <h2 id="sec-projects">Projects</h2>
 
@@ -308,7 +325,7 @@ export function renderResumeHtml({ includePhone, phone, includePhoto = false }) 
           </div>
           <div class="row-header entry-meta">
             <span>Sole System Developer (4-Member BSIT Capstone Team) | Laravel 12, React, Inertia.js, PostgreSQL, Three.js</span>
-            <span class="row-right"><a href="https://likhang-kamay.vercel.app/">likhang-kamay.vercel.app</a></span>
+            <span class="row-right"><a href="https://likhangkamay.app/">likhangkamay.app</a></span>
           </div>
           <ul class="bullets">
             <li>Engineered an integrated ERP and 3D e-commerce platform end-to-end as the sole developer of a 4-member capstone team, deployed live on Vercel and Neon PostgreSQL.</li>

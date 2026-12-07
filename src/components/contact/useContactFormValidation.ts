@@ -8,7 +8,7 @@ export interface SubmittedPayload {
 }
 
 export const INQUIRY_OPTIONS = [
-  'OJT / Internship Opportunity',
+  'Full-Time / Junior Role',
   'Role or Project Inquiry',
   'Freelance Web Application',
   'Website Redesign / Landing Page',

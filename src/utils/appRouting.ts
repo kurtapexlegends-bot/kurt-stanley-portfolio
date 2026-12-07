@@ -24,8 +24,14 @@ export function getInitialProjectId(): string | null {
 
 export function mapServiceToInquiryType(serviceTitle: string): string {
   const lower = serviceTitle.toLowerCase();
-  if (lower.includes('ojt') || lower.includes('intern')) {
-    return 'OJT / Internship Opportunity';
+  if (
+    lower.includes('full-time') ||
+    lower.includes('full time') ||
+    lower.includes('junior') ||
+    lower.includes('ojt') ||
+    lower.includes('intern')
+  ) {
+    return 'Full-Time / Junior Role';
   }
   if (lower.includes('role or project')) return 'Role or Project Inquiry';
   if (

@@ -62,7 +62,7 @@ const SECTION_COMMANDS: Array<{
     id: 'services',
     label: 'Services',
     subtitle: '#services',
-    keywords: 'services capabilities freelance ojt',
+    keywords: 'services capabilities freelance full-time junior',
   },
   {
     id: 'contact',

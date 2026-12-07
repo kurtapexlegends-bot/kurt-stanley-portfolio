@@ -50,7 +50,7 @@ function PortfolioChatbotImpl({ open, onOpenChange, externalPrompt, onSelectProj
     (): ChatMessage => ({
       id: 'greeting',
       role: 'assistant',
-      text: `Hi — ask me anything about ${firstName}'s projects, architectures, tech stack, or 486-hour OJT availability.`,
+      text: `Hi — ask me anything about ${firstName}'s projects, architectures, tech stack, or availability for freelance and full-time roles.`,
     }),
     [firstName]
   );
@@ -408,7 +408,7 @@ function PortfolioChatbotImpl({ open, onOpenChange, externalPrompt, onSelectProj
               {firstName} Assistant
             </p>
             <p className="truncate font-mono text-[11px] text-zinc-500 dark:text-zinc-400">
-              Builds, architecture &amp; OJT
+              Builds, architecture &amp; availability
             </p>
           </div>
           <div className="flex shrink-0 items-center gap-1">

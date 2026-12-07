@@ -11,7 +11,7 @@ import {
 export function buildInquiryDraft(topicSummary: string): string {
   const clean = topicSummary.trim().replace(/\s+/g, ' ').slice(0, 160);
   if (!clean) {
-    return 'Hi Kurt,\n\nReaching out from your portfolio assistant regarding OJT / Full-Stack opportunities.\n\n';
+    return 'Hi Kurt,\n\nReaching out from your portfolio assistant regarding a full-stack role or project.\n\n';
   }
   return `Hi Kurt,\n\nI was exploring "${clean}" in your portfolio assistant and would like to discuss opportunities or working together.\n\n`;
 }
@@ -38,19 +38,19 @@ export function getFollowUpsForContext(
     case 'availability':
       return ['Why hire Kurt?', 'Preview resume', 'Featured builds'];
     case 'why-hire':
-      return ['OJT & availability', 'Compare builds', 'Resume & contact'];
+      return ['Availability & roles', 'Compare builds', 'Resume & contact'];
     case 'comparison':
       return ['LikhangKamay architecture', 'Pastil ni Liling architecture', 'Why hire Kurt?'];
     case 'github':
       return ['Featured builds', 'Tech stack', 'Why hire Kurt?'];
     case 'services':
-      return ['OJT & availability', 'Featured builds', 'Resume & contact'];
+      return ['Availability & roles', 'Featured builds', 'Resume & contact'];
     case 'experience':
-      return ['Why hire Kurt?', 'OJT & availability', 'GitHub activity'];
+      return ['Why hire Kurt?', 'Availability & roles', 'GitHub activity'];
     case 'contact':
-      return ['Preview resume', 'Featured builds', 'OJT & availability'];
+      return ['Preview resume', 'Featured builds', 'Availability & roles'];
     default:
-      return ['Why hire Kurt?', 'Featured builds', 'OJT & availability'];
+      return ['Why hire Kurt?', 'Featured builds', 'Availability & roles'];
   }
 }
 
@@ -106,11 +106,11 @@ export function deriveActionsFromReplyText(
   }
 
   if (
-    hasAnyKeyword(combinedLower, ['ojt', 'intern', 'hire', 'contact', 'email', 'reach', 'freelance', 'project'])
+    hasAnyKeyword(combinedLower, ['ojt', 'intern', 'hire', 'contact', 'email', 'reach', 'freelance', 'project', 'role', 'full-time'])
   ) {
     actions.push({
       type: 'inquire',
-      serviceTitle: 'OJT / Full-Stack Inquiry',
+      serviceTitle: 'Full-Time / Junior Role',
       customMessage: buildInquiryDraft(userQuery),
       label: 'Send Inquiry',
     });

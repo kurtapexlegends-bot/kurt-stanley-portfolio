@@ -5,9 +5,9 @@
     "role": "Full-Stack Web Developer",
     "location": "Dasmariñas, Cavite, PH / Remote",
     "timezone": "UTC+8",
-    "availabilityLabel": "Open to OJT / Internship & Freelance",
+    "availabilityLabel": "On OJT · Open to Freelance & Junior Roles",
     "headline": "Full-stack web developer building with Laravel, React, and PostgreSQL.",
-    "intro": "4th-year BSIT student at NCST building ERP platforms, multi-tenant web apps, and developer tools.",
+    "intro": "Engineering multi-tenant ERPs, full-stack web apps, and AI developer tools — currently on OJT while completing BSIT at NCST.",
     "resumeUrl": "/Kurt-Stanley-Resume.pdf",
     "resumeFileName": "Kurt-Stanley-Resume.pdf",
     "focusSummary": "Laravel · React · Next.js · PostgreSQL"
@@ -318,7 +318,7 @@
         "Query tuning, bundle cleanup & state-bug resolution",
         "Regression checks & clean handoff notes"
       ],
-      "timeline": "OJT / Freelance · 1 – 2 weeks"
+      "timeline": "Scope-based · 1 – 2 weeks"
     }
   ],
   "process": [
@@ -340,6 +340,16 @@
   ],
   "experience": [
     {
+      "period": "Dec 2026 — Present",
+      "role": "IT Intern (OJT)",
+      "organization": "Reliance Producer Cooperative",
+      "location": "Carmona, Cavite (On-site)",
+      "summary": "Completing my 486-hour BSIT on-site internship supporting internal software tools, technical troubleshooting, and systems/data workflows.",
+      "achievements": [
+        "Supporting internal tools, systems/data assistance, and day-to-day technical troubleshooting across on-site cooperative operations."
+      ]
+    },
+    {
       "period": "2025 — Present",
       "role": "Lead Full-Stack Developer — BSIT Capstone & Projects",
       "organization": "LikhangKamay & Open-Source Tooling",
@@ -355,7 +365,7 @@
       "role": "B.S. in Information Technology (4th Year)",
       "organization": "National College of Science and Technology (NCST)",
       "location": "Dasmariñas, Cavite",
-      "summary": "4th-year BSIT undergraduate focusing on full-stack web engineering, relational databases, and software systems; actively seeking an OJT / Internship.",
+      "summary": "4th-year BSIT undergraduate focusing on full-stack web engineering, relational databases, and software systems (Expected graduation: April 2027).",
       "achievements": [
         "Capstone lead for LikhangKamay, an integrated clayworks ERP and 3D e-commerce platform serving Cavite artisans."
       ]
@@ -366,14 +376,6 @@
       "organization": "Philippine Christian University (PCU) — Dasmariñas",
       "location": "Dasmariñas, Cavite",
       "summary": "Completed the Science, Technology, Engineering, and Mathematics (STEM) track.",
-      "achievements": []
-    },
-    {
-      "period": "2017 — 2021",
-      "role": "Junior High School",
-      "organization": "Dasmariñas North National High School (DNNHS)",
-      "location": "Dasmariñas, Cavite",
-      "summary": "Completed secondary education in Dasmariñas, Cavite.",
       "achievements": []
     }
   ],
@@ -421,7 +423,7 @@
   ],
   "contact": {
     "heading": "Get in touch",
-    "subtext": "Open to OJT / internships and select freelance work.",
+    "subtext": "On-site OJT weekdays — open to scoped evening/weekend freelance and full-time roles starting April 2027.",
     "email": "kurtstanleytalastas@gmail.com",
     "formEndpoint": "/api/contact",
     "githubUrl": "https://github.com/kurtapexlegends-bot",
