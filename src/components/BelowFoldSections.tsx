@@ -7,10 +7,13 @@ const loadServicesSection = () =>
   import('./ServicesSection').then((m) => ({ default: m.ServicesSection }));
 const loadContactSection = () =>
   import('./ContactSection').then((m) => ({ default: m.ContactSection }));
+const loadFooter = () =>
+  import('./Footer').then((m) => ({ default: m.Footer }));
 
 const LazyExperienceSection = lazy(loadExperienceSection);
 const LazyServicesSection = lazy(loadServicesSection);
 const LazyContactSection = lazy(loadContactSection);
+const LazyFooter = lazy(loadFooter);
 
 interface BelowFoldSectionsProps {
   prefillInquiry: PrefillInquiry | null;
@@ -39,6 +42,7 @@ export const BelowFoldSections = memo(function BelowFoldSections({
       void loadExperienceSection();
       void loadServicesSection();
       void loadContactSection();
+      void loadFooter();
     };
     const hash = window.location.hash.toLowerCase();
     if (hash === '#experience' || hash === '#services' || hash === '#contact') {
@@ -69,5 +73,24 @@ export const BelowFoldSections = memo(function BelowFoldSections({
         <LazyContactSection prefillInquiry={prefillInquiry} />
       </Suspense>
     </>
+  );
+});
+
+export const LazySiteFooter = memo(function LazySiteFooter({
+  inert = false,
+}: {
+  inert?: boolean;
+}) {
+  return (
+    <Suspense
+      fallback={
+        <footer
+          aria-hidden="true"
+          className="section-deferred min-h-[220px] border-t border-zinc-950/[0.08] bg-[#FCFCFB] dark:border-white/[0.09] dark:bg-[#09090B]"
+        />
+      }
+    >
+      <LazyFooter inert={inert} />
+    </Suspense>
   );
 });

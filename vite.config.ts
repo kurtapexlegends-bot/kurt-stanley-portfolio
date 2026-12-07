@@ -647,6 +647,9 @@ export default defineConfig(({ mode }) => {
       githubDevPlugin(env),
       chatDevPlugin(env),
     ],
+    optimizeDeps: {
+      include: ['react', 'react-dom/client', 'lucide-react'],
+    },
     build: {
       target: 'es2022',
       rollupOptions: {

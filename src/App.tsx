@@ -8,9 +8,8 @@ import type { ProjectItem } from './data/portfolio';
 import { Navbar } from './components/Navbar';
 import { Hero } from './components/Hero';
 import { ProjectsSection } from './components/ProjectsSection';
-import { BelowFoldSections } from './components/BelowFoldSections';
+import { BelowFoldSections, LazySiteFooter } from './components/BelowFoldSections';
 import type { PrefillInquiry } from './components/ContactSection';
-import { Footer } from './components/Footer';
 import { ChatLauncherButton } from './components/chat/ChatLauncherButton';
 import { ToastViewport } from './components/ToastViewport';
 import {
@@ -34,7 +33,6 @@ const LazyResumeModal = lazy(loadResumeModal);
 const MemoNavbar = memo(Navbar);
 const MemoHero = memo(Hero);
 const MemoProjectsSection = memo(ProjectsSection);
-const MemoFooter = memo(Footer);
 
 const AdminGate = import.meta.env.DEV
   ? lazy(() => import('./components/admin/AdminGate').then((m) => ({ default: m.AdminGate })))
@@ -415,7 +413,7 @@ export default function App() {
         />
       </main>
 
-      <MemoFooter inert={mobileMenuOpen} />
+      <LazySiteFooter inert={mobileMenuOpen} />
 
       {(selectedProject !== null || hasOpenedDrawer) && (
         <Suspense fallback={null}>

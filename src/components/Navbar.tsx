@@ -1,11 +1,15 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ArrowDownToLine, FileText, Menu, Moon, Search, Sun, X } from 'lucide-react';
 import { usePortfolio } from '../context/PortfolioContext';
 import { getShortcutLabel } from '../utils/platform';
 import { toggleColorScheme } from '../utils/theme';
 import { safeHref, isExternalHttpUrl } from '../utils/url';
-import { MobileNavMenu, type NavLinkItem } from './MobileNavMenu';
+import type { NavLinkItem } from './MobileNavMenu';
 import { useNavbarScrollSpy } from './useNavbarScrollSpy';
+
+const loadMobileNavMenu = () =>
+  import('./MobileNavMenu').then((m) => ({ default: m.MobileNavMenu }));
+const LazyMobileNavMenu = lazy(loadMobileNavMenu);
 
 export interface NavbarProps {
   onOpenCommandMenu: () => void;
@@ -77,6 +81,11 @@ export function Navbar({
   const { isScrolled, activeSection, progressBarRef, lockActiveSection } =
     useNavbarScrollSpy(SECTION_IDS);
   const [shortcutLabel] = useState<string>(() => getShortcutLabel());
+  const [mobileMenuMounted, setMobileMenuMounted] = useState(mobileOpen);
+
+  useEffect(() => {
+    if (mobileOpen) setMobileMenuMounted(true);
+  }, [mobileOpen]);
 
   const headerRef = useRef<HTMLElement>(null);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
@@ -323,10 +332,10 @@ export function Navbar({
             type="button"
             onClick={handleOpenCommandMenu}
             aria-label="Open command menu"
-            className="inline-flex h-11 w-11 items-center justify-center gap-2 rounded-md bg-white p-0 text-xs font-medium text-zinc-600 ring-1 ring-zinc-950/[0.1] transition-[color,background-color,box-shadow,transform] duration-150 ease-out hover:text-zinc-950 hover:ring-zinc-950/25 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none dark:bg-[#111113] dark:text-zinc-400 dark:ring-white/[0.12] dark:hover:bg-zinc-900 dark:hover:text-zinc-50 dark:hover:ring-white/25 sm:h-auto sm:min-h-[40px] sm:w-auto sm:px-3"
+            className="inline-flex h-11 w-11 items-center justify-center gap-2 rounded-md bg-white p-0 text-xs font-medium text-zinc-600 ring-1 ring-zinc-950/[0.1] transition-[color,background-color,box-shadow,transform] duration-150 ease-out hover:text-zinc-950 hover:ring-zinc-950/25 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none dark:bg-[#111113] dark:text-zinc-400 dark:ring-white/[0.12] dark:hover:bg-zinc-900 dark:hover:text-zinc-50 dark:hover:ring-white/25 sm:h-10 sm:w-10 lg:h-auto lg:min-h-[40px] lg:w-auto lg:px-3"
           >
-            <Search className="h-4 w-4 text-zinc-600 dark:text-zinc-400 sm:h-3.5 sm:w-3.5 sm:text-zinc-500 dark:sm:text-zinc-400" aria-hidden="true" />
-            <kbd className="hidden font-mono text-[11px] font-normal text-zinc-600 dark:text-zinc-400 sm:inline-flex">
+            <Search className="h-4 w-4 text-zinc-600 dark:text-zinc-400 lg:h-3.5 lg:w-3.5 lg:text-zinc-500 dark:lg:text-zinc-400" aria-hidden="true" />
+            <kbd className="hidden font-mono text-[11px] font-normal text-zinc-600 dark:text-zinc-400 lg:inline-flex">
               {shortcutLabel}
             </kbd>
           </button>
@@ -337,10 +346,12 @@ export function Navbar({
                 type="button"
                 onClick={onOpenResume}
                 aria-label="Preview or download Resume PDF"
-                className="hidden min-h-[40px] items-center gap-1.5 rounded-md bg-white px-3.5 py-1.5 text-xs font-medium text-zinc-950 ring-1 ring-zinc-950/[0.1] transition-[color,background-color,box-shadow,transform] duration-150 ease-out hover:bg-zinc-50 hover:ring-zinc-950/25 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none dark:bg-[#111113] dark:text-zinc-100 dark:ring-white/[0.12] dark:hover:bg-zinc-900 dark:hover:ring-white/25 sm:inline-flex"
+                className="hidden min-h-[40px] items-center gap-1.5 rounded-md bg-white px-3 py-1.5 text-xs font-medium text-zinc-950 ring-1 ring-zinc-950/[0.1] transition-[color,background-color,box-shadow,transform] duration-150 ease-out hover:bg-zinc-50 hover:ring-zinc-950/25 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none dark:bg-[#111113] dark:text-zinc-100 dark:ring-white/[0.12] dark:hover:bg-zinc-900 dark:hover:ring-white/25 sm:inline-flex lg:px-3.5"
               >
                 <FileText className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Resume PDF</span>
+                <span>
+                  Resume<span className="hidden lg:inline"> PDF</span>
+                </span>
               </button>
             ) : (
               <a
@@ -349,16 +360,20 @@ export function Navbar({
                 target={isExternalResume ? '_blank' : undefined}
                 rel={isExternalResume ? 'noopener noreferrer' : undefined}
                 aria-label="Download Resume PDF"
-                className="hidden min-h-[40px] items-center gap-1.5 rounded-md bg-white px-3.5 py-1.5 text-xs font-medium text-zinc-950 ring-1 ring-zinc-950/[0.1] transition-[color,background-color,box-shadow,transform] duration-150 ease-out hover:bg-zinc-50 hover:ring-zinc-950/25 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none dark:bg-[#111113] dark:text-zinc-100 dark:ring-white/[0.12] dark:hover:bg-zinc-900 dark:hover:ring-white/25 sm:inline-flex"
+                className="hidden min-h-[40px] items-center gap-1.5 rounded-md bg-white px-3 py-1.5 text-xs font-medium text-zinc-950 ring-1 ring-zinc-950/[0.1] transition-[color,background-color,box-shadow,transform] duration-150 ease-out hover:bg-zinc-50 hover:ring-zinc-950/25 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none dark:bg-[#111113] dark:text-zinc-100 dark:ring-white/[0.12] dark:hover:bg-zinc-900 dark:hover:ring-white/25 sm:inline-flex lg:px-3.5"
               >
                 <ArrowDownToLine className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Resume PDF</span>
+                <span>
+                  Resume<span className="hidden lg:inline"> PDF</span>
+                </span>
               </a>
             ))}
 
           <button
             ref={menuButtonRef}
             type="button"
+            onPointerEnter={() => void loadMobileNavMenu()}
+            onFocus={() => void loadMobileNavMenu()}
             onClick={() => onMobileOpenChange(!mobileOpen)}
             aria-expanded={mobileOpen}
             aria-controls="mobile-nav"
@@ -387,15 +402,19 @@ export function Navbar({
         </div>
       </div>
 
-      <MobileNavMenu
-        open={mobileOpen}
-        links={NAV_LINKS}
-        activeSection={activeSection}
-        resumeHref={resumeHref}
-        resumeFileName={portfolio.profile.resumeFileName}
-        onOpenResume={onOpenResume}
-        onClose={() => onMobileOpenChange(false)}
-      />
+      {mobileMenuMounted && (
+        <Suspense fallback={null}>
+          <LazyMobileNavMenu
+            open={mobileOpen}
+            links={NAV_LINKS}
+            activeSection={activeSection}
+            resumeHref={resumeHref}
+            resumeFileName={portfolio.profile.resumeFileName}
+            onOpenResume={onOpenResume}
+            onClose={() => onMobileOpenChange(false)}
+          />
+        </Suspense>
+      )}
 
       <div
         ref={progressBarRef}
