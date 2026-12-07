@@ -1,21 +1,13 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
-import {
-  ArrowRight,
-  ArrowUpRight,
-  ChevronLeft,
-  ChevronRight,
-  Github,
-  X,
-} from 'lucide-react';
+import { ArrowRight, ArrowUpRight, Check, ChevronLeft, ChevronRight, Github, Link2, X } from 'lucide-react';
 import type { ProjectItem } from '../data/portfolio';
 import { useDialogBackdropClose } from '../hooks/useDialogBackdropClose';
 import { useSheetSwipeDismiss } from '../hooks/useSheetSwipeDismiss';
+import { copyTextToClipboard } from '../utils/clipboard';
+import { toast } from '../utils/toast';
 import { safeHref } from '../utils/url';
 import { ProjectMediaStage } from './projects/ProjectMediaStage';
-import {
-  markProjectImageFailed,
-  useSharedFailedImages,
-} from './projects/sharedFailedImages';
+import { markProjectImageFailed, useSharedFailedImages } from './projects/sharedFailedImages';
 
 export interface ProjectDrawerProps {
   project: ProjectItem | null;
@@ -43,9 +35,9 @@ export function ProjectDrawer({
   const closeBtnRef = useRef<HTMLButtonElement>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
   const wasOpenRef = useRef(false);
-  const [renderedProject, setRenderedProject] = useState<ProjectItem | null>(
-    project
-  );
+  const [renderedProject, setRenderedProject] = useState<ProjectItem | null>(project);
+  const [linkCopied, setLinkCopied] = useState(false);
+  const copyTimerRef = useRef<number | undefined>(undefined);
   const failedImages = useSharedFailedImages();
 
   const currentIndex = renderedProject
@@ -174,6 +166,22 @@ export function ProjectDrawer({
     dialogRef.current?.close();
   }, []);
 
+  useEffect(() => {
+    setLinkCopied(false);
+    return () => window.clearTimeout(copyTimerRef.current);
+  }, [renderedProject?.id]);
+
+  const handleCopyShareLink = useCallback(async () => {
+    if (!renderedProject) return;
+    const shareUrl = `${window.location.origin}/?project=${encodeURIComponent(renderedProject.id)}`;
+    const ok = await copyTextToClipboard(shareUrl);
+    if (!ok) return;
+    setLinkCopied(true);
+    toast.success('Project link copied', { id: 'copy-project-link' });
+    window.clearTimeout(copyTimerRef.current);
+    copyTimerRef.current = window.setTimeout(() => setLinkCopied(false), 1800);
+  }, [renderedProject]);
+
   const progressBarRef = useRef<HTMLSpanElement>(null);
 
   useEffect(() => {
@@ -293,12 +301,22 @@ export function ProjectDrawer({
                 )}
 
                 <button
+                  type="button"
+                  onClick={() => void handleCopyShareLink()}
+                  title={linkCopied ? 'Link copied' : 'Copy shareable project link'}
+                  aria-label={linkCopied ? 'Project link copied' : 'Copy shareable project link'}
+                  className="inline-flex h-11 w-11 touch-manipulation items-center justify-center rounded-md bg-white text-zinc-700 ring-1 ring-zinc-950/[0.1] transition-[color,background-color,box-shadow,transform] duration-150 ease-out hover:bg-zinc-50 hover:text-zinc-950 hover:ring-zinc-950/25 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none dark:bg-[#141417] dark:text-zinc-200 dark:ring-white/[0.12] dark:hover:bg-zinc-800 dark:hover:text-zinc-50 dark:hover:ring-white/25"
+                >
+                  {linkCopied ? <Check className="h-4 w-4" aria-hidden="true" /> : <Link2 className="h-4 w-4" aria-hidden="true" />}
+                </button>
+
+                <button
                   ref={closeBtnRef}
                   type="button"
                   autoFocus
                   onClick={handleDismiss}
-                  title="Close case study (Esc)"
-                  aria-label="Close case study"
+                  title="Close project details (Esc)"
+                  aria-label="Close project details"
                   className="inline-flex h-11 w-11 touch-manipulation items-center justify-center rounded-md bg-white text-zinc-950 ring-1 ring-zinc-950/[0.1] transition-[color,background-color,box-shadow,transform] duration-150 ease-out hover:bg-zinc-50 hover:ring-zinc-950/25 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none dark:bg-[#141417] dark:text-zinc-200 dark:ring-white/[0.12] dark:hover:bg-zinc-800 dark:hover:text-zinc-50 dark:hover:ring-white/25"
                 >
                   <X className="h-4 w-4" aria-hidden="true" />

@@ -116,7 +116,7 @@ export const ProjectRow = memo(function ProjectRow({
             aria-hidden="true"
             className="inline-flex min-h-[40px] items-center gap-1.5 text-sm font-medium text-zinc-950 underline decoration-zinc-300 underline-offset-4 transition-colors motion-reduce:transition-none group-hover:decoration-zinc-950 dark:text-zinc-100 dark:decoration-zinc-700 dark:group-hover:decoration-zinc-100 lg:min-h-[36px]"
           >
-            <span>Case study</span>
+            <span>Inspect</span>
             <ArrowUpRight className="h-4 w-4 transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 motion-reduce:transition-none motion-reduce:group-hover:translate-x-0 motion-reduce:group-hover:translate-y-0" />
           </span>
 

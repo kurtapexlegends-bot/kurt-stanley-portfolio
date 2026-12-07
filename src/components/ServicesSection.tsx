@@ -94,10 +94,13 @@ export function ServicesSection({ onInquireService }: ServicesSectionProps) {
         ref={revealRef}
         className={`reveal mx-auto max-w-5xl px-5 sm:px-6 ${isVisible ? 'reveal-visible' : ''}`}
       >
-        <div>
+        <div className="flex flex-col gap-1.5 sm:flex-row sm:items-end sm:justify-between">
           <h2 className="text-2xl font-medium tracking-[-0.025em] text-zinc-950 dark:text-zinc-50 sm:text-3xl">
             Services
           </h2>
+          <p className="text-xs text-zinc-500 dark:text-zinc-400">
+            Select freelance engagements &amp; full-stack capabilities.
+          </p>
         </div>
 
         {/* Mobile & Tablet: framed vertical expanding pillar stack */}
