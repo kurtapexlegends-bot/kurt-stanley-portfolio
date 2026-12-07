@@ -175,7 +175,7 @@
       "destination": "/api/og?project=:project"
     },
     {
-      "source": "/((?!api/|assets/|demos/|fonts/|projects/|_next/|__nextjs_font/|build/|og-image\\.png|favicon\\.svg|favicon\\.ico|robots\\.txt|Kurt-Stanley-Resume\\.pdf).*)",
+      "source": "/((?!api/|assets/|demos/|fonts/|projects/|_next/|__nextjs_font/|build/|og-image\\.png|favicon\\.svg|favicon\\.ico|robots\\.txt|sitemap\\.xml|manifest\\.webmanifest|Kurt-Stanley-Resume\\.pdf).*)",
       "destination": "/index.html"
     }
   ]

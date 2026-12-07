@@ -1,0 +1,16 @@
+{
+  "name": "Kurt Stanley — Full-Stack Web Developer",
+  "short_name": "Kurt Stanley",
+  "description": "Full-stack web developer engineering multi-tenant ERPs, production web apps, and AI developer tools.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#FCFCFB",
+  "theme_color": "#09090B",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
