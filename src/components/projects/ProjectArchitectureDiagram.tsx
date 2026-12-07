@@ -1,4 +1,5 @@
 import { useEffect, useState, type KeyboardEvent } from 'react';
+import './architectureDiagram.css';
 import { ChevronLeft, ChevronRight, Pause, Play } from 'lucide-react';
 import { ArchitectureInspector } from './ArchitectureInspector';
 import { ArchitectureMobileView } from './ArchitectureMobileView';

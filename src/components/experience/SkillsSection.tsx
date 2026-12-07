@@ -1,4 +1,5 @@
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
+import './skillsMarquee.css';
 import type { SkillGroup } from '../../data/portfolio';
 
 export interface SkillsSectionProps {

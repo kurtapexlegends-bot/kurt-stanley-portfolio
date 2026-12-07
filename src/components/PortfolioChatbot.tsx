@@ -3,6 +3,7 @@ import {
   type FormEvent, type RefObject,
 } from 'react';
 import { ArrowUp, RotateCcw, X } from 'lucide-react';
+import './portfolioChatbot.css';
 import { usePortfolio } from '../context/PortfolioContext';
 import type { ProjectItem } from '../data/portfolio';
 import { fetchAiChatReply, fetchCachedGitHubStats } from '../utils/chat/chatApiClient';

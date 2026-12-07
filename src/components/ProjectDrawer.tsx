@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
+import './projectDrawer.css';
 import { ArrowRight, ArrowUpRight, Check, ChevronLeft, ChevronRight, Github, Link2, X } from 'lucide-react';
 import type { ProjectItem } from '../data/portfolio';
 import { useDialogBackdropClose } from '../hooks/useDialogBackdropClose';

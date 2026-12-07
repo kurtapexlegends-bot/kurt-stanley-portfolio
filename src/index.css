@@ -144,52 +144,53 @@ body {
 @keyframes hero-enter {
   from {
     opacity: 0;
-    filter: blur(6px);
-    transform: translateY(8px);
+    transform: translate3d(0, 6px, 0);
   }
   to {
     opacity: 1;
-    filter: blur(0);
-    transform: translateY(0);
+    transform: translate3d(0, 0, 0);
   }
 }
 
 @keyframes hero-enter-lcp {
   from {
-    filter: blur(5px);
-    transform: translateY(6px);
+    transform: translate3d(0, 6px, 0);
   }
   to {
-    filter: blur(0);
-    transform: translateY(0);
+    transform: translate3d(0, 0, 0);
   }
 }
 
-@keyframes drawer-content-fade {
-  from {
-    opacity: 0;
-    transform: translateY(4px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
+/* Desktop-only blur polish for Hero text (never applied to mobile GPUs or LCP image container) */
+@media (hover: hover) and (pointer: fine) {
+  @keyframes hero-enter {
+    from {
+      opacity: 0;
+      filter: blur(4px);
+      transform: translate3d(0, 6px, 0);
+    }
+    to {
+      opacity: 1;
+      filter: blur(0);
+      transform: translate3d(0, 0, 0);
+    }
   }
 }
 
 .hero-stagger-1 {
-  animation: hero-enter 380ms var(--ease-out) 0ms both;
+  animation: hero-enter 340ms var(--ease-out) 0ms both;
 }
 
 .hero-stagger-2 {
-  animation: hero-enter-lcp 440ms var(--ease-out) 0ms both;
+  animation: hero-enter-lcp 380ms var(--ease-out) 0ms both;
 }
 
 .hero-stagger-3 {
-  animation: hero-enter-lcp 460ms var(--ease-out) 60ms both;
+  animation: hero-enter-lcp 400ms var(--ease-out) 45ms both;
 }
 
 .hero-stagger-4 {
-  animation: hero-enter-lcp 480ms var(--ease-out) 110ms both;
+  animation: hero-enter-lcp 420ms var(--ease-out) 90ms both;
 }
 
 @keyframes hero-showcase-fill {
@@ -206,17 +207,13 @@ body {
   animation: hero-showcase-fill 6000ms linear forwards;
 }
 
-.drawer-content-fade {
-  animation: drawer-content-fade 180ms var(--ease-out) both;
-}
-
 /* Once-only scroll reveal for below-the-fold sections (never applied to Hero LCP) */
 .reveal {
   opacity: 0;
-  transform: translateY(10px);
+  transform: translate3d(0, 10px, 0);
   transition:
-    opacity 420ms var(--ease-out),
-    transform 420ms var(--ease-out);
+    opacity 400ms var(--ease-out),
+    transform 400ms var(--ease-out);
 }
 
 .reveal-visible {
@@ -226,10 +223,10 @@ body {
 
 .reveal-stagger > :not([aria-hidden="true"]) {
   opacity: 0;
-  transform: translateY(10px);
+  transform: translate3d(0, 10px, 0);
   transition:
-    opacity 420ms var(--ease-out),
-    transform 420ms var(--ease-out);
+    opacity 400ms var(--ease-out),
+    transform 400ms var(--ease-out);
 }
 
 .reveal-stagger.reveal-visible > :not([aria-hidden="true"]) {
@@ -237,29 +234,12 @@ body {
   transform: none;
 }
 
-.reveal-stagger.reveal-visible > :not([aria-hidden="true"]):nth-child(1) {
-  transition-delay: 0ms;
-}
-
-.reveal-stagger.reveal-visible > :not([aria-hidden="true"]):nth-child(2) {
-  transition-delay: 35ms;
-}
-
-.reveal-stagger.reveal-visible > :not([aria-hidden="true"]):nth-child(3) {
-  transition-delay: 65ms;
-}
-
-.reveal-stagger.reveal-visible > :not([aria-hidden="true"]):nth-child(4) {
-  transition-delay: 90ms;
-}
-
-.reveal-stagger.reveal-visible > :not([aria-hidden="true"]):nth-child(5) {
-  transition-delay: 110ms;
-}
-
-.reveal-stagger.reveal-visible > :not([aria-hidden="true"]):nth-child(n + 6) {
-  transition-delay: 125ms;
-}
+.reveal-stagger.reveal-visible > :not([aria-hidden="true"]):nth-child(1) { transition-delay: 0ms; }
+.reveal-stagger.reveal-visible > :not([aria-hidden="true"]):nth-child(2) { transition-delay: 35ms; }
+.reveal-stagger.reveal-visible > :not([aria-hidden="true"]):nth-child(3) { transition-delay: 65ms; }
+.reveal-stagger.reveal-visible > :not([aria-hidden="true"]):nth-child(4) { transition-delay: 90ms; }
+.reveal-stagger.reveal-visible > :not([aria-hidden="true"]):nth-child(5) { transition-delay: 110ms; }
+.reveal-stagger.reveal-visible > :not([aria-hidden="true"]):nth-child(n + 6) { transition-delay: 125ms; }
 
 @keyframes floating-preview-enter {
   from {
@@ -274,65 +254,6 @@ body {
 
 .floating-preview-enter {
   animation: floating-preview-enter 160ms var(--ease-out) both;
-}
-
-.chatbot-panel {
-  contain: layout style paint;
-  transform-origin: bottom right;
-}
-
-.chatbot-panel[data-open='false'] {
-  visibility: hidden;
-  opacity: 0;
-  transform: scale(0.95) translateY(8px);
-  pointer-events: none;
-  transition:
-    opacity 150ms var(--ease-out),
-    transform 150ms var(--ease-out),
-    visibility 0ms linear 150ms;
-}
-
-.chatbot-panel[data-open='true'] {
-  visibility: visible;
-  opacity: 1;
-  transform: scale(1) translateY(0);
-  pointer-events: auto;
-  transition:
-    opacity 200ms var(--ease-drawer),
-    transform 200ms var(--ease-drawer),
-    visibility 0ms linear 0ms;
-}
-
-@starting-style {
-  .chatbot-panel[data-open='true'] {
-    opacity: 0;
-    transform: scale(0.95) translateY(8px);
-  }
-}
-
-@keyframes chat-dot {
-  0%,
-  80%,
-  100% {
-    opacity: 0.25;
-    transform: translateY(0);
-  }
-  40% {
-    opacity: 1;
-    transform: translateY(-2px);
-  }
-}
-
-.chat-dot {
-  animation: chat-dot 1.1s var(--ease-out) infinite;
-}
-
-.chat-dot:nth-child(2) {
-  animation-delay: 150ms;
-}
-
-.chat-dot:nth-child(3) {
-  animation-delay: 300ms;
 }
 
 /* Quiet editorial hover focus on pointer devices */
@@ -360,95 +281,6 @@ html:has(dialog[open]) {
   overflow: hidden;
 }
 
-/* Native <dialog> project case-study drawer */
-dialog.project-drawer {
-  contain: layout style paint;
-  overflow: hidden;
-  margin: 0;
-  margin-left: auto;
-  padding: 0;
-  border: 0;
-  max-height: 100dvh;
-  height: 100dvh;
-  width: min(100vw, 42rem);
-  max-width: 100vw;
-  background-color: var(--surface);
-  color: var(--ink);
-  border-left: 1px solid var(--hairline);
-  box-shadow: var(--drawer-shadow);
-  opacity: 0;
-  transform: translateX(32px);
-  transition:
-    display 260ms allow-discrete,
-    overlay 260ms allow-discrete,
-    opacity 260ms var(--ease-drawer),
-    transform 260ms var(--ease-drawer);
-}
-
-dialog.project-drawer[open] {
-  display: flex;
-  flex-direction: column;
-  opacity: 1;
-  transform: translateX(0);
-}
-
-@starting-style {
-  dialog.project-drawer[open] {
-    opacity: 0;
-    transform: translateX(32px);
-  }
-}
-
-dialog.project-drawer:modal {
-  overscroll-behavior: contain;
-}
-
-dialog.project-drawer::backdrop {
-  overflow: hidden;
-  overscroll-behavior: contain;
-  background: var(--backdrop);
-  backdrop-filter: blur(3px);
-  opacity: 0;
-  transition:
-    display 260ms allow-discrete,
-    overlay 260ms allow-discrete,
-    opacity 260ms var(--ease-drawer);
-}
-
-dialog.project-drawer[open]::backdrop {
-  opacity: 1;
-}
-
-@starting-style {
-  dialog.project-drawer[open]::backdrop {
-    opacity: 0;
-  }
-}
-
-@media (max-width: 639px) {
-  dialog.project-drawer {
-    margin: auto 0 0 0;
-    width: 100vw;
-    height: 92dvh;
-    max-height: 92dvh;
-    border-left: 0;
-    border-top: 1px solid var(--hairline);
-    border-radius: 0.5rem 0.5rem 0 0;
-    box-shadow: var(--drawer-mobile-shadow);
-    transform: translateY(28px);
-  }
-
-  dialog.project-drawer[open] {
-    transform: translateY(0);
-  }
-
-  @starting-style {
-    dialog.project-drawer[open] {
-      transform: translateY(28px);
-    }
-  }
-}
-
 .no-scrollbar {
   -ms-overflow-style: none;
   scrollbar-width: none;
@@ -458,378 +290,7 @@ dialog.project-drawer[open]::backdrop {
   display: none;
 }
 
-/* Native <dialog> top-anchored command palette */
-dialog.command-palette {
-  contain: layout style paint;
-  margin: min(8vh, 3.5rem) auto auto;
-  padding: 0;
-  border: 0;
-  width: min(92vw, 38rem);
-  max-width: 100vw;
-  max-height: min(86dvh, 44rem);
-  border-radius: 0.5rem;
-  background-color: var(--surface);
-  color: var(--ink);
-  box-shadow: var(--palette-shadow);
-  overflow: hidden;
-  opacity: 0;
-  transform: scale(0.97) translateY(-6px);
-  transition:
-    display 180ms allow-discrete,
-    overlay 180ms allow-discrete,
-    opacity 180ms var(--ease-out),
-    transform 180ms var(--ease-out);
-}
-
-dialog.command-palette[open] {
-  display: flex;
-  flex-direction: column;
-  opacity: 1;
-  transform: scale(1) translateY(0);
-}
-
-@starting-style {
-  dialog.command-palette[open] {
-    opacity: 0;
-    transform: scale(0.97) translateY(-6px);
-  }
-}
-
-dialog.command-palette:modal {
-  overscroll-behavior: contain;
-}
-
-dialog.command-palette::backdrop {
-  overflow: hidden;
-  overscroll-behavior: contain;
-  background: var(--palette-backdrop);
-  backdrop-filter: blur(4px);
-  opacity: 0;
-  transition:
-    display 180ms allow-discrete,
-    overlay 180ms allow-discrete,
-    opacity 180ms var(--ease-out);
-}
-
-dialog.command-palette[open]::backdrop {
-  opacity: 1;
-}
-
-@starting-style {
-  dialog.command-palette[open]::backdrop {
-    opacity: 0;
-  }
-}
-
-@media (max-width: 639px) {
-  dialog.command-palette {
-    margin: 0.75rem auto auto;
-    width: calc(100vw - 1.5rem);
-    max-height: calc(100dvh - 1.5rem);
-  }
-}
-
-@media (max-height: 480px) and (max-width: 900px) {
-  dialog.project-drawer {
-    height: 96dvh;
-    max-height: 96dvh;
-    border-radius: 0.375rem 0.375rem 0 0;
-  }
-
-  dialog.command-palette {
-    margin-top: 0.5rem;
-    max-height: calc(100dvh - 1rem);
-  }
-
-  .chatbot-panel {
-    max-height: calc(100dvh - 1rem);
-  }
-}
-
-/* Native <dialog> centered PDF resume viewer modal */
-dialog.resume-modal {
-  contain: layout style paint;
-  margin: auto;
-  padding: 0;
-  border: 0;
-  width: min(94vw, 56rem);
-  max-width: 100vw;
-  height: min(90dvh, 52rem);
-  max-height: 90dvh;
-  border-radius: 0.5rem;
-  background-color: var(--surface);
-  color: var(--ink);
-  box-shadow: var(--palette-shadow);
-  overflow: hidden;
-  opacity: 0;
-  transform: scale(0.98) translateY(8px);
-  transition:
-    display 200ms allow-discrete,
-    overlay 200ms allow-discrete,
-    opacity 200ms var(--ease-out),
-    transform 200ms var(--ease-out);
-}
-
-dialog.resume-modal[open] {
-  display: flex;
-  flex-direction: column;
-  opacity: 1;
-  transform: scale(1) translateY(0);
-}
-
-@starting-style {
-  dialog.resume-modal[open] {
-    opacity: 0;
-    transform: scale(0.98) translateY(8px);
-  }
-}
-
-dialog.resume-modal:modal {
-  overscroll-behavior: contain;
-}
-
-dialog.resume-modal::backdrop {
-  overflow: hidden;
-  overscroll-behavior: contain;
-  background: var(--palette-backdrop);
-  backdrop-filter: blur(4px);
-  opacity: 0;
-  transition:
-    display 200ms allow-discrete,
-    overlay 200ms allow-discrete,
-    opacity 200ms var(--ease-out);
-}
-
-dialog.resume-modal[open]::backdrop {
-  opacity: 1;
-}
-
-@starting-style {
-  dialog.resume-modal[open]::backdrop {
-    opacity: 0;
-  }
-}
-
-@media (max-width: 639px) {
-  dialog.resume-modal {
-    width: calc(100vw - 1.5rem);
-    height: auto;
-    max-height: 90dvh;
-  }
-}
-
-.command-palette-scroll {
-  scrollbar-width: thin;
-  scrollbar-color: var(--scrollbar-thumb) transparent;
-}
-
-@supports not (scrollbar-color: auto) {
-  .command-palette-scroll {
-    scrollbar-width: auto;
-  }
-
-  .command-palette-scroll::-webkit-scrollbar {
-    width: 5px;
-  }
-
-  .command-palette-scroll::-webkit-scrollbar-track {
-    background: transparent;
-  }
-
-  .command-palette-scroll::-webkit-scrollbar-button {
-    display: none;
-  }
-
-  .command-palette-scroll::-webkit-scrollbar-thumb {
-    background: var(--scrollbar-thumb);
-    border-radius: 9999px;
-  }
-
-  .command-palette-scroll::-webkit-scrollbar-thumb:hover {
-    background: var(--scrollbar-thumb-hover);
-  }
-}
-
-@keyframes skills-marquee-left {
-  from {
-    transform: translate3d(0, 0, 0);
-  }
-  to {
-    transform: translate3d(-50%, 0, 0);
-  }
-}
-
-@keyframes skills-marquee-right {
-  from {
-    transform: translate3d(-50%, 0, 0);
-  }
-  to {
-    transform: translate3d(0, 0, 0);
-  }
-}
-
-.skills-marquee-band {
-  position: relative;
-  overflow: hidden;
-  contain: layout style paint;
-}
-
-.skills-marquee-band::before,
-.skills-marquee-band::after {
-  content: '';
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  z-index: 1;
-  width: 7%;
-  pointer-events: none;
-}
-
-.skills-marquee-band::before {
-  left: 0;
-  background: linear-gradient(to right, var(--canvas), transparent);
-}
-
-.skills-marquee-band::after {
-  right: 0;
-  background: linear-gradient(to left, var(--canvas), transparent);
-}
-
-.skills-marquee-track {
-  display: flex;
-  width: max-content;
-}
-
-.skills-marquee-band:not([data-paused='true']) .skills-marquee-track {
-  will-change: transform;
-}
-
-.skills-marquee-track-left {
-  animation: skills-marquee-left 38s linear infinite;
-}
-
-.skills-marquee-track-right {
-  animation: skills-marquee-right 44s linear infinite;
-}
-
-.skills-marquee-group {
-  display: flex;
-  flex-shrink: 0;
-  align-items: center;
-}
-
-@media (hover: hover) {
-  .skills-marquee-band:hover .skills-marquee-track {
-    animation-play-state: paused;
-  }
-
-  .skills-marquee-band:hover .skills-marquee-item:not(:hover):not(:focus-visible) {
-    color: var(--marquee-dim);
-  }
-}
-
-.skills-marquee-band:focus-within .skills-marquee-track,
-.skills-marquee-band[data-paused='true'] .skills-marquee-track {
-  animation-play-state: paused;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  html {
-    scroll-behavior: auto;
-  }
-
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
-  }
-
-  :where(a, button, summary, [role="button"], [role="option"]):active {
-    transform: none !important;
-  }
-
-  .hero-stagger-1,
-  .hero-stagger-2,
-  .hero-stagger-3,
-  .hero-stagger-4,
-  .drawer-content-fade {
-    animation: none;
-  }
-
-  .hero-showcase-bar {
-    animation: none;
-    transform: scaleX(1);
-  }
-
-  .reveal {
-    opacity: 1;
-    transform: none;
-    transition: none;
-  }
-
-  .reveal-stagger > :not([aria-hidden="true"]),
-  .reveal-stagger.reveal-visible > :not([aria-hidden="true"]) {
-    opacity: 1;
-    transform: none;
-    transition: none;
-    transition-delay: 0ms;
-  }
-
-  .floating-preview-enter {
-    animation: none;
-  }
-
-  .chatbot-panel,
-  .chatbot-panel[data-open='true'],
-  .chatbot-panel[data-open='false'] {
-    transition: none;
-  }
-
-  .chat-dot {
-    animation: none;
-    opacity: 0.7;
-  }
-
-  dialog.project-drawer,
-  dialog.project-drawer::backdrop,
-  dialog.command-palette,
-  dialog.command-palette::backdrop,
-  dialog.resume-modal,
-  dialog.resume-modal::backdrop {
-    transition: none;
-  }
-
-  .skills-marquee-band::before,
-  .skills-marquee-band::after {
-    display: none;
-  }
-
-  .skills-marquee-track {
-    animation: none;
-    transform: none;
-    width: auto;
-  }
-
-  .skills-marquee-group {
-    flex-wrap: wrap;
-    row-gap: 0.5rem;
-  }
-
-  .skills-marquee-group[aria-hidden='true'] {
-    display: none;
-  }
-
-  ::view-transition-group(*),
-  ::view-transition-old(*),
-  ::view-transition-new(*) {
-    animation: none !important;
-  }
-}
-
-/* Post-interaction form validation (:user-invalid + JS fallback) with distinct semantic crimson */
+/* Post-interaction form validation (:user-invalid + JS fallback) */
 .portfolio-field:is(:user-invalid, .user-invalid-fallback) {
   border-color: var(--field-error-border);
   background-color: var(--field-error-bg);
@@ -847,122 +308,7 @@ dialog.resume-modal[open]::backdrop {
   transform: scaleX(0);
 }
 
-.arch-node-focus {
-  opacity: 0;
-}
-
-.arch-node:focus-visible {
-  outline: none;
-}
-
-.arch-node:focus-visible .arch-node-focus {
-  opacity: 1;
-}
-
-.arch-node-lift {
-  transition: transform 200ms var(--ease-out), opacity 180ms var(--ease-out);
-}
-
 @media (prefers-reduced-motion: no-preference) {
-  @keyframes arch-wire-draw {
-    from {
-      stroke-dashoffset: 100;
-    }
-    to {
-      stroke-dashoffset: 0;
-    }
-  }
-
-  .arch-edge-draw {
-    stroke-dasharray: 100;
-    animation: arch-wire-draw 420ms var(--ease-out) both;
-  }
-
-  @keyframes arch-signal-dash {
-    from {
-      stroke-dashoffset: 24;
-    }
-    to {
-      stroke-dashoffset: 0;
-    }
-  }
-
-  .arch-edge-flow {
-    stroke-dasharray: 4 20;
-    animation: arch-signal-dash 0.9s linear infinite;
-  }
-
-  @keyframes arch-port-ripple {
-    0% {
-      transform: scale(1);
-      opacity: 0.55;
-    }
-    100% {
-      transform: scale(3.2);
-      opacity: 0;
-    }
-  }
-
-  .arch-port-ripple {
-    transform-box: fill-box;
-    transform-origin: center;
-    animation: arch-port-ripple 1.2s var(--ease-out) infinite;
-  }
-
-  @keyframes arch-step-fill {
-    from {
-      transform: scaleX(0);
-    }
-    to {
-      transform: scaleX(1);
-    }
-  }
-
-  .arch-step-bar {
-    transform-origin: left center;
-    animation: arch-step-fill 2200ms linear forwards;
-  }
-
-  .arch-step-bar[data-paused='true'] {
-    animation-play-state: paused;
-  }
-
-  @keyframes arch-readout-enter {
-    from {
-      opacity: 0;
-      transform: translateY(4px);
-    }
-    to {
-      opacity: 1;
-      transform: translateY(0);
-    }
-  }
-
-  .arch-readout-enter {
-    animation: arch-readout-enter 200ms var(--ease-out) both;
-  }
-
-  @keyframes arch-mobile-drop {
-    0% {
-      transform: translateY(-2px);
-      opacity: 0;
-    }
-    20% {
-      opacity: 1;
-    }
-    80% {
-      opacity: 1;
-    }
-    100% {
-      transform: translateY(18px);
-      opacity: 0;
-    }
-  }
-
-  .arch-mobile-bead {
-    animation: arch-mobile-drop 1.05s var(--ease-out) infinite;
-  }
-
   @supports (animation-timeline: scroll()) {
     @keyframes scroll-progress-x {
       from {
@@ -1015,8 +361,50 @@ dialog.resume-modal[open]::backdrop {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  :where(a, button, summary, [role="button"], [role="option"]):active {
+    transform: none !important;
+  }
+
+  .hero-stagger-1,
+  .hero-stagger-2,
+  .hero-stagger-3,
+  .hero-stagger-4,
+  .floating-preview-enter,
   .toast-enter,
   .toast-exit {
     animation: none;
+  }
+
+  .hero-showcase-bar {
+    animation: none;
+    transform: scaleX(1);
+  }
+
+  .reveal,
+  .reveal-stagger > :not([aria-hidden="true"]),
+  .reveal-stagger.reveal-visible > :not([aria-hidden="true"]) {
+    opacity: 1;
+    transform: none;
+    transition: none;
+    transition-delay: 0ms;
+  }
+
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
   }
 }

@@ -1,0 +1,116 @@
+.arch-node-focus {
+  opacity: 0;
+}
+
+.arch-node:focus-visible {
+  outline: none;
+}
+
+.arch-node:focus-visible .arch-node-focus {
+  opacity: 1;
+}
+
+.arch-node-lift {
+  transition: transform 200ms var(--ease-out), opacity 180ms var(--ease-out);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes arch-wire-draw {
+    from {
+      stroke-dashoffset: 100;
+    }
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+
+  .arch-edge-draw {
+    stroke-dasharray: 100;
+    animation: arch-wire-draw 420ms var(--ease-out) both;
+  }
+
+  @keyframes arch-signal-dash {
+    from {
+      stroke-dashoffset: 24;
+    }
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+
+  .arch-edge-flow {
+    stroke-dasharray: 4 20;
+    animation: arch-signal-dash 0.9s linear infinite;
+  }
+
+  @keyframes arch-port-ripple {
+    0% {
+      transform: scale(1);
+      opacity: 0.55;
+    }
+    100% {
+      transform: scale(3.2);
+      opacity: 0;
+    }
+  }
+
+  .arch-port-ripple {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: arch-port-ripple 1.2s var(--ease-out) infinite;
+  }
+
+  @keyframes arch-step-fill {
+    from {
+      transform: scaleX(0);
+    }
+    to {
+      transform: scaleX(1);
+    }
+  }
+
+  .arch-step-bar {
+    transform-origin: left center;
+    animation: arch-step-fill 2200ms linear forwards;
+  }
+
+  .arch-step-bar[data-paused='true'] {
+    animation-play-state: paused;
+  }
+
+  @keyframes arch-readout-enter {
+    from {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  .arch-readout-enter {
+    animation: arch-readout-enter 200ms var(--ease-out) both;
+  }
+
+  @keyframes arch-mobile-drop {
+    0% {
+      transform: translateY(-2px);
+      opacity: 0;
+    }
+    20% {
+      opacity: 1;
+    }
+    80% {
+      opacity: 1;
+    }
+    100% {
+      transform: translateY(18px);
+      opacity: 0;
+    }
+  }
+
+  .arch-mobile-bead {
+    animation: arch-mobile-drop 1.05s var(--ease-out) infinite;
+  }
+}

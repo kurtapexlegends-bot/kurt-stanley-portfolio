@@ -1,0 +1,116 @@
+/* Native <dialog> top-anchored command palette */
+dialog.command-palette {
+  contain: layout style paint;
+  margin: min(8vh, 3.5rem) auto auto;
+  padding: 0;
+  border: 0;
+  width: min(92vw, 38rem);
+  max-width: 100vw;
+  max-height: min(86dvh, 44rem);
+  border-radius: 0.5rem;
+  background-color: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--palette-shadow);
+  overflow: hidden;
+  opacity: 0;
+  transform: scale(0.97) translateY(-6px);
+  transition:
+    display 180ms allow-discrete,
+    overlay 180ms allow-discrete,
+    opacity 180ms var(--ease-out),
+    transform 180ms var(--ease-out);
+}
+
+dialog.command-palette[open] {
+  display: flex;
+  flex-direction: column;
+  opacity: 1;
+  transform: scale(1) translateY(0);
+}
+
+@starting-style {
+  dialog.command-palette[open] {
+    opacity: 0;
+    transform: scale(0.97) translateY(-6px);
+  }
+}
+
+dialog.command-palette:modal {
+  overscroll-behavior: contain;
+}
+
+dialog.command-palette::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background: var(--palette-backdrop);
+  backdrop-filter: blur(4px);
+  opacity: 0;
+  transition:
+    display 180ms allow-discrete,
+    overlay 180ms allow-discrete,
+    opacity 180ms var(--ease-out);
+}
+
+dialog.command-palette[open]::backdrop {
+  opacity: 1;
+}
+
+@starting-style {
+  dialog.command-palette[open]::backdrop {
+    opacity: 0;
+  }
+}
+
+@media (max-width: 639px) {
+  dialog.command-palette {
+    margin: 0.75rem auto auto;
+    width: calc(100vw - 1.5rem);
+    max-height: calc(100dvh - 1.5rem);
+  }
+}
+
+@media (max-height: 480px) and (max-width: 900px) {
+  dialog.command-palette {
+    margin-top: 0.5rem;
+    max-height: calc(100dvh - 1rem);
+  }
+}
+
+.command-palette-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb) transparent;
+}
+
+@supports not (scrollbar-color: auto) {
+  .command-palette-scroll {
+    scrollbar-width: auto;
+  }
+
+  .command-palette-scroll::-webkit-scrollbar {
+    width: 5px;
+  }
+
+  .command-palette-scroll::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  .command-palette-scroll::-webkit-scrollbar-button {
+    display: none;
+  }
+
+  .command-palette-scroll::-webkit-scrollbar-thumb {
+    background: var(--scrollbar-thumb);
+    border-radius: 9999px;
+  }
+
+  .command-palette-scroll::-webkit-scrollbar-thumb:hover {
+    background: var(--scrollbar-thumb-hover);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  dialog.command-palette,
+  dialog.command-palette::backdrop {
+    transition: none;
+  }
+}

@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import './resumeModal.css';
 import { ArrowDownToLine, ArrowUpRight, FileText, X } from 'lucide-react';
 import { useDialogBackdropClose } from '../hooks/useDialogBackdropClose';
 import { safeHref } from '../utils/url';

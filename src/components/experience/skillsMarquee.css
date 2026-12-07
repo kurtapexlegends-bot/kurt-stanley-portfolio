@@ -1,0 +1,104 @@
+@keyframes skills-marquee-left {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+@keyframes skills-marquee-right {
+  from {
+    transform: translate3d(-50%, 0, 0);
+  }
+  to {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.skills-marquee-band {
+  position: relative;
+  overflow: hidden;
+  contain: layout style paint;
+}
+
+.skills-marquee-band::before,
+.skills-marquee-band::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 1;
+  width: 7%;
+  pointer-events: none;
+}
+
+.skills-marquee-band::before {
+  left: 0;
+  background: linear-gradient(to right, var(--canvas), transparent);
+}
+
+.skills-marquee-band::after {
+  right: 0;
+  background: linear-gradient(to left, var(--canvas), transparent);
+}
+
+.skills-marquee-track {
+  display: flex;
+  width: max-content;
+}
+
+.skills-marquee-band:not([data-paused='true']) .skills-marquee-track {
+  will-change: transform;
+}
+
+.skills-marquee-track-left {
+  animation: skills-marquee-left 38s linear infinite;
+}
+
+.skills-marquee-track-right {
+  animation: skills-marquee-right 44s linear infinite;
+}
+
+.skills-marquee-group {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+}
+
+@media (hover: hover) {
+  .skills-marquee-band:hover .skills-marquee-track {
+    animation-play-state: paused;
+  }
+
+  .skills-marquee-band:hover .skills-marquee-item:not(:hover):not(:focus-visible) {
+    color: var(--marquee-dim);
+  }
+}
+
+.skills-marquee-band:focus-within .skills-marquee-track,
+.skills-marquee-band[data-paused='true'] .skills-marquee-track {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skills-marquee-band::before,
+  .skills-marquee-band::after {
+    display: none;
+  }
+
+  .skills-marquee-track {
+    animation: none;
+    transform: none;
+    width: auto;
+  }
+
+  .skills-marquee-group {
+    flex-wrap: wrap;
+    row-gap: 0.5rem;
+  }
+
+  .skills-marquee-group[aria-hidden='true'] {
+    display: none;
+  }
+}

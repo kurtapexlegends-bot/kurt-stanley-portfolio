@@ -8,6 +8,7 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from 'react';
 import { Search, X } from 'lucide-react';
+import './commandPalette.css';
 import { usePortfolio } from '../context/PortfolioContext';
 import type { ProjectItem } from '../data/portfolio';
 import { useDialogBackdropClose } from '../hooks/useDialogBackdropClose';
