@@ -78,7 +78,7 @@
         }
       ],
       "liveUrl": "https://likhangkamay.app/",
-      "repoUrl": "https://github.com/kurtapexlegends-bot/LikhangKamay"
+      "repoUrl": "https://github.com/kurtstanleydev/LikhangKamay"
     },
     {
       "id": "pastil-ni-liling",
@@ -142,7 +142,7 @@
           "caption": "Executive intelligence hub tracking multi-channel revenue against consumed recipe COGS, labor, food waste, and operating overhead across 7D/30D/Month/All-Time scopes."
         }
       ],
-      "repoUrl": "https://github.com/kurtapexlegends-bot/pastil-ni-liling"
+      "repoUrl": "https://github.com/kurtstanleydev/pastil-ni-liling"
     },
     {
       "id": "linggit-event-suite",
@@ -208,7 +208,7 @@
         }
       ],
       "liveUrl": "https://linggit-first-birthday.vercel.app/",
-      "repoUrl": "https://github.com/kurtapexlegends-bot/linggit-first-birthday"
+      "repoUrl": "https://github.com/kurtstanleydev/linggit-first-birthday"
     },
     {
       "id": "matter",
@@ -238,7 +238,7 @@
       "index": "04",
       "previewType": "workflow",
       "imageUrl": "/projects/matter.webp",
-      "repoUrl": "https://github.com/kurtapexlegends-bot/Matter"
+      "repoUrl": "https://github.com/kurtstanleydev/Matter"
     },
     {
       "id": "antigravity-context-tracker",
@@ -283,7 +283,7 @@
           "caption": "Standalone ag-context CLI output running inspect, compact with automatic .bak safety backup, and live status verification."
         }
       ],
-      "repoUrl": "https://github.com/kurtapexlegends-bot/Antigravity-Context-Tracker"
+      "repoUrl": "https://github.com/kurtstanleydev/Antigravity-Context-Tracker"
     }
   ],
   "services": [
@@ -426,7 +426,7 @@
     "subtext": "On-site OJT weekdays — open to scoped evening/weekend freelance and full-time roles starting April 2027.",
     "email": "kurtstanleytalastas@gmail.com",
     "formEndpoint": "/api/contact",
-    "githubUrl": "https://github.com/kurtapexlegends-bot",
+    "githubUrl": "https://github.com/kurtstanleydev",
     "linkedinUrl": "https://www.linkedin.com/in/kurt-stanley-talastas-9239623b0"
   }
 }

@@ -98,7 +98,7 @@ export function renderResumeHtml({ includePhone, phone, includePhoto = false }) 
           <p class="contact-line">
             <a href="https://kurt-stanley-portfolio.vercel.app/">kurt-stanley-portfolio.vercel.app</a> |
             <a href="https://www.linkedin.com/in/kurt-stanley-talastas-9239623b0">linkedin.com/in/kurt-stanley-talastas-9239623b0</a><br />
-            <a href="https://github.com/kurtapexlegends-bot">github.com/kurtapexlegends-bot</a>
+            <a href="https://github.com/kurtstanleydev">github.com/kurtstanleydev</a>
           </p>
         </div>
         <img class="photo-2x2" src="${photoUrl}" alt="Kurt Stanley R. Talastas 2x2 ID Photo" />
@@ -110,7 +110,7 @@ export function renderResumeHtml({ includePhone, phone, includePhoto = false }) 
         <p class="contact-line">
           <a href="https://kurt-stanley-portfolio.vercel.app/">kurt-stanley-portfolio.vercel.app</a> |
           <a href="https://www.linkedin.com/in/kurt-stanley-talastas-9239623b0">linkedin.com/in/kurt-stanley-talastas-9239623b0</a> |
-          <a href="https://github.com/kurtapexlegends-bot">github.com/kurtapexlegends-bot</a>
+          <a href="https://github.com/kurtstanleydev">github.com/kurtstanleydev</a>
         </p>
       </header>
       ${objectiveMarkup}`;

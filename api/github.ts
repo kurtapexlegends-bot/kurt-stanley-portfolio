@@ -18,7 +18,7 @@ export interface GitHubActivityResponse {
   weeks: ContributionDay[][];
 }
 
-const DEFAULT_USERNAME = 'kurtapexlegends-bot';
+const DEFAULT_USERNAME = 'kurtstanleydev';
 const USERNAME_REGEX = /^[a-zA-Z0-9-]{1,39}$/;
 const CACHE_TTL_MS = 10 * 60 * 1000;
 const CACHE_HEADERS = {

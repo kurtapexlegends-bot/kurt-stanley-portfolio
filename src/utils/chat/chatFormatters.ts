@@ -108,7 +108,7 @@ export function formatGitHubActivityReply(
   const firstName = getFirstName(data.profile.name);
   const githubHref = safeHref(data.contact.githubUrl);
   const text = githubStats
-    ? `${firstName}'s live GitHub activity (@${githubStats.username || 'kurtapexlegends-bot'}): ${githubStats.totalContributions} contributions across ${githubStats.activeDays} active days over the past year (current streak: ${githubStats.currentStreak} days, longest streak: ${githubStats.longestStreak} days).`
+    ? `${firstName}'s live GitHub activity (@${githubStats.username || 'kurtstanleydev'}): ${githubStats.totalContributions} contributions across ${githubStats.activeDays} active days over the past year (current streak: ${githubStats.currentStreak} days, longest streak: ${githubStats.longestStreak} days).`
     : `You can inspect ${firstName}'s commits, repositories, and contribution graph directly in the Experience section or on GitHub.`;
 
   const actions: ChatAction[] = [
