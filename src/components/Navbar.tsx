@@ -256,7 +256,7 @@ export function Navbar({
             : 'bg-[#FCFCFB]/[0.98] dark:bg-[#09090B]/[0.98]'
         }`}
       />
-      <div className="relative z-20 mx-auto flex h-14 max-w-5xl items-center justify-between px-5 sm:h-16 sm:px-6">
+      <div className="hero-nav-enter relative z-20 mx-auto flex h-14 max-w-5xl items-center justify-between px-5 sm:h-16 sm:px-6">
         <a
           href="#top"
           className="inline-flex min-h-[44px] items-center gap-2.5 text-sm font-medium tracking-[-0.015em] text-zinc-950 transition-opacity hover:opacity-75 motion-reduce:transition-none dark:text-zinc-50"
@@ -420,6 +420,10 @@ export function Navbar({
         </Suspense>
       )}
 
+      <div
+        aria-hidden="true"
+        className="hero-nav-rule pointer-events-none absolute right-0 bottom-0 left-0 z-20 h-px bg-zinc-950/[0.08] dark:bg-white/[0.09]"
+      />
       <div
         ref={progressBarRef}
         aria-hidden="true"

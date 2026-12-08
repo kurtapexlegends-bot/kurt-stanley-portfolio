@@ -288,25 +288,39 @@ export function Hero({ onSelectProject }: HeroProps) {
           }
         >
           <div className={hasProjects ? 'min-w-0 lg:col-span-7' : ''}>
-            <div className="hero-stagger-1 inline-flex items-center gap-2">
-              <span className="relative mt-[5px] flex h-1.5 w-1.5 shrink-0 self-start" aria-hidden="true">
-                <span className="status-halo absolute inset-0 rounded-full bg-emerald-500/70 dark:bg-emerald-400/70" />
-                <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-600 dark:bg-emerald-400" />
-              </span>
-              <span className="font-mono text-xs text-zinc-600 dark:text-zinc-400">
-                {profile.availabilityLabel}
-              </span>
+            <div className="overflow-hidden">
+              <div className="hero-stagger-1 inline-flex items-center gap-2">
+                <span className="relative mt-[5px] flex h-1.5 w-1.5 shrink-0 self-start" aria-hidden="true">
+                  <span className="status-halo absolute inset-0 rounded-full bg-emerald-500/70 dark:bg-emerald-400/70" />
+                  <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-600 dark:bg-emerald-400" />
+                </span>
+                <span className="font-mono text-xs text-zinc-600 dark:text-zinc-400">
+                  {profile.availabilityLabel}
+                </span>
+              </div>
             </div>
 
-            <h1 className="hero-stagger-2 mt-3 max-w-[18ch] text-balance text-[1.7rem] leading-[1.1] font-medium tracking-[-0.04em] text-zinc-950 dark:text-zinc-50 min-[375px]:text-[1.95rem] min-[375px]:leading-[1.08] sm:mt-4 sm:text-[2.85rem] sm:leading-[1.04] lg:text-[3.15rem] lg:leading-[1.03]">
-              {profile.headline}
+            <h1 className="mt-3 max-w-[18ch] text-balance text-[1.7rem] leading-[1.1] font-medium tracking-[-0.04em] text-zinc-950 dark:text-zinc-50 min-[375px]:text-[1.95rem] min-[375px]:leading-[1.08] sm:mt-4 sm:text-[2.85rem] sm:leading-[1.04] lg:text-[3.15rem] lg:leading-[1.03]">
+              {profile.headline.trim().split(/\s+/).map((word, idx, arr) => (
+                <span key={`${word}-${idx}`}>
+                  <span className="inline-block overflow-hidden align-bottom pb-[0.1em] -mb-[0.1em]">
+                    <span
+                      className="hero-word-rise inline-block"
+                      style={{ animationDelay: `${110 + idx * 42}ms` }}
+                    >
+                      {word}
+                    </span>
+                  </span>
+                  {idx < arr.length - 1 ? ' ' : null}
+                </span>
+              ))}
             </h1>
 
             <p className="hero-stagger-3 mt-3 max-w-[48ch] text-[15px] leading-relaxed text-zinc-600 dark:text-zinc-400 sm:mt-4 sm:text-[16.5px] sm:leading-relaxed">
               {profile.intro}
             </p>
 
-            <div className="hero-stagger-3 mt-5 grid grid-cols-2 gap-2.5 sm:mt-7 sm:flex sm:flex-wrap sm:items-center sm:gap-2.5">
+            <div className="hero-stagger-cta mt-5 grid grid-cols-2 gap-2.5 sm:mt-7 sm:flex sm:flex-wrap sm:items-center sm:gap-2.5">
               <a
                 ref={ctaRef}
                 href="#work"
@@ -375,7 +389,12 @@ export function Hero({ onSelectProject }: HeroProps) {
           )}
         </div>
 
-        <div className="hero-stagger-4 mt-6 flex flex-col gap-1.5 border-t border-zinc-950/[0.08] pt-3.5 font-mono text-xs tabular-nums text-zinc-500 dark:border-white/[0.09] dark:text-zinc-400 sm:mt-8 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-4 sm:gap-y-2 lg:mt-10 lg:pt-4">
+        <div className="relative mt-6 pt-3.5 sm:mt-8 lg:mt-10 lg:pt-4">
+          <span
+            aria-hidden="true"
+            className="hero-meta-rule pointer-events-none absolute top-0 right-0 left-0 h-px bg-zinc-950/[0.08] dark:bg-white/[0.09]"
+          />
+          <div className="hero-stagger-meta flex flex-col gap-1.5 font-mono text-xs tabular-nums text-zinc-500 dark:text-zinc-400 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-4 sm:gap-y-2">
           <span className="truncate">
             {localTime
               ? `${profile.location} · ${localTime} ${profile.timezone}`
@@ -413,6 +432,7 @@ export function Hero({ onSelectProject }: HeroProps) {
               )}
             </div>
           )}
+          </div>
         </div>
       </div>
     </section>

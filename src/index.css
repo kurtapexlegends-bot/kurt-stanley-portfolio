@@ -145,8 +145,8 @@ body {
 @keyframes hero-enter {
   from {
     opacity: 0;
-    filter: blur(3px);
-    transform: translate3d(0, 8px, 0);
+    filter: blur(4px);
+    transform: translate3d(0, 12px, 0);
   }
   to {
     opacity: 1;
@@ -155,25 +155,52 @@ body {
   }
 }
 
-@keyframes hero-enter-lcp {
+@keyframes hero-mask-rise {
   from {
-    filter: blur(4px);
-    transform: translate3d(0, 10px, 0);
+    transform: translate3d(0, 112%, 0);
   }
   to {
-    filter: blur(0);
     transform: translate3d(0, 0, 0);
   }
 }
 
-@keyframes hero-frame-enter {
+@keyframes hero-nav-enter {
   from {
-    clip-path: inset(0 0 8% 0 round 8px);
-    transform: translate3d(0, 10px, 0) scale(0.985);
+    opacity: 0;
+    transform: translate3d(0, -6px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes hero-rule-draw {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes hero-shutter-enter {
+  from {
+    clip-path: inset(100% 0 0 0 round 8px);
+    transform: translate3d(0, 18px, 0);
   }
   to {
     clip-path: inset(0 0 0 0 round 8px);
-    transform: translate3d(0, 0, 0) scale(1);
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes hero-media-settle {
+  from {
+    transform: scale(1.08);
+  }
+  to {
+    transform: scale(1);
   }
 }
 
@@ -193,20 +220,46 @@ body {
   animation: status-halo 2.8s var(--ease-out) infinite;
 }
 
-.hero-stagger-1 {
-  animation: hero-enter 440ms var(--ease-out) 0ms both;
+.hero-nav-enter {
+  animation: hero-nav-enter 520ms var(--ease-out) 0ms both;
 }
 
-.hero-stagger-2 {
-  animation: hero-enter-lcp 520ms var(--ease-out) 0ms both;
+.hero-nav-rule {
+  transform-origin: left center;
+  animation: hero-rule-draw 780ms cubic-bezier(0.22, 1, 0.36, 1) 40ms both;
+}
+
+.hero-stagger-1 {
+  animation: hero-mask-rise 540ms cubic-bezier(0.22, 1, 0.36, 1) 60ms both;
+}
+
+.hero-word-rise {
+  animation: hero-mask-rise 680ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .hero-stagger-3 {
-  animation: hero-enter-lcp 520ms var(--ease-out) 70ms both;
+  animation: hero-enter 580ms var(--ease-out) 420ms both;
+}
+
+.hero-stagger-cta {
+  animation: hero-enter 560ms var(--ease-out) 540ms both;
 }
 
 .hero-stagger-4 {
-  animation: hero-frame-enter 560ms var(--ease-out) 130ms both;
+  animation: hero-shutter-enter 820ms cubic-bezier(0.22, 1, 0.36, 1) 260ms both;
+}
+
+.hero-media-settle {
+  animation: hero-media-settle 1050ms cubic-bezier(0.22, 1, 0.36, 1) 260ms backwards;
+}
+
+.hero-meta-rule {
+  transform-origin: left center;
+  animation: hero-rule-draw 720ms cubic-bezier(0.22, 1, 0.36, 1) 600ms both;
+}
+
+.hero-stagger-meta {
+  animation: hero-enter 520ms var(--ease-out) 700ms both;
 }
 
 @keyframes hero-showcase-fill {
@@ -504,15 +557,25 @@ html:has(dialog[open]) {
     transform: none !important;
   }
 
+  .hero-nav-enter,
+  .hero-nav-rule,
   .hero-stagger-1,
-  .hero-stagger-2,
+  .hero-word-rise,
   .hero-stagger-3,
+  .hero-stagger-cta,
   .hero-stagger-4,
+  .hero-media-settle,
+  .hero-meta-rule,
+  .hero-stagger-meta,
   .status-halo,
   .floating-preview-enter,
   .toast-enter,
   .toast-exit {
     animation: none;
+    clip-path: none;
+    transform: none;
+    opacity: 1;
+    filter: none;
   }
 
   .status-halo {

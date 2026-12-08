@@ -240,7 +240,9 @@ export function HeroShowcase({
                     decoding="async"
                     fetchPriority={idx === 0 ? 'high' : 'low'}
                     onError={() => markProjectImageFailed(project.id)}
-                    className="h-full w-full object-cover object-top transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.02] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
+                    className={`h-full w-full object-cover object-top transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.02] motion-reduce:transition-none motion-reduce:group-hover:scale-100 ${
+                      idx === 0 ? 'hero-media-settle' : ''
+                    }`}
                   />
                 ) : (
                   <LazyProjectSchematic previewType={project.previewType} />
