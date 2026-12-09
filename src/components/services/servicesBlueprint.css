@@ -28,6 +28,10 @@
   transform-origin: center;
 }
 
+.bp-node[data-highlighted='true'] {
+  transform: scale(1.015);
+}
+
 @keyframes bp-piece-assemble {
   from {
     opacity: 0;
@@ -42,57 +46,104 @@
 .bp-stage[data-revealed='false'] .bp-construct-1,
 .bp-stage[data-revealed='false'] .bp-construct-2,
 .bp-stage[data-revealed='false'] .bp-construct-3,
-.bp-stage[data-revealed='false'] .bp-gauge-arc,
-.bp-stage[data-revealed='false'] .bp-gauge-arc-lg,
-.bp-stage[data-revealed='false'] .bp-bar-resolve {
+.bp-stage[data-revealed='false'] .bp-gauge-arc-lg {
+  animation-play-state: paused;
+}
+
+/* Pause all looping micro-animations when Services is scrolled off-screen */
+.bp-stage[data-in-view='false'] .bp-loop {
   animation-play-state: paused;
 }
 
 .bp-construct-1 {
-  animation: bp-piece-assemble 520ms cubic-bezier(0.22, 1, 0.36, 1) 80ms both;
+  animation: bp-piece-assemble 500ms cubic-bezier(0.22, 1, 0.36, 1) 60ms both;
 }
 
 .bp-construct-2 {
-  animation: bp-piece-assemble 520ms cubic-bezier(0.22, 1, 0.36, 1) 190ms both;
+  animation: bp-piece-assemble 500ms cubic-bezier(0.22, 1, 0.36, 1) 170ms both;
 }
 
 .bp-construct-3 {
-  animation: bp-piece-assemble 520ms cubic-bezier(0.22, 1, 0.36, 1) 300ms both;
+  animation: bp-piece-assemble 500ms cubic-bezier(0.22, 1, 0.36, 1) 280ms both;
 }
 
-@keyframes bp-packet-flow {
+/* Full-Stack: bidirectional API <-> UI packets + live chart breathing + deploy sweep */
+@keyframes bp-packet-down {
   0% {
     transform: translate3d(0, 0, 0);
     opacity: 0;
   }
-  18% {
+  20% {
     opacity: 1;
   }
-  82% {
+  80% {
     opacity: 1;
   }
   100% {
-    transform: translate3d(0, 20px, 0);
+    transform: translate3d(0, 18px, 0);
     opacity: 0;
   }
 }
 
-.bp-packet {
-  animation: bp-packet-flow 2.4s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+@keyframes bp-packet-up {
+  0% {
+    transform: translate3d(0, 18px, 0);
+    opacity: 0;
+  }
+  20% {
+    opacity: 1;
+  }
+  80% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+    opacity: 0;
+  }
 }
 
-.bp-packet-delayed {
-  animation: bp-packet-flow 2.4s cubic-bezier(0.45, 0, 0.55, 1) 1.2s infinite;
+.bp-packet-down {
+  animation: bp-packet-down 2.2s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+
+.bp-packet-up {
+  animation: bp-packet-up 2.2s cubic-bezier(0.45, 0, 0.55, 1) 1.1s infinite;
+}
+
+.bp-packet-deploy {
+  animation: bp-packet-down 2.2s cubic-bezier(0.45, 0, 0.55, 1) 0.7s infinite;
+}
+
+@keyframes bp-ui-bar-pulse {
+  0%,
+  100% {
+    transform: scaleX(0.76);
+  }
+  50% {
+    transform: scaleX(1);
+  }
+}
+
+.bp-ui-bar-1 {
+  transform-box: fill-box;
+  transform-origin: left center;
+  animation: bp-ui-bar-pulse 2.8s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+
+.bp-ui-bar-2 {
+  transform-box: fill-box;
+  transform-origin: left center;
+  animation: bp-ui-bar-pulse 2.8s cubic-bezier(0.45, 0, 0.55, 1) 0.55s infinite;
 }
 
 @keyframes bp-emerald-halo {
   0% {
     transform: scale(1);
-    opacity: 0.65;
+    opacity: 0.7;
   }
   75%,
   100% {
-    transform: scale(2.4);
+    transform: scale(2.5);
     opacity: 0;
   }
 }
@@ -100,36 +151,72 @@
 .bp-emerald-halo {
   transform-box: fill-box;
   transform-origin: center;
-  animation: bp-emerald-halo 2.6s var(--ease-out) infinite;
+  animation: bp-emerald-halo 2.4s var(--ease-out) infinite;
 }
 
-@keyframes bp-drawer-breathe {
+/* Frontend: live mobile touch tap + breathing drawer + toggle thumb + speed ring */
+@keyframes bp-tap-ripple {
   0%,
+  15% {
+    transform: scale(0.4);
+    opacity: 0;
+  }
+  30% {
+    transform: scale(0.85);
+    opacity: 0.85;
+  }
+  65%,
+  100% {
+    transform: scale(2.3);
+    opacity: 0;
+  }
+}
+
+.bp-tap-ripple {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: bp-tap-ripple 3s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+@keyframes bp-drawer-slide {
+  0%,
+  14% {
+    transform: translate3d(18px, 0, 0);
+    opacity: 0.45;
+  }
+  42%,
+  68% {
+    transform: translate3d(0, 0, 0);
+    opacity: 1;
+  }
+  92%,
+  100% {
+    transform: translate3d(18px, 0, 0);
+    opacity: 0.45;
+  }
+}
+
+.bp-drawer-slide {
+  animation: bp-drawer-slide 4.2s cubic-bezier(0.32, 0.72, 0, 1) infinite;
+}
+
+@keyframes bp-toggle-thumb {
+  0%,
+  14% {
+    transform: translate3d(0, 0, 0);
+  }
+  42%,
+  68% {
+    transform: translate3d(9px, 0, 0);
+  }
+  92%,
   100% {
     transform: translate3d(0, 0, 0);
   }
-  50% {
-    transform: translate3d(-12px, 0, 0);
-  }
 }
 
-.bp-drawer-breathe {
-  animation: bp-drawer-breathe 3.6s cubic-bezier(0.45, 0, 0.55, 1) infinite;
-}
-
-@keyframes bp-gauge-draw {
-  from {
-    stroke-dashoffset: 66;
-  }
-  to {
-    stroke-dashoffset: 6;
-  }
-}
-
-.bp-gauge-arc {
-  stroke-dasharray: 66;
-  stroke-dashoffset: 6;
-  animation: bp-gauge-draw 760ms cubic-bezier(0.22, 1, 0.36, 1) 100ms both;
+.bp-toggle-thumb {
+  animation: bp-toggle-thumb 4.2s cubic-bezier(0.32, 0.72, 0, 1) infinite;
 }
 
 @keyframes bp-gauge-draw-lg {
@@ -137,45 +224,96 @@
     stroke-dashoffset: 101;
   }
   to {
-    stroke-dashoffset: 6;
+    stroke-dashoffset: 5;
   }
 }
 
 .bp-gauge-arc-lg {
   stroke-dasharray: 101;
-  stroke-dashoffset: 6;
-  animation: bp-gauge-draw-lg 820ms cubic-bezier(0.22, 1, 0.36, 1) 120ms both;
+  stroke-dashoffset: 5;
+  animation: bp-gauge-draw-lg 860ms cubic-bezier(0.22, 1, 0.36, 1) 120ms both;
 }
 
-@keyframes bp-bar-resolve {
-  from {
-    transform: scaleX(0);
-  }
-  to {
-    transform: scaleX(1);
-  }
-}
-
-.bp-bar-resolve {
-  transform-box: fill-box;
-  transform-origin: left center;
-  animation: bp-bar-resolve 680ms cubic-bezier(0.22, 1, 0.36, 1) 120ms both;
-}
-
+/* Debugging: fault pulse + live scanhead + looping slow->fast latency compression + sequential checks */
 @keyframes bp-scan-sweep {
   0%,
   100% {
     transform: translate3d(0, 0, 0);
-    opacity: 0.45;
+    opacity: 0.55;
   }
-  50% {
-    transform: translate3d(216px, 0, 0);
-    opacity: 0.95;
+  48%,
+  56% {
+    transform: translate3d(124px, 0, 0);
+    opacity: 1;
   }
 }
 
 .bp-scan-sweep {
-  animation: bp-scan-sweep 3.2s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+  animation: bp-scan-sweep 3.4s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+
+@keyframes bp-fault-ping {
+  0%,
+  100% {
+    opacity: 0.55;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.25);
+  }
+}
+
+.bp-fault-ping {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: bp-fault-ping 1.8s ease-in-out infinite;
+}
+
+@keyframes bp-latency-compress {
+  0%,
+  16% {
+    transform: scaleX(1);
+    fill: var(--schematic-faint);
+  }
+  46%,
+  82% {
+    transform: scaleX(0.18);
+    fill: #10b981;
+  }
+  100% {
+    transform: scaleX(1);
+    fill: var(--schematic-faint);
+  }
+}
+
+.bp-latency-live {
+  transform-box: fill-box;
+  transform-origin: left center;
+  animation: bp-latency-compress 4.6s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+@keyframes bp-check-glow {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  45%,
+  75% {
+    opacity: 1;
+  }
+}
+
+.bp-check-1 {
+  animation: bp-check-glow 3.2s ease-in-out 0s infinite;
+}
+
+.bp-check-2 {
+  animation: bp-check-glow 3.2s ease-in-out 0.45s infinite;
+}
+
+.bp-check-3 {
+  animation: bp-check-glow 3.2s ease-in-out 0.9s infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -183,17 +321,11 @@
   .bp-construct-1,
   .bp-construct-2,
   .bp-construct-3,
-  .bp-packet,
-  .bp-packet-delayed,
-  .bp-emerald-halo,
-  .bp-drawer-breathe,
-  .bp-gauge-arc,
-  .bp-gauge-arc-lg,
-  .bp-bar-resolve,
-  .bp-scan-sweep {
-    animation: none;
+  .bp-loop,
+  .bp-gauge-arc-lg {
+    animation: none !important;
     filter: none;
-    transform: none;
+    transform: none !important;
     opacity: 1;
   }
 }
