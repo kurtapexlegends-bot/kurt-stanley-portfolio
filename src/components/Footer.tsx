@@ -1,6 +1,7 @@
 import { ArrowUp } from 'lucide-react';
 import { usePortfolio } from '../context/PortfolioContext';
 import { safeHref } from '../utils/url';
+import { FooterWordmark } from './footer/FooterWordmark';
 
 export interface FooterProps {
   inert?: boolean;
@@ -15,9 +16,13 @@ export function Footer({ inert = false }: FooterProps) {
   return (
     <footer
       inert={inert}
-      className="section-deferred [--section-intrinsic-h:240px] border-t border-zinc-950/[0.08] bg-[#FCFCFB] pt-8 pb-[calc(5.5rem+env(safe-area-inset-bottom))] dark:border-white/[0.09] dark:bg-[#09090B] sm:pt-10 sm:pb-12"
+      className="section-deferred [--section-intrinsic-h:220px] relative bg-[#FCFCFB] pt-7 pb-[calc(5.25rem+env(safe-area-inset-bottom))] dark:bg-[#09090B] sm:pt-8 sm:pb-10"
     >
-      <div className="mx-auto flex max-w-5xl flex-col gap-3 px-5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+      <span
+        aria-hidden="true"
+        className="scroll-divider-draw pointer-events-none absolute top-0 right-0 left-0 h-px bg-zinc-950/[0.08] dark:bg-white/[0.09]"
+      />
+      <div className="mx-auto flex max-w-5xl flex-col gap-3 px-5 sm:flex-row sm:items-center sm:justify-between sm:px-6 xl:max-w-6xl xl:px-8 2xl:max-w-[1320px]">
         <p className="font-mono text-xs tabular-nums text-zinc-600 dark:text-zinc-400">
           &copy; {year} {portfolio.profile.name}.
         </p>
@@ -58,13 +63,12 @@ export function Footer({ inert = false }: FooterProps) {
         </div>
       </div>
 
-      <div className="mx-auto mt-8 max-w-5xl overflow-hidden border-t border-zinc-950/[0.08] px-5 pt-6 dark:border-white/[0.09] sm:mt-10 sm:px-6 sm:pt-8">
-        <p
+      <div className="relative mx-auto mt-5 max-w-5xl overflow-x-clip px-5 pt-2 sm:mt-6 sm:px-6 sm:pt-3 xl:max-w-6xl xl:px-8 2xl:max-w-[1320px]">
+        <span
           aria-hidden="true"
-          className="footer-wordmark-scroll select-none text-center text-[clamp(2.5rem,11vw,7.25rem)] font-medium uppercase leading-[0.88] tracking-[-0.045em] text-zinc-950/[0.06] dark:text-white/[0.065]"
-        >
-          {portfolio.profile.name.toUpperCase()}
-        </p>
+          className="scroll-divider-draw pointer-events-none absolute top-0 right-5 left-5 h-px bg-zinc-950/[0.08] dark:bg-white/[0.09] sm:right-6 sm:left-6 xl:right-8 xl:left-8"
+        />
+        <FooterWordmark name={portfolio.profile.name} />
       </div>
     </footer>
   );
