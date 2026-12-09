@@ -55,7 +55,9 @@ export function ExperienceSection({
     [portfolio.experience]
   );
 
-  const [expandedKeys, setExpandedKeys] = useState<Record<string, boolean>>({});
+  const [expandedKeys, setExpandedKeys] = useState<Record<string, boolean>>(() =>
+    entries[0] ? { [entries[0].stateKey]: true } : {}
+  );
 
   const { containerRef, fillRef, setNodeRef } = useTimelineSpine(entries.length);
 
@@ -69,16 +71,20 @@ export function ExperienceSection({
   return (
     <section
       id="experience"
-      className="section-deferred [--section-intrinsic-h:1080px] border-b border-zinc-950/[0.08] bg-[#FCFCFB] py-12 dark:border-white/[0.09] dark:bg-[#09090B] sm:py-20"
+      className="section-deferred [--section-intrinsic-h:1080px] relative overflow-x-clip bg-[#FCFCFB] py-12 dark:bg-[#09090B] sm:py-20"
     >
-      <div className="mx-auto max-w-5xl px-5 sm:px-6">
+      <span
+        aria-hidden="true"
+        className="scroll-divider-draw pointer-events-none absolute top-0 right-0 left-0 h-px bg-zinc-950/[0.08] dark:bg-white/[0.09]"
+      />
+      <div className="mx-auto max-w-5xl px-5 sm:px-6 xl:max-w-6xl xl:px-8 2xl:max-w-[1320px]">
         <div ref={revealRef}>
         <div
           className={`reveal flex items-center justify-between gap-3 pb-6 sm:items-end sm:gap-6 sm:pb-8 ${
             isVisible ? 'reveal-visible' : ''
           }`}
         >
-          <h2 className="text-2xl font-medium tracking-[-0.025em] text-zinc-950 dark:text-zinc-50 sm:text-3xl">
+          <h2 className="reveal-heading text-2xl font-medium tracking-[-0.025em] text-zinc-950 dark:text-zinc-50 sm:text-3xl">
             Experience
           </h2>
 
@@ -120,11 +126,7 @@ export function ExperienceSection({
             style={{ transform: 'scaleY(0)' }}
           />
 
-          <div
-            className={`reveal-stagger-rows divide-y divide-zinc-950/[0.08] border-y border-zinc-950/[0.08] dark:divide-white/[0.09] dark:border-white/[0.09] ${
-              isVisible ? 'reveal-visible' : ''
-            }`}
-          >
+          <div className="divide-y divide-zinc-950/[0.08] border-y border-zinc-950/[0.08] dark:divide-white/[0.09] dark:border-white/[0.09]">
             {entries.map(({ item, kind, isPresent, stateKey }, idx) => {
               const panelId = `experience-panel-${stateKey
                 .toLowerCase()
@@ -147,7 +149,7 @@ export function ExperienceSection({
                     aria-expanded={isOpen}
                     aria-controls={panelId}
                     onClick={() => toggleEntry(stateKey)}
-                    className="group grid w-full min-h-[44px] grid-cols-1 gap-1.5 py-4 pr-2 pl-2 text-left transition-colors motion-reduce:transition-none hover:bg-zinc-950/[0.02] dark:hover:bg-white/[0.03] sm:grid-cols-12 sm:items-start sm:gap-6 sm:px-3 sm:py-5"
+                    className="scroll-build-from-spine group grid w-full min-h-[44px] grid-cols-1 gap-1.5 py-4 pr-2 pl-2 text-left transition-colors motion-reduce:transition-none hover:bg-zinc-950/[0.02] dark:hover:bg-white/[0.03] sm:grid-cols-12 sm:items-start sm:gap-6 sm:px-3 sm:py-5"
                   >
                     <span className="flex items-center justify-between gap-2 sm:col-span-3 sm:block">
                       <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5 sm:block">

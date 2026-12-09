@@ -76,20 +76,12 @@ export const SkillsSection = memo(function SkillsSection({
           isVisible ? 'reveal-visible' : ''
         }`}
       >
-        <div className="flex min-w-0 flex-col gap-0.5 sm:flex-row sm:items-baseline sm:gap-2.5">
-          <h3
-            id="skills-heading"
-            className="font-mono text-[11px] uppercase tracking-[0.08em] text-zinc-500 dark:text-zinc-400"
-          >
-            Skills
-          </h3>
-          {onAskSkill && (
-            <span className="font-mono text-[11px] text-zinc-500 dark:text-zinc-400">
-              <span className="sm:hidden">Tap a skill to ask</span>
-              <span className="hidden sm:inline">Click a skill to ask</span>
-            </span>
-          )}
-        </div>
+        <h3
+          id="skills-heading"
+          className="font-mono text-[11px] uppercase tracking-[0.08em] text-zinc-500 dark:text-zinc-400"
+        >
+          Skills
+        </h3>
 
         <div
           role="group"
@@ -100,7 +92,7 @@ export const SkillsSection = memo(function SkillsSection({
             type="button"
             aria-pressed={viewMode === 'marquee'}
             onClick={() => setViewMode('marquee')}
-            className={`min-h-[36px] rounded px-2.5 text-xs font-medium transition-colors duration-150 motion-reduce:transition-none sm:px-3 ${
+            className={`min-h-[36px] rounded px-2.5 text-xs font-medium transition-[color,background-color,transform] duration-150 active:scale-[0.96] motion-reduce:transition-none sm:px-3 ${
               viewMode === 'marquee'
                 ? 'bg-zinc-950 text-white dark:bg-zinc-100 dark:text-zinc-950'
                 : 'text-zinc-600 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-zinc-50'
@@ -112,7 +104,7 @@ export const SkillsSection = memo(function SkillsSection({
             type="button"
             aria-pressed={viewMode === 'index'}
             onClick={() => setViewMode('index')}
-            className={`min-h-[36px] rounded px-2.5 text-xs font-medium transition-colors duration-150 motion-reduce:transition-none sm:px-3 ${
+            className={`min-h-[36px] rounded px-2.5 text-xs font-medium transition-[color,background-color,transform] duration-150 active:scale-[0.96] motion-reduce:transition-none sm:px-3 ${
               viewMode === 'index'
                 ? 'bg-zinc-950 text-white dark:bg-zinc-100 dark:text-zinc-950'
                 : 'text-zinc-600 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-zinc-50'
@@ -136,33 +128,8 @@ export const SkillsSection = memo(function SkillsSection({
           {groups.map((group) => (
             <div
               key={group.category}
-              className="relative rounded-lg bg-white p-5 ring-1 ring-zinc-950/[0.08] dark:bg-[#111113] dark:ring-white/[0.1]"
+              className="scroll-build-row relative rounded-lg bg-white p-5 ring-1 ring-zinc-950/[0.08] dark:bg-[#111113] dark:ring-white/[0.1]"
             >
-              <span
-                aria-hidden="true"
-                className="pointer-events-none absolute top-2 left-2.5 select-none font-mono text-[10px] leading-none text-zinc-950/25 dark:text-white/25"
-              >
-                +
-              </span>
-              <span
-                aria-hidden="true"
-                className="pointer-events-none absolute top-2 right-2.5 select-none font-mono text-[10px] leading-none text-zinc-950/25 dark:text-white/25"
-              >
-                +
-              </span>
-              <span
-                aria-hidden="true"
-                className="pointer-events-none absolute bottom-2 left-2.5 select-none font-mono text-[10px] leading-none text-zinc-950/25 dark:text-white/25"
-              >
-                +
-              </span>
-              <span
-                aria-hidden="true"
-                className="pointer-events-none absolute right-2.5 bottom-2 select-none font-mono text-[10px] leading-none text-zinc-950/25 dark:text-white/25"
-              >
-                +
-              </span>
-
               <div className="flex items-center justify-between gap-2 border-b border-zinc-950/[0.06] pb-3 dark:border-white/[0.08]">
                 <h4 className="font-mono text-[11px] uppercase tracking-[0.08em] text-zinc-600 dark:text-zinc-400">
                   {group.category}
@@ -200,7 +167,7 @@ export const SkillsSection = memo(function SkillsSection({
         </div>
       ) : (
         <div
-          className={`reveal-frame reveal-delay-1 divide-y divide-zinc-950/[0.08] border-y border-zinc-950/[0.08] dark:divide-white/[0.09] dark:border-white/[0.09] ${
+          className={`reveal-marquee-unmask reveal-delay-1 divide-y divide-zinc-950/[0.08] border-y border-zinc-950/[0.08] dark:divide-white/[0.09] dark:border-white/[0.09] ${
             isVisible ? 'reveal-visible' : ''
           }`}
         >
@@ -219,6 +186,7 @@ export const SkillsSection = memo(function SkillsSection({
               onTouchEnd={() => setPausedBand(null)}
               onTouchCancel={() => setPausedBand(null)}
             >
+              <div className={bandIdx % 2 === 0 ? 'scroll-skills-left' : 'scroll-skills-right'}>
               <div className={`skills-marquee-track ${trackClass}`}>
                 {[0, 1].map((copyIdx) => {
                   const isDuplicate = copyIdx === 1;
@@ -260,6 +228,7 @@ export const SkillsSection = memo(function SkillsSection({
                     </div>
                   );
                 })}
+              </div>
               </div>
             </div>
           );

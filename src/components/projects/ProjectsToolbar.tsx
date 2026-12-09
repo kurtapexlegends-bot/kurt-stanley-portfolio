@@ -143,7 +143,7 @@ export function ProjectsToolbar({
   return (
     <div className="flex flex-col gap-3 pb-6 sm:pb-8">
       <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-3 lg:flex-nowrap">
-        <h2 className="order-1 text-2xl font-medium tracking-[-0.03em] text-zinc-950 dark:text-zinc-50 sm:text-3xl">
+        <h2 className="reveal-heading order-1 text-2xl font-medium tracking-[-0.03em] text-zinc-950 dark:text-zinc-50 sm:text-3xl">
           Selected Work
         </h2>
 

@@ -18,7 +18,7 @@
 
 .skills-marquee-band {
   position: relative;
-  overflow: hidden;
+  overflow: clip;
   contain: layout style paint;
 }
 

@@ -62,17 +62,13 @@ export const ProjectRow = memo(function ProjectRow({
       }}
       className="group relative z-10 px-1 py-5 transition-[box-shadow] duration-150 has-[.project-row-trigger:focus-visible]:ring-2 has-[.project-row-trigger:focus-visible]:ring-inset has-[.project-row-trigger:focus-visible]:ring-zinc-950 motion-reduce:transition-none dark:has-[.project-row-trigger:focus-visible]:ring-zinc-100 sm:px-4 sm:py-7"
     >
-      <div className="grid grid-cols-1 gap-2.5 lg:grid-cols-12 lg:items-start lg:gap-6">
+      <div className="scroll-build-row grid grid-cols-1 gap-2.5 lg:grid-cols-12 lg:items-start lg:gap-6">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 font-mono text-xs text-zinc-500 dark:text-zinc-400 lg:col-span-3 lg:flex-col lg:items-start lg:gap-1 lg:pt-1">
-          <span className="tabular-nums text-zinc-950 dark:text-zinc-50">{project.year}</span>
+          <span className="tabular-nums text-zinc-950 dark:text-zinc-50">
+            {showTimeline ? project.timeline : project.year}
+          </span>
           <span aria-hidden="true" className="text-zinc-300 dark:text-zinc-600 lg:hidden">·</span>
           <span>{project.category}</span>
-          {showTimeline && (
-            <>
-              <span aria-hidden="true" className="text-zinc-300 dark:text-zinc-600 lg:hidden">·</span>
-              <span className="tabular-nums">{project.timeline}</span>
-            </>
-          )}
         </div>
 
         <div className="lg:col-span-6">
@@ -104,8 +100,8 @@ export const ProjectRow = memo(function ProjectRow({
             ))}
             {hiddenStackCount > 0 && (
               <span className="rounded-md bg-zinc-100/80 px-2 py-0.5 font-mono text-[11px] tabular-nums text-zinc-600 ring-1 ring-zinc-950/[0.06] dark:bg-zinc-900 dark:text-zinc-400 dark:ring-white/[0.08]">
-                +{hiddenStackCount} more
-                <span className="sr-only">: {hiddenStack.join(', ')}</span>
+                +{hiddenStackCount}
+                <span className="sr-only"> more: {hiddenStack.join(', ')}</span>
               </span>
             )}
           </div>

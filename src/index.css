@@ -299,7 +299,7 @@ body {
   }
 }
 
-/* Once-only scroll reveal for below-the-fold sections (never applied to Hero LCP) */
+/* Once-only scroll construction for below-the-fold sections (never applied to Hero LCP) */
 .reveal {
   opacity: 0;
   transform: translate3d(0, 16px, 0);
@@ -309,12 +309,30 @@ body {
     filter 540ms var(--ease-out);
 }
 
+.reveal-heading {
+  clip-path: inset(0 0 100% 0);
+  transform: translate3d(0, 20px, 0);
+  transition:
+    clip-path 620ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 620ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
 .reveal-frame {
   opacity: 0;
-  transform: translate3d(0, 18px, 0) scale(0.986);
+  clip-path: inset(0 0 12% 0 round 8px);
+  transform: translate3d(0, 22px, 0) scale(0.985);
   transition:
-    opacity 580ms var(--ease-out),
-    transform 580ms var(--ease-out);
+    opacity 620ms cubic-bezier(0.22, 1, 0.36, 1),
+    clip-path 660ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 660ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.reveal-marquee-unmask {
+  opacity: 0;
+  clip-path: inset(0 100% 0 0);
+  transition:
+    opacity 520ms var(--ease-out),
+    clip-path 760ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @media (min-width: 768px) {
@@ -323,49 +341,80 @@ body {
   }
 }
 
-.reveal-visible,
-.reveal-visible .reveal-frame,
-.reveal-frame.reveal-visible {
+.reveal-visible {
   opacity: 1;
   transform: none;
   filter: none;
 }
 
+.reveal-visible .reveal-frame,
+.reveal-frame.reveal-visible {
+  opacity: 1;
+  clip-path: inset(0 0 0 0 round 8px);
+  transform: none;
+}
+
+.reveal-visible .reveal-marquee-unmask,
+.reveal-marquee-unmask.reveal-visible {
+  opacity: 1;
+  clip-path: inset(0 0 0 0);
+}
+
+.reveal-visible .reveal-heading,
+.reveal-heading.reveal-visible {
+  clip-path: inset(-4px -4px -10px -4px);
+  transform: none;
+}
+
 .reveal-delay-1 {
-  transition-delay: 75ms;
+  transition-delay: 80ms;
 }
 
 .reveal-delay-2 {
-  transition-delay: 140ms;
+  transition-delay: 150ms;
 }
 
-.reveal-stagger > :not([aria-hidden="true"]),
-.reveal-stagger-rows > article > button {
+.reveal-stagger > :not([aria-hidden="true"]) {
   opacity: 0;
-  transform: translate3d(0, 14px, 0);
+  transform: translate3d(0, 16px, 0);
   transition:
-    opacity 500ms var(--ease-out),
-    transform 500ms var(--ease-out);
+    opacity 540ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 540ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.reveal-from-spine > article > button {
+  opacity: 0;
+  transform: translate3d(-14px, 8px, 0);
+  transition:
+    opacity 560ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 560ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .reveal-stagger.reveal-visible > :not([aria-hidden="true"]),
-.reveal-stagger-rows.reveal-visible > article > button {
+.reveal-visible .reveal-stagger > :not([aria-hidden="true"]),
+.reveal-from-spine.reveal-visible > article > button {
   opacity: 1;
   transform: none;
 }
 
 .reveal-stagger.reveal-visible > :not([aria-hidden="true"]):nth-child(1),
-.reveal-stagger-rows.reveal-visible > article:nth-child(1) > button { transition-delay: 0ms; }
+.reveal-visible .reveal-stagger > :not([aria-hidden="true"]):nth-child(1),
+.reveal-from-spine.reveal-visible > article:nth-child(1) > button { transition-delay: 40ms; }
 .reveal-stagger.reveal-visible > :not([aria-hidden="true"]):nth-child(2),
-.reveal-stagger-rows.reveal-visible > article:nth-child(2) > button { transition-delay: 48ms; }
+.reveal-visible .reveal-stagger > :not([aria-hidden="true"]):nth-child(2),
+.reveal-from-spine.reveal-visible > article:nth-child(2) > button { transition-delay: 100ms; }
 .reveal-stagger.reveal-visible > :not([aria-hidden="true"]):nth-child(3),
-.reveal-stagger-rows.reveal-visible > article:nth-child(3) > button { transition-delay: 92ms; }
+.reveal-visible .reveal-stagger > :not([aria-hidden="true"]):nth-child(3),
+.reveal-from-spine.reveal-visible > article:nth-child(3) > button { transition-delay: 160ms; }
 .reveal-stagger.reveal-visible > :not([aria-hidden="true"]):nth-child(4),
-.reveal-stagger-rows.reveal-visible > article:nth-child(4) > button { transition-delay: 132ms; }
+.reveal-visible .reveal-stagger > :not([aria-hidden="true"]):nth-child(4),
+.reveal-from-spine.reveal-visible > article:nth-child(4) > button { transition-delay: 215ms; }
 .reveal-stagger.reveal-visible > :not([aria-hidden="true"]):nth-child(5),
-.reveal-stagger-rows.reveal-visible > article:nth-child(5) > button { transition-delay: 168ms; }
+.reveal-visible .reveal-stagger > :not([aria-hidden="true"]):nth-child(5),
+.reveal-from-spine.reveal-visible > article:nth-child(5) > button { transition-delay: 265ms; }
 .reveal-stagger.reveal-visible > :not([aria-hidden="true"]):nth-child(n + 6),
-.reveal-stagger-rows.reveal-visible > article:nth-child(n + 6) > button { transition-delay: 200ms; }
+.reveal-visible .reveal-stagger > :not([aria-hidden="true"]):nth-child(n + 6),
+.reveal-from-spine.reveal-visible > article:nth-child(n + 6) > button { transition-delay: 310ms; }
 
 @keyframes floating-preview-enter {
   from {
@@ -458,7 +507,16 @@ html:has(dialog[open]) {
         transform: translate3d(0, 0, 0) scale(1);
       }
       to {
-        transform: translate3d(0, -20px, 0) scale(0.985);
+        transform: translate3d(0, -22px, 0) scale(0.982);
+      }
+    }
+
+    @keyframes hero-copy-drift {
+      from {
+        transform: translate3d(0, 0, 0);
+      }
+      to {
+        transform: translate3d(0, -10px, 0);
       }
     }
 
@@ -471,10 +529,10 @@ html:has(dialog[open]) {
       }
     }
 
-    @keyframes footer-wordmark-rise {
+    @keyframes scroll-row-rise {
       from {
-        opacity: 0.2;
-        transform: translate3d(0, 28px, 0) scale(0.965);
+        opacity: 0.22;
+        transform: translate3d(0, 26px, 0) scale(0.982);
       }
       to {
         opacity: 1;
@@ -482,19 +540,140 @@ html:has(dialog[open]) {
       }
     }
 
-    @media (min-width: 768px) {
-      .hero-scroll-depth {
-        animation: hero-scroll-recede auto linear both;
-        animation-timeline: view(block);
-        animation-range: exit 0% exit 100%;
+    @keyframes scroll-from-spine {
+      from {
+        opacity: 0.18;
+        transform: translate3d(-18px, 10px, 0);
       }
+      to {
+        opacity: 1;
+        transform: translate3d(0, 0, 0);
+      }
+    }
+
+    @keyframes scroll-skills-drift-left {
+      from {
+        transform: translate3d(32px, 0, 0);
+      }
+      to {
+        transform: translate3d(-32px, 0, 0);
+      }
+    }
+
+    @keyframes scroll-skills-drift-right {
+      from {
+        transform: translate3d(-32px, 0, 0);
+      }
+      to {
+        transform: translate3d(32px, 0, 0);
+      }
+    }
+
+    @keyframes scroll-aperture-open {
+      from {
+        opacity: 0.25;
+        clip-path: inset(0 3.5% 10% 3.5% round 8px);
+        transform: translate3d(0, 26px, 0) scale(0.975);
+      }
+      to {
+        opacity: 1;
+        clip-path: inset(0 0 0 0 round 8px);
+        transform: translate3d(0, 0, 0) scale(1);
+      }
+    }
+
+    @keyframes scroll-converge-lead {
+      from {
+        opacity: 0.3;
+        transform: translate3d(0, 18px, 0);
+      }
+      to {
+        opacity: 1;
+        transform: translate3d(0, 0, 0);
+      }
+    }
+
+    @keyframes scroll-converge-trail {
+      from {
+        opacity: 0.22;
+        transform: translate3d(0, 34px, 0) scale(0.975);
+      }
+      to {
+        opacity: 1;
+        transform: translate3d(0, 0, 0) scale(1);
+      }
+    }
+
+    @keyframes footer-wordmark-rise {
+      from {
+        opacity: 0.14;
+        transform: translate3d(0, 36px, 0) scale(0.95);
+      }
+      to {
+        opacity: 1;
+        transform: translate3d(0, 0, 0) scale(1);
+      }
+    }
+
+    .hero-scroll-depth {
+      animation: hero-scroll-recede auto linear both;
+      animation-timeline: view(block);
+      animation-range: exit 0% exit 100%;
+    }
+
+    .hero-scroll-copy {
+      animation: hero-copy-drift auto linear both;
+      animation-timeline: view(block);
+      animation-range: exit 0% exit 100%;
     }
 
     .scroll-divider-draw {
       transform-origin: left center;
       animation: scroll-divider-draw auto linear both;
       animation-timeline: view(block);
-      animation-range: entry 5% entry 65%;
+      animation-range: entry 0% entry 55%;
+    }
+
+    .scroll-build-row {
+      animation: scroll-row-rise auto linear both;
+      animation-timeline: view(block);
+      animation-range: entry 0% entry 68%;
+    }
+
+    .scroll-build-from-spine {
+      animation: scroll-from-spine auto linear both;
+      animation-timeline: view(block);
+      animation-range: entry 0% entry 65%;
+    }
+
+    .scroll-skills-left {
+      animation: scroll-skills-drift-left auto linear both;
+      animation-timeline: view(block);
+      animation-range: cover 0% cover 100%;
+    }
+
+    .scroll-skills-right {
+      animation: scroll-skills-drift-right auto linear both;
+      animation-timeline: view(block);
+      animation-range: cover 0% cover 100%;
+    }
+
+    .scroll-build-aperture {
+      animation: scroll-aperture-open auto linear both;
+      animation-timeline: view(block);
+      animation-range: entry 0% entry 65%;
+    }
+
+    .scroll-converge-lead {
+      animation: scroll-converge-lead auto linear both;
+      animation-timeline: view(block);
+      animation-range: entry 0% entry 62%;
+    }
+
+    .scroll-converge-trail {
+      animation: scroll-converge-trail auto linear both;
+      animation-timeline: view(block);
+      animation-range: entry 0% entry 72%;
     }
 
     .footer-wordmark-scroll {
@@ -588,23 +767,36 @@ html:has(dialog[open]) {
   }
 
   .reveal,
+  .reveal-heading,
   .reveal-frame,
+  .reveal-marquee-unmask,
   .reveal-stagger > :not([aria-hidden="true"]),
   .reveal-stagger.reveal-visible > :not([aria-hidden="true"]),
-  .reveal-stagger-rows > article > button,
-  .reveal-stagger-rows.reveal-visible > article > button {
+  .reveal-visible .reveal-stagger > :not([aria-hidden="true"]),
+  .reveal-from-spine > article > button,
+  .reveal-from-spine.reveal-visible > article > button {
     opacity: 1;
     transform: none;
+    clip-path: none;
     filter: none;
     transition: none;
     transition-delay: 0ms;
   }
 
   .hero-scroll-depth,
+  .hero-scroll-copy,
   .scroll-divider-draw,
+  .scroll-build-row,
+  .scroll-build-from-spine,
+  .scroll-skills-left,
+  .scroll-skills-right,
+  .scroll-build-aperture,
+  .scroll-converge-lead,
+  .scroll-converge-trail,
   .footer-wordmark-scroll {
     animation: none;
     opacity: 1;
+    clip-path: none;
     transform: none;
   }
 

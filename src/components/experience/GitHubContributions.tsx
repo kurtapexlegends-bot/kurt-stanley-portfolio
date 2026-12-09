@@ -254,7 +254,7 @@ export const GitHubContributions = memo(function GitHubContributions({
       </div>
 
       <div
-        className={`reveal-frame reveal-delay-1 relative rounded-lg bg-white p-4 ring-1 ring-zinc-950/[0.08] dark:bg-[#111113] dark:ring-white/[0.1] sm:p-5 ${
+        className={`scroll-build-aperture relative rounded-lg bg-white p-4 ring-1 ring-zinc-950/[0.08] dark:bg-[#111113] dark:ring-white/[0.1] sm:p-5 ${
           isVisible ? 'reveal-visible' : ''
         }`}
       >
@@ -306,7 +306,7 @@ export const GitHubContributions = memo(function GitHubContributions({
           </div>
         ) : calendar && activity ? (
           <div>
-            <dl className="mb-4 grid grid-cols-2 gap-x-4 gap-y-3 border-b border-zinc-950/[0.06] pb-4 dark:border-white/[0.08] sm:grid-cols-4">
+            <dl className="reveal-stagger mb-4 grid grid-cols-2 gap-x-4 gap-y-3 border-b border-zinc-950/[0.06] pb-4 dark:border-white/[0.08] sm:grid-cols-4">
               <div>
                 <dt className="font-mono text-[10px] uppercase tracking-[0.08em] text-zinc-500 dark:text-zinc-400">
                   Last 12 Months

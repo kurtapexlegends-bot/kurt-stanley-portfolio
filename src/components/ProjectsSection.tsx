@@ -349,11 +349,15 @@ export function ProjectsSection({
   return (
     <section
       id="work"
-      className="border-b border-zinc-950/[0.08] bg-[#FCFCFB] py-12 dark:border-white/[0.09] dark:bg-[#09090B] sm:py-20"
+      className="relative overflow-x-clip bg-[#FCFCFB] py-12 dark:bg-[#09090B] sm:py-20"
     >
+      <span
+        aria-hidden="true"
+        className="scroll-divider-draw pointer-events-none absolute top-0 right-0 left-0 h-px bg-zinc-950/[0.08] dark:bg-white/[0.09]"
+      />
       <div
         ref={revealRef}
-        className="mx-auto max-w-5xl px-5 sm:px-6"
+        className="mx-auto max-w-5xl px-5 sm:px-6 xl:max-w-6xl xl:px-8 2xl:max-w-[1320px]"
       >
         <div className={`reveal ${isVisible ? 'reveal-visible' : ''}`}>
           <ProjectsToolbar
@@ -411,7 +415,7 @@ export function ProjectsSection({
                 <div
                   onPointerEnter={onPrefetchProjectDrawer}
                   onFocus={onPrefetchProjectDrawer}
-                  className={`reveal-frame reveal-delay-1 ${isVisible ? 'reveal-visible' : ''}`}
+                  className="scroll-build-row"
                 >
                   <Suspense fallback={<div className="min-h-[380px]" aria-hidden="true" />}>
                     <LazyMobileProjectsCarousel

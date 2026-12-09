@@ -43,6 +43,12 @@ function formatTimeForTimezone(timezone: string): string {
   }
 }
 
+function formatTimezoneLabel(timezone: string): string {
+  const trimmed = timezone.trim();
+  if (/^asia\/manila$/i.test(trimmed)) return 'PHT';
+  return trimmed;
+}
+
 export function Hero({ onSelectProject }: HeroProps) {
   const {
     data: { profile, contact, projects },
@@ -279,15 +285,18 @@ export function Hero({ onSelectProject }: HeroProps) {
   return (
     <section
       id="top"
-      className="border-b border-zinc-950/[0.08] bg-[#FCFCFB] pt-8 pb-10 dark:border-white/[0.09] dark:bg-[#09090B] sm:pt-14 sm:pb-16 lg:pt-20 lg:pb-20"
+      className="bg-[#FCFCFB] pt-8 pb-10 dark:bg-[#09090B] sm:pt-14 sm:pb-16 lg:pt-20 lg:pb-20"
     >
-      <div className="mx-auto max-w-5xl px-5 sm:px-6">
+      <div className="mx-auto max-w-5xl px-5 sm:px-6 xl:max-w-6xl xl:px-8 2xl:max-w-[1320px]">
         <div
           className={
-            hasProjects ? 'grid gap-5 sm:gap-6 lg:grid-cols-12 lg:items-center lg:gap-10' : ''
+            hasProjects
+              ? 'grid gap-5 sm:gap-6 lg:grid-cols-12 lg:items-center lg:gap-10 xl:gap-12 2xl:gap-14'
+              : ''
           }
         >
           <div className={hasProjects ? 'min-w-0 lg:col-span-7' : ''}>
+            <div className="hero-scroll-copy">
             <div className="overflow-hidden">
               <div className="hero-stagger-1 inline-flex items-center gap-2">
                 <span className="relative mt-[5px] flex h-1.5 w-1.5 shrink-0 self-start" aria-hidden="true">
@@ -300,7 +309,7 @@ export function Hero({ onSelectProject }: HeroProps) {
               </div>
             </div>
 
-            <h1 className="mt-3 max-w-[18ch] text-balance text-[1.7rem] leading-[1.1] font-medium tracking-[-0.04em] text-zinc-950 dark:text-zinc-50 min-[375px]:text-[1.95rem] min-[375px]:leading-[1.08] sm:mt-4 sm:text-[2.85rem] sm:leading-[1.04] lg:text-[3.15rem] lg:leading-[1.03]">
+            <h1 className="mt-3 max-w-[18ch] text-balance text-[1.7rem] leading-[1.1] font-medium tracking-[-0.04em] text-zinc-950 dark:text-zinc-50 min-[375px]:text-[1.95rem] min-[375px]:leading-[1.08] sm:mt-4 sm:text-[2.85rem] sm:leading-[1.04] lg:text-[3.15rem] lg:leading-[1.03] xl:text-[3.45rem] 2xl:text-[3.7rem]">
               {profile.headline.trim().split(/\s+/).map((word, idx, arr) => (
                 <span key={`${word}-${idx}`}>
                   <span className="inline-block overflow-hidden align-bottom pb-[0.1em] -mb-[0.1em]">
@@ -371,6 +380,7 @@ export function Hero({ onSelectProject }: HeroProps) {
                 )}
               </div>
             </div>
+            </div>
           </div>
 
           {hasProjects && (
@@ -397,8 +407,8 @@ export function Hero({ onSelectProject }: HeroProps) {
           <div className="hero-stagger-meta flex flex-col gap-1.5 font-mono text-xs tabular-nums text-zinc-500 dark:text-zinc-400 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-4 sm:gap-y-2">
           <span className="truncate">
             {localTime
-              ? `${profile.location} · ${localTime} ${profile.timezone}`
-              : `${profile.location} · ${profile.timezone}`}
+              ? `${profile.location} · ${localTime} ${formatTimezoneLabel(profile.timezone)}`
+              : `${profile.location} · ${formatTimezoneLabel(profile.timezone)}`}
           </span>
           {profile.focusSummary && (
             <span className="hidden text-zinc-400 dark:text-zinc-600 sm:inline" aria-hidden="true">
