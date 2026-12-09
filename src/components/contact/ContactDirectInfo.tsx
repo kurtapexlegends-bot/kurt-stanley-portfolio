@@ -57,12 +57,12 @@ export function ContactDirectInfo({
 
   return (
     <div
-      className={`reveal space-y-5 md:col-span-5 lg:col-span-4 lg:space-y-6 ${
+      className={`scroll-converge-lead space-y-5 md:col-span-5 lg:col-span-4 lg:space-y-6 ${
         isVisible ? 'reveal-visible' : ''
       }`}
     >
       <div>
-        <h2 className="text-2xl font-medium tracking-[-0.025em] text-zinc-950 dark:text-zinc-50 sm:text-3xl">
+        <h2 className="reveal-heading text-2xl font-medium tracking-[-0.025em] text-zinc-950 dark:text-zinc-50 sm:text-3xl">
           {heading}
         </h2>
         <p className="mt-2.5 text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">{subtext}</p>

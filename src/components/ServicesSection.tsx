@@ -2,415 +2,383 @@ import {
   useCallback,
   useEffect,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
+  type KeyboardEvent as ReactKeyboardEvent,
 } from 'react';
-import { ArrowRight, Plus } from 'lucide-react';
+import { ArrowRight, Check } from 'lucide-react';
 import { usePortfolio } from '../context/PortfolioContext';
 import { useReveal } from '../hooks/useReveal';
+import { ServiceBlueprintGraphic } from './services/ServiceBlueprintGraphic';
+import './services/servicesBlueprint.css';
 
 interface ServicesSectionProps {
-  onInquireService: (serviceTitle: string) => void;
+  onInquireService: (serviceTitle: string, customMessage?: string) => void;
 }
 
-const HOVER_INTENT_MS = 110;
-const DESKTOP_GRID_INNER_PX = 976; // max-w-5xl (1024px) - px-6 (48px)
+const SHORT_TAB_LABELS = ['Full-Stack', 'Frontend', 'Debugging'] as const;
 
+function getShortTabLabel(title: string, idx: number): string {
+  if (idx < SHORT_TAB_LABELS.length) return SHORT_TAB_LABELS[idx];
+  return title.split(/\s+(?:&|and)\s+/i)[0] || title;
+}
+
+/** Interactive monochrome Services blueprint with living diagrams and customizable scope. */
 export function ServicesSection({ onInquireService }: ServicesSectionProps) {
   const { data: portfolio } = usePortfolio();
   const { ref: revealRef, isVisible } = useReveal<HTMLDivElement>();
 
-  const [activeServiceIndex, setActiveServiceIndex] = useState(0);
-  const [mobileOpenIndex, setMobileOpenIndex] = useState<number | null>(null);
-  const hoverTimerRef = useRef<number | undefined>(undefined);
-  const panelHeadingRefs = useRef<Array<HTMLHeadingElement | null>>([]);
-  const pendingFocusIndexRef = useRef<number | null>(null);
+  const [activeIndex, setActiveIndex] = useState(0);
+  const [deselectedMap, setDeselectedMap] = useState<Record<string, boolean>>({});
+  const [hoveredDeliverable, setHoveredDeliverable] = useState<number | null>(null);
+  const [scopeLoaded, setScopeLoaded] = useState(false);
+  const scopeLoadedTimerRef = useRef<number | undefined>(undefined);
 
-  const serviceCount = portfolio.services.length;
-  const hasExtraServices = serviceCount > 3;
-  const totalFr = 4.2 + Math.max(0, serviceCount - 1);
-  const availablePx = DESKTOP_GRID_INNER_PX - Math.max(0, serviceCount - 1);
-  const collapsedWidthPx = hasExtraServices
-    ? Math.floor(availablePx / totalFr)
-    : undefined;
-  const expandedWidthPx = hasExtraServices
-    ? Math.floor((availablePx * 4.2) / totalFr)
-    : undefined;
-  const safeServiceIndex =
-    serviceCount > 0 ? Math.min(activeServiceIndex, serviceCount - 1) : 0;
-  const safeMobileOpenIndex =
-    mobileOpenIndex !== null && mobileOpenIndex < serviceCount
-      ? mobileOpenIndex
-      : null;
+  const tablistRef = useRef<HTMLDivElement>(null);
+  const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const activePillRef = useRef<HTMLSpanElement>(null);
+  const hasMeasuredPillRef = useRef(false);
+
+  const services = portfolio.services;
+  const serviceCount = services.length;
+  const safeIndex = serviceCount > 0 ? Math.min(activeIndex, serviceCount - 1) : 0;
+  const activeService = services[safeIndex];
 
   useLayoutEffect(() => {
-    panelHeadingRefs.current.length = serviceCount;
+    tabRefs.current.length = serviceCount;
   }, [serviceCount]);
 
-  useEffect(() => {
-    const targetIdx = pendingFocusIndexRef.current;
-    if (targetIdx === null || targetIdx !== safeServiceIndex) return;
-    pendingFocusIndexRef.current = null;
-    const frame = window.requestAnimationFrame(() => {
-      panelHeadingRefs.current[targetIdx]?.focus({ preventScroll: true });
-    });
-    return () => window.cancelAnimationFrame(frame);
-  }, [safeServiceIndex]);
+  const syncActivePill = useCallback(() => {
+    const listEl = tablistRef.current;
+    const pillEl = activePillRef.current;
+    const activeTab = tabRefs.current[safeIndex];
+    if (!listEl || !pillEl || !activeTab || activeTab.offsetWidth === 0) return;
 
-  const cancelHoverIntent = useCallback(() => {
-    if (hoverTimerRef.current !== undefined) {
-      window.clearTimeout(hoverTimerRef.current);
-      hoverTimerRef.current = undefined;
+    const right = Math.max(0, listEl.clientWidth - activeTab.offsetLeft - activeTab.offsetWidth);
+    const bottom = Math.max(0, listEl.clientHeight - activeTab.offsetTop - activeTab.offsetHeight);
+
+    if (!hasMeasuredPillRef.current) {
+      pillEl.style.transition = 'none';
+      pillEl.style.clipPath = `inset(${activeTab.offsetTop}px ${right}px ${bottom}px ${activeTab.offsetLeft}px round 5px)`;
+      pillEl.style.opacity = '1';
+      hasMeasuredPillRef.current = true;
+      window.requestAnimationFrame(() => {
+        if (activePillRef.current) activePillRef.current.style.transition = '';
+      });
+      return;
     }
-  }, []);
 
-  const scheduleHoverIntent = useCallback(
-    (idx: number) => {
-      cancelHoverIntent();
-      hoverTimerRef.current = window.setTimeout(() => {
-        hoverTimerRef.current = undefined;
-        setActiveServiceIndex(idx);
-      }, HOVER_INTENT_MS);
+    pillEl.style.clipPath = `inset(${activeTab.offsetTop}px ${right}px ${bottom}px ${activeTab.offsetLeft}px round 5px)`;
+    pillEl.style.opacity = '1';
+  }, [safeIndex]);
+
+  useLayoutEffect(() => {
+    syncActivePill();
+  }, [syncActivePill]);
+
+  useEffect(() => {
+    let rafId = 0;
+    const schedule = () => {
+      if (rafId !== 0) return;
+      rafId = window.requestAnimationFrame(() => {
+        rafId = 0;
+        syncActivePill();
+      });
+    };
+
+    window.addEventListener('resize', schedule, { passive: true });
+    let observer: ResizeObserver | undefined;
+    if (typeof ResizeObserver !== 'undefined' && tablistRef.current) {
+      observer = new ResizeObserver(schedule);
+      observer.observe(tablistRef.current);
+    }
+
+    return () => {
+      if (rafId !== 0) window.cancelAnimationFrame(rafId);
+      if (scopeLoadedTimerRef.current !== undefined) {
+        window.clearTimeout(scopeLoadedTimerRef.current);
+      }
+      window.removeEventListener('resize', schedule);
+      observer?.disconnect();
+    };
+  }, [syncActivePill]);
+
+  const activeDeliverableFlags = useMemo(() => {
+    if (!activeService) return [];
+    return activeService.deliverables.map(
+      (_, idx) => !deselectedMap[`${safeIndex}:${idx}`]
+    );
+  }, [activeService, deselectedMap, safeIndex]);
+
+  const selectedDeliverables = useMemo(() => {
+    if (!activeService) return [];
+    return activeService.deliverables.filter((_, idx) => activeDeliverableFlags[idx]);
+  }, [activeDeliverableFlags, activeService]);
+
+  const totalDeliverables = activeService?.deliverables.length ?? 0;
+  const selectedCount = selectedDeliverables.length;
+
+  const toggleDeliverable = useCallback(
+    (dIdx: number) => {
+      const key = `${safeIndex}:${dIdx}`;
+      setDeselectedMap((prev) => ({ ...prev, [key]: !prev[key] }));
     },
-    [cancelHoverIntent]
+    [safeIndex]
   );
 
-  useEffect(() => {
-    return () => cancelHoverIntent();
-  }, [cancelHoverIntent]);
-
-  const handleSelectPillar = (idx: number) => {
-    cancelHoverIntent();
-    pendingFocusIndexRef.current = idx;
-    setActiveServiceIndex(idx);
+  const selectAllDeliverables = () => {
+    if (!activeService) return;
+    setDeselectedMap((prev) => {
+      const next = { ...prev };
+      for (let i = 0; i < activeService.deliverables.length; i += 1) {
+        delete next[`${safeIndex}:${i}`];
+      }
+      return next;
+    });
   };
+
+  const handleSelectTab = (idx: number) => {
+    setHoveredDeliverable(null);
+    setActiveIndex(idx);
+  };
+
+  const handleTabKeyDown = (e: ReactKeyboardEvent<HTMLButtonElement>, idx: number) => {
+    if (serviceCount <= 1) return;
+    let nextIdx: number | null = null;
+    if (e.key === 'ArrowRight') nextIdx = (idx + 1) % serviceCount;
+    else if (e.key === 'ArrowLeft') nextIdx = (idx - 1 + serviceCount) % serviceCount;
+    else if (e.key === 'Home') nextIdx = 0;
+    else if (e.key === 'End') nextIdx = serviceCount - 1;
+
+    if (nextIdx !== null) {
+      e.preventDefault();
+      handleSelectTab(nextIdx);
+      tabRefs.current[nextIdx]?.focus();
+    }
+  };
+
+  const handleInquire = () => {
+    if (!activeService) return;
+    setScopeLoaded(true);
+    window.clearTimeout(scopeLoadedTimerRef.current);
+    scopeLoadedTimerRef.current = window.setTimeout(() => {
+      setScopeLoaded(false);
+    }, 1200);
+
+    if (selectedCount > 0 && selectedCount < totalDeliverables) {
+      const list = selectedDeliverables.map((item) => `- ${item}`).join('\n');
+      onInquireService(
+        activeService.title,
+        `Hi Kurt, I'd like to discuss "${activeService.title}" focusing on:\n${list}\n\nTimeline & project context:`
+      );
+      return;
+    }
+    onInquireService(activeService.title);
+  };
+
+  const baseTimeline = activeService
+    ? activeService.timeline.replace(/^Scope-based\s*[·-]\s*/i, '')
+    : '';
+  const displayTimeline =
+    selectedCount === 0
+      ? 'Custom scope'
+      : selectedCount < totalDeliverables
+        ? `${baseTimeline} (focused)`
+        : baseTimeline;
+
+  const ctaLabel = scopeLoaded
+    ? 'Scope loaded in Contact'
+    : selectedCount === 0
+      ? 'Discuss custom scope'
+      : selectedCount < totalDeliverables
+        ? `Inquire with ${selectedCount} selected`
+        : 'Start with this scope';
 
   return (
     <section
       id="services"
-      className="section-deferred [--section-intrinsic-h:620px] border-b border-zinc-950/[0.08] bg-[#FCFCFB] py-12 dark:border-white/[0.09] dark:bg-[#09090B] sm:py-20"
+      className="section-deferred [--section-intrinsic-h:540px] relative overflow-x-clip bg-[#FCFCFB] py-12 dark:bg-[#09090B] sm:py-20"
     >
-      <div
-        ref={revealRef}
-        className="mx-auto max-w-5xl px-5 sm:px-6"
-      >
+      <span
+        aria-hidden="true"
+        className="scroll-divider-draw pointer-events-none absolute top-0 right-0 left-0 h-px bg-zinc-950/[0.08] dark:bg-white/[0.09]"
+      />
+      <div ref={revealRef} className="mx-auto max-w-5xl px-5 sm:px-6 xl:max-w-6xl xl:px-8 2xl:max-w-[1320px]">
         <div
-          className={`reveal flex flex-col gap-1.5 sm:flex-row sm:items-end sm:justify-between ${
+          className={`reveal flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between ${
             isVisible ? 'reveal-visible' : ''
           }`}
         >
-          <h2 className="text-2xl font-medium tracking-[-0.025em] text-zinc-950 dark:text-zinc-50 sm:text-3xl">
+          <h2 className="reveal-heading text-2xl font-medium tracking-[-0.025em] text-zinc-950 dark:text-zinc-50 sm:text-3xl">
             Services
           </h2>
-          <p className="text-xs text-zinc-500 dark:text-zinc-400">
-            Select freelance engagements &amp; full-stack capabilities.
-          </p>
+
+          {serviceCount > 1 && (
+            <div
+              ref={tablistRef}
+              role="tablist"
+              aria-label="Service capabilities"
+              className="relative grid w-full grid-cols-3 rounded-md bg-white p-1 ring-1 ring-zinc-950/[0.08] dark:bg-[#111113] dark:ring-white/[0.1] sm:inline-flex sm:w-auto"
+            >
+              <span
+                ref={activePillRef}
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 bg-zinc-950 opacity-0 transition-[clip-path,opacity] duration-[240ms] ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none dark:bg-zinc-100"
+              />
+              {services.map((service, idx) => {
+                const isSelected = idx === safeIndex;
+                return (
+                  <button
+                    key={`${service.index}-${idx}`}
+                    ref={(el) => {
+                      tabRefs.current[idx] = el;
+                    }}
+                    type="button"
+                    role="tab"
+                    id={`service-tab-${idx}`}
+                    aria-selected={isSelected}
+                    aria-controls="service-blueprint-panel"
+                    tabIndex={isSelected ? 0 : -1}
+                    onClick={() => handleSelectTab(idx)}
+                    onKeyDown={(e) => handleTabKeyDown(e, idx)}
+                    className={`relative z-10 inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-[5px] px-3 py-1.5 text-xs font-medium whitespace-nowrap transition-colors duration-150 motion-reduce:transition-none sm:px-3.5 ${
+                      isSelected
+                        ? 'text-white dark:text-zinc-950'
+                        : 'text-zinc-600 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-zinc-50'
+                    }`}
+                  >
+                    <span className="font-mono text-[10px] tabular-nums opacity-65">
+                      {service.index}
+                    </span>
+                    <span>{getShortTabLabel(service.title, idx)}</span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
         </div>
 
-        {/* Mobile & Tablet: framed vertical expanding pillar stack */}
-        {serviceCount > 0 && (
+        {activeService && (
           <div
-            className={`reveal-frame reveal-delay-1 reveal-stagger mt-6 divide-y divide-zinc-950/[0.08] overflow-hidden rounded-lg bg-white ring-1 ring-zinc-950/[0.08] dark:divide-white/[0.09] dark:bg-[#111113] dark:ring-white/[0.1] sm:mt-8 lg:hidden ${
+            className={`scroll-build-aperture mt-6 overflow-hidden rounded-lg bg-white ring-1 ring-zinc-950/[0.08] dark:bg-[#111113] dark:ring-white/[0.1] sm:mt-8 ${
               isVisible ? 'reveal-visible' : ''
             }`}
           >
-            {portfolio.services.map((service, idx) => {
-              const isOpen = idx === safeMobileOpenIndex;
-              const mobilePanelId = `mobile-service-panel-${idx}`;
-              return (
-                <div
-                  key={`mob-${service.index}-${service.title}-${idx}`}
-                  className={`relative transition-colors duration-300 motion-reduce:transition-none ${
-                    isOpen ? 'bg-white dark:bg-[#111113]' : 'bg-[#FCFCFB] dark:bg-[#0B0B0E]'
-                  }`}
-                >
-                  <span
-                    aria-hidden="true"
-                    className={`pointer-events-none absolute top-3.5 bottom-3.5 left-0 w-[2px] origin-top bg-zinc-950 transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none dark:bg-zinc-100 ${
-                      isOpen ? 'scale-y-100 opacity-100' : 'scale-y-0 opacity-0'
-                    }`}
-                  />
-                  <button
-                    type="button"
-                    aria-expanded={isOpen}
-                    aria-controls={mobilePanelId}
-                    onClick={() => {
-                      if (isOpen) {
-                        setMobileOpenIndex(null);
-                      } else {
-                        setMobileOpenIndex(idx);
-                        setActiveServiceIndex(idx);
-                      }
-                    }}
-                    className="flex min-h-[60px] w-full items-center justify-between gap-3 px-4 py-3.5 text-left"
-                  >
-                    <div className="flex min-w-0 items-baseline gap-3">
-                      <span
-                        className={`shrink-0 font-mono text-xs tabular-nums transition-colors duration-200 motion-reduce:transition-none ${
-                          isOpen ? 'text-zinc-950 dark:text-zinc-50' : 'text-zinc-500 dark:text-zinc-400'
-                        }`}
-                      >
-                        {service.index}
-                      </span>
-                      <span
-                        className={`text-[15px] font-medium leading-snug tracking-[-0.015em] transition-colors duration-200 motion-reduce:transition-none ${
-                          isOpen ? 'text-zinc-950 dark:text-zinc-50' : 'text-zinc-700 dark:text-zinc-300'
-                        }`}
-                      >
-                        {service.title}
-                      </span>
-                    </div>
-                    <Plus
-                      aria-hidden="true"
-                      className={`h-4 w-4 shrink-0 transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none ${
-                        isOpen
-                          ? 'rotate-45 text-zinc-950 dark:text-zinc-50'
-                          : 'rotate-0 text-zinc-500 dark:text-zinc-400'
-                      }`}
-                    />
-                  </button>
+            <div className="grid grid-cols-1 divide-y divide-zinc-950/[0.08] dark:divide-white/[0.09] lg:grid-cols-12 lg:divide-x lg:divide-y-0">
+              <div className="lg:col-span-5">
+                <ServiceBlueprintGraphic
+                  index={safeIndex}
+                  timeline={displayTimeline}
+                  isRevealed={isVisible}
+                  activeDeliverables={activeDeliverableFlags}
+                  hoveredDeliverable={hoveredDeliverable}
+                  onToggleDeliverable={toggleDeliverable}
+                  onHoverDeliverable={setHoveredDeliverable}
+                />
+              </div>
 
-                  <div
-                    id={mobilePanelId}
-                    aria-hidden={!isOpen}
-                    inert={!isOpen}
-                    className={`grid transition-[grid-template-rows] duration-[340ms] ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none ${
-                      isOpen ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'
-                    }`}
-                  >
-                    <div className="min-h-0 overflow-hidden">
-                      <div
-                        className={`px-4 pb-5 pl-10 transition-opacity duration-[280ms] ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none ${
-                          isOpen ? 'opacity-100' : 'opacity-0'
-                        }`}
-                      >
-                        <p className="font-mono text-[11px] tabular-nums text-zinc-500 dark:text-zinc-400">
-                          {service.timeline}
-                        </p>
+              <div
+                id="service-blueprint-panel"
+                key={`spec-${safeIndex}`}
+                role="tabpanel"
+                aria-labelledby={`service-tab-${safeIndex}`}
+                onMouseLeave={() => setHoveredDeliverable(null)}
+                className="service-blueprint-enter flex flex-col justify-between p-5 sm:p-7 lg:col-span-7 xl:p-9 2xl:p-10"
+              >
+                <div>
+                  <h3 className="text-xl font-medium tracking-[-0.025em] text-zinc-950 dark:text-zinc-50 sm:text-2xl">
+                    {activeService.title}
+                  </h3>
+                  <p className="mt-2 max-w-[52ch] text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
+                    {activeService.description}
+                  </p>
 
-                        <p className="mt-2 text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
-                          {service.description}
-                        </p>
-
-                        <ul className="mt-3.5 space-y-2">
-                          {service.deliverables.map((item, dIdx) => (
-                            <li
-                              key={`mob-del-${dIdx}`}
-                              className="flex items-start gap-2.5 text-sm leading-relaxed text-zinc-800 dark:text-zinc-300"
-                            >
-                              <span
-                                className="mt-2 h-1 w-1 shrink-0 rounded-[1px] bg-zinc-950 dark:bg-zinc-100"
-                                aria-hidden="true"
-                              />
-                              <span>{item}</span>
-                            </li>
-                          ))}
-                        </ul>
-
-                        <button
-                          type="button"
-                          onClick={() => onInquireService(service.title)}
-                          aria-label={`Inquire about ${service.title}`}
-                          className="mt-4 inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-md bg-zinc-950 px-4 py-2.5 text-xs font-medium text-white transition-[color,background-color,transform] duration-150 hover:bg-zinc-800 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-white"
-                        >
-                          <span>Inquire about this</span>
-                          <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        )}
-
-        {/* Desktop: atomic grid-template-columns pillars with hover-intent & fixed inner width */}
-        {serviceCount > 0 && (
-          <div
-            className={`reveal-frame reveal-delay-1 relative mt-8 hidden lg:block ${
-              isVisible ? 'reveal-visible' : ''
-            }`}
-          >
-            <span
-              aria-hidden="true"
-              className="pointer-events-none absolute -top-2 -left-1.5 select-none font-mono text-[11px] leading-none text-zinc-950/25 dark:text-white/20"
-            >
-              +
-            </span>
-            <span
-              aria-hidden="true"
-              className="pointer-events-none absolute -top-2 -right-1.5 select-none font-mono text-[11px] leading-none text-zinc-950/25 dark:text-white/20"
-            >
-              +
-            </span>
-            <span
-              aria-hidden="true"
-              className="pointer-events-none absolute -bottom-2 -left-1.5 select-none font-mono text-[11px] leading-none text-zinc-950/25 dark:text-white/20"
-            >
-              +
-            </span>
-            <span
-              aria-hidden="true"
-              className="pointer-events-none absolute -right-1.5 -bottom-2 select-none font-mono text-[11px] leading-none text-zinc-950/25 dark:text-white/20"
-            >
-              +
-            </span>
-            <div
-              onPointerLeave={cancelHoverIntent}
-              style={{
-                gridTemplateColumns: portfolio.services
-                  .map((_, i) => (i === safeServiceIndex ? '4.2fr' : '1fr'))
-                  .join(' '),
-              }}
-              className="grid h-[368px] divide-x divide-zinc-950/[0.08] overflow-hidden rounded-lg bg-white ring-1 ring-zinc-950/[0.08] transition-[grid-template-columns] duration-[420ms] ease-[cubic-bezier(0.32,0.72,0,1)] [contain:layout_style_paint] motion-reduce:transition-none dark:divide-white/[0.09] dark:bg-[#111113] dark:ring-white/[0.1]"
-            >
-            {portfolio.services.map((service, idx) => {
-              const isActive = idx === safeServiceIndex;
-              return (
-                <article
-                  key={`${service.index}-${service.title}-${idx}`}
-                  data-active={isActive ? 'true' : 'false'}
-                  onPointerEnter={(e) => {
-                    if (e.pointerType === 'mouse' && !isActive) {
-                      scheduleHoverIntent(idx);
-                    }
-                  }}
-                  className={`relative h-full min-w-0 overflow-hidden transition-colors duration-[400ms] ease-out motion-reduce:transition-none ${
-                    isActive
-                      ? 'bg-white dark:bg-[#111113]'
-                      : 'bg-[#FCFCFB] hover:bg-zinc-950/[0.025] dark:bg-[#0B0B0E] dark:hover:bg-white/[0.03]'
-                  }`}
-                >
-                  <button
-                    type="button"
-                    aria-expanded={false}
-                    aria-label={`Expand ${service.title}`}
-                    tabIndex={isActive ? -1 : 0}
-                    aria-hidden={isActive || undefined}
-                    onClick={() => handleSelectPillar(idx)}
-                    className={`group absolute inset-0 overflow-hidden text-left transition-opacity motion-reduce:transition-none ${
-                      isActive
-                        ? 'pointer-events-none opacity-0 duration-[200ms] delay-0 ease-in'
-                        : 'opacity-100 duration-[320ms] delay-0 ease-out'
-                    }`}
-                  >
-                    <div
-                      style={collapsedWidthPx ? { width: `${collapsedWidthPx}px` } : undefined}
-                      className={
-                        hasExtraServices
-                          ? 'flex h-full flex-col justify-between p-4 xl:p-5'
-                          : 'flex h-full w-[152px] flex-col justify-between p-6 xl:p-7'
-                      }
-                    >
-                      <div className="flex w-full items-center justify-between gap-2">
-                        <span className="font-mono text-xs tabular-nums text-zinc-500 transition-colors group-hover:text-zinc-950 dark:text-zinc-400 dark:group-hover:text-zinc-50">
-                          {service.index}
+                  {totalDeliverables > 0 && (
+                    <div className="mt-5">
+                      <div className="flex items-center justify-between gap-2 text-xs">
+                        <span className="text-zinc-500 dark:text-zinc-400">
+                          Included scope
                         </span>
-                        <Plus
-                          className="h-3.5 w-3.5 shrink-0 text-zinc-500 transition-colors group-hover:text-zinc-950 dark:text-zinc-400 dark:group-hover:text-zinc-50"
-                          aria-hidden="true"
-                        />
-                      </div>
-
-                      <div>
-                        <h3 className="text-[15px] font-medium leading-snug tracking-[-0.02em] text-zinc-700 transition-colors group-hover:text-zinc-950 dark:text-zinc-300 dark:group-hover:text-zinc-50">
-                          {service.title}
-                        </h3>
-                        <p className="mt-2 font-mono text-[11px] tabular-nums text-zinc-500 dark:text-zinc-400">
-                          {service.timeline}
-                        </p>
-                      </div>
-                    </div>
-                  </button>
-
-                  <div
-                    aria-hidden={!isActive}
-                    inert={!isActive}
-                    className={`absolute inset-0 overflow-hidden transition-opacity motion-reduce:transition-none ${
-                      isActive
-                        ? 'pointer-events-auto opacity-100 duration-[340ms] delay-0 ease-out'
-                        : 'pointer-events-none opacity-0 duration-[220ms] delay-0 ease-in'
-                    }`}
-                  >
-                    <div
-                      style={expandedWidthPx ? { width: `${expandedWidthPx}px` } : undefined}
-                      className={
-                        hasExtraServices
-                          ? 'flex h-full flex-col justify-between p-5 xl:p-6'
-                          : 'flex h-full w-[600px] flex-col justify-between p-6 xl:w-[640px] xl:p-7'
-                      }
-                    >
-                      <div className="flex items-center justify-between gap-4 border-b border-zinc-950/[0.08] pb-4 dark:border-white/[0.09]">
-                        <div className="flex items-center gap-2 font-mono text-xs tabular-nums">
-                          <span className="font-medium text-zinc-950 dark:text-zinc-50">
-                            {service.index}
+                        <div className="flex items-center gap-3 font-mono text-[11px] tabular-nums">
+                          {selectedCount < totalDeliverables && (
+                            <button
+                              type="button"
+                              onClick={selectAllDeliverables}
+                              className="text-zinc-950 underline underline-offset-4 hover:opacity-75 dark:text-zinc-100"
+                            >
+                              Select all
+                            </button>
+                          )}
+                          <span className="text-zinc-500 dark:text-zinc-400">
+                            {selectedCount} / {totalDeliverables}
                           </span>
-                          <span aria-hidden="true" className="text-zinc-300 dark:text-zinc-600">
-                            /
-                          </span>
-                          <span className="text-zinc-500 dark:text-zinc-400">{service.timeline}</span>
                         </div>
-                        <span
-                          aria-hidden="true"
-                          className="h-1.5 w-1.5 rounded-[1px] bg-zinc-950 dark:bg-zinc-100"
-                        />
                       </div>
 
-                      <div className="pt-5">
-                        <h3
-                          ref={(el) => {
-                            panelHeadingRefs.current[idx] = el;
-                          }}
-                          tabIndex={-1}
-                          className="text-2xl font-medium tracking-[-0.025em] text-zinc-950 focus:outline-none dark:text-zinc-50"
-                        >
-                          {service.title}
-                        </h3>
-                        <p className="mt-2.5 max-w-xl text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
-                          {service.description}
-                        </p>
-
-                        <ul className="mt-5 space-y-2">
-                          {service.deliverables.map((item, dIdx) => (
-                            <li
-                              key={`${item}-${dIdx}`}
-                              className="flex items-start gap-2.5 text-sm leading-relaxed text-zinc-800 dark:text-zinc-300"
-                            >
-                              <span
-                                className="mt-2 h-1 w-1 shrink-0 rounded-[1px] bg-zinc-950 dark:bg-zinc-100"
-                                aria-hidden="true"
-                              />
-                              <span>{item}</span>
+                      <ul className="reveal-stagger mt-2.5 space-y-2">
+                        {activeService.deliverables.map((item, dIdx) => {
+                          const checked = activeDeliverableFlags[dIdx];
+                          const isHovered = hoveredDeliverable === dIdx;
+                          return (
+                            <li key={`${item}-${dIdx}`}>
+                              <button
+                                type="button"
+                                role="checkbox"
+                                aria-checked={checked}
+                                onMouseEnter={() => setHoveredDeliverable(dIdx)}
+                                onFocus={() => setHoveredDeliverable(dIdx)}
+                                onBlur={() => setHoveredDeliverable(null)}
+                                onClick={() => toggleDeliverable(dIdx)}
+                                className={`flex min-h-[44px] w-full items-center gap-3 rounded-md px-3.5 py-2 text-left text-[13px] leading-snug ring-1 transition-[color,background-color,box-shadow,transform] duration-150 active:scale-[0.99] motion-reduce:transition-none ${
+                                  checked
+                                    ? isHovered
+                                      ? 'bg-zinc-950/[0.03] text-zinc-950 ring-zinc-950/25 dark:bg-white/[0.04] dark:text-zinc-50 dark:ring-white/25'
+                                      : 'bg-[#FCFCFB] text-zinc-800 ring-zinc-950/[0.08] hover:ring-zinc-950/20 dark:bg-[#0D0D10] dark:text-zinc-200 dark:ring-white/[0.1]'
+                                    : 'bg-transparent text-zinc-400 line-through ring-zinc-950/[0.05] hover:text-zinc-600 dark:text-zinc-600 dark:ring-white/[0.06]'
+                                }`}
+                              >
+                                <span
+                                  aria-hidden="true"
+                                  className={`inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-[3px] ring-1 transition-[color,background-color,transform] duration-150 ${
+                                    checked
+                                      ? 'scale-100 bg-zinc-950 text-white ring-zinc-950 dark:bg-zinc-100 dark:text-zinc-950 dark:ring-zinc-100'
+                                      : 'scale-95 bg-transparent text-transparent ring-zinc-300 dark:ring-zinc-700'
+                                  }`}
+                                >
+                                  <Check className="h-3 w-3" strokeWidth={2.5} />
+                                </span>
+                                <span className="shrink-0 font-mono text-[11px] tabular-nums text-zinc-400 dark:text-zinc-500">
+                                  {String(dIdx + 1).padStart(2, '0')}
+                                </span>
+                                <span>{item}</span>
+                              </button>
                             </li>
-                          ))}
-                        </ul>
-                      </div>
-
-                      <div className="mt-auto flex items-center justify-between border-t border-zinc-950/[0.08] pt-4 dark:border-white/[0.09]">
-                        <button
-                          type="button"
-                          onClick={() => onInquireService(service.title)}
-                          aria-label={`Inquire about ${service.title}`}
-                          className="group inline-flex min-h-[40px] items-center gap-2 rounded-md bg-zinc-950 px-4 py-2 text-xs font-medium text-white transition-[color,background-color,transform] duration-150 hover:bg-zinc-800 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-white"
-                        >
-                          <span>Inquire about this</span>
-                          <ArrowRight
-                            className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5 motion-reduce:transition-none motion-reduce:group-hover:translate-x-0"
-                            aria-hidden="true"
-                          />
-                        </button>
-
-                        <span className="font-mono text-[11px] tabular-nums text-zinc-500 dark:text-zinc-400">
-                          {String(idx + 1).padStart(2, '0')} /{' '}
-                          {String(serviceCount).padStart(2, '0')}
-                        </span>
-                      </div>
+                          );
+                        })}
+                      </ul>
                     </div>
-                  </div>
-                </article>
-              );
-            })}
+                  )}
+                </div>
+
+                <div className="mt-6 flex items-center justify-between gap-4 border-t border-zinc-950/[0.08] pt-5 dark:border-white/[0.09]">
+                  <button
+                    type="button"
+                    onClick={handleInquire}
+                    className="group inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-md bg-zinc-950 px-5 py-2.5 text-xs font-medium text-white transition-[color,background-color,transform] duration-150 hover:bg-zinc-800 active:scale-[0.98] motion-reduce:transition-none dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-white sm:w-auto"
+                  >
+                    <span>{ctaLabel}</span>
+                    {scopeLoaded ? (
+                      <Check className="h-3.5 w-3.5 text-emerald-400 dark:text-emerald-600" aria-hidden="true" />
+                    ) : (
+                      <ArrowRight
+                        className="h-3.5 w-3.5 transition-transform duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] group-hover/btn:translate-x-0.5 group-hover:translate-x-0.5 motion-reduce:transition-none"
+                        aria-hidden="true"
+                      />
+                    )}
+                  </button>
+                </div>
+              </div>
             </div>
           </div>
         )}

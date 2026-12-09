@@ -1,5 +1,5 @@
 import type { FormEvent, RefObject } from 'react';
-import { AlertCircle, ChevronDown, Mail, Send } from 'lucide-react';
+import { AlertCircle, ChevronDown, Loader2, Mail, Send } from 'lucide-react';
 import { INQUIRY_OPTIONS } from './useContactFormValidation';
 
 export interface ContactInquiryFormProps {
@@ -37,8 +37,13 @@ export function ContactInquiryForm({
   onMessageChange,
   onSubmit,
 }: ContactInquiryFormProps) {
+  const isReadyToSend =
+    name.trim().length >= 2 &&
+    /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) &&
+    message.trim().length >= 10;
+
   return (
-    <form ref={formRef} onSubmit={onSubmit} noValidate className="space-y-5">
+    <form ref={formRef} onSubmit={onSubmit} noValidate className="reveal-stagger space-y-5">
       <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
         <div>
           <label
@@ -160,13 +165,15 @@ export function ContactInquiryForm({
         </div>
       </div>
 
-      <div className="pt-1">
+      <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
         <button
           type="submit"
           disabled={isSubmitting}
           className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-md bg-zinc-950 px-5 py-2.5 text-sm font-medium text-white transition-[color,background-color,box-shadow,transform] duration-150 ease-out hover:bg-zinc-800 disabled:opacity-60 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-white sm:w-auto"
         >
-          {hasDirectEndpoint ? (
+          {isSubmitting ? (
+            <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+          ) : hasDirectEndpoint ? (
             <Send className="h-4 w-4" aria-hidden="true" />
           ) : (
             <Mail className="h-4 w-4" aria-hidden="true" />
@@ -179,6 +186,13 @@ export function ContactInquiryForm({
                 : 'Prepare Email Inquiry'}
           </span>
         </button>
+
+        {isReadyToSend && !isSubmitting && (
+          <span className="inline-flex items-center gap-1.5 font-mono text-[11px] text-zinc-500 dark:text-zinc-400">
+            <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" aria-hidden="true" />
+            <span>Ready to send</span>
+          </span>
+        )}
       </div>
     </form>
   );

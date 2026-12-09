@@ -11,7 +11,6 @@ import { copyTextToClipboard } from '../utils/clipboard';
 import { toast } from '../utils/toast';
 import { getSafeFormEndpoint, safeHref, safeMailto } from '../utils/url';
 import { ContactDirectInfo, type CopyState } from './contact/ContactDirectInfo';
-import { ContactFaq } from './contact/ContactFaq';
 import { ContactFallbackView } from './contact/ContactFallbackView';
 import { ContactInquiryForm } from './contact/ContactInquiryForm';
 import {
@@ -162,20 +161,21 @@ export function ContactSection({ prefillInquiry }: ContactSectionProps) {
   );
 
   const handleCopyEmail = async () => {
-    const ok = await copyTextToClipboard(contact.email);
     window.clearTimeout(copyEmailTimerRef.current);
-    if (ok) {
-      setEmailCopyState('copied');
-      setAnnouncement(`Copied ${contact.email} to clipboard.`);
-      toast.success('Email copied to clipboard', {
-        id: 'copy-email',
-        description: contact.email,
-      });
-      copyEmailTimerRef.current = window.setTimeout(
-        () => setEmailCopyState('idle'),
-        2200
-      );
-    } else {
+    setEmailCopyState('copied');
+    setAnnouncement(`Copied ${contact.email} to clipboard.`);
+    toast.success('Email copied to clipboard', {
+      id: 'copy-email',
+      description: contact.email,
+    });
+    copyEmailTimerRef.current = window.setTimeout(
+      () => setEmailCopyState('idle'),
+      2200
+    );
+
+    const ok = await copyTextToClipboard(contact.email);
+    if (!ok) {
+      window.clearTimeout(copyEmailTimerRef.current);
       setEmailCopyState('failed');
       setAnnouncement('Copy failed. Please select and copy the email manually.');
       toast.error('Unable to copy email', {
@@ -191,17 +191,18 @@ export function ContactSection({ prefillInquiry }: ContactSectionProps) {
 
   const handleCopyInquiry = async () => {
     if (!submitted) return;
-    const ok = await copyTextToClipboard(formatInquiryText(submitted));
     window.clearTimeout(copyInquiryTimerRef.current);
-    if (ok) {
-      setInquiryCopyState('copied');
-      setAnnouncement('Formatted message copied to clipboard.');
-      toast.success('Formatted message copied', { id: 'copy-inquiry' });
-      copyInquiryTimerRef.current = window.setTimeout(
-        () => setInquiryCopyState('idle'),
-        2200
-      );
-    } else {
+    setInquiryCopyState('copied');
+    setAnnouncement('Formatted message copied to clipboard.');
+    toast.success('Formatted message copied', { id: 'copy-inquiry' });
+    copyInquiryTimerRef.current = window.setTimeout(
+      () => setInquiryCopyState('idle'),
+      2200
+    );
+
+    const ok = await copyTextToClipboard(formatInquiryText(submitted));
+    if (!ok) {
+      window.clearTimeout(copyInquiryTimerRef.current);
       setInquiryCopyState('failed');
       setAnnouncement(
         'Copy failed. Please select and copy the formatted message manually.'
@@ -357,11 +358,15 @@ export function ContactSection({ prefillInquiry }: ContactSectionProps) {
     : directMailHref;
 
   return (
-    <section id="contact" className="section-deferred [--section-intrinsic-h:760px] bg-[#FCFCFB] py-12 dark:bg-[#09090B] sm:py-20">
-      <div className="mx-auto max-w-5xl px-5 sm:px-6">
+    <section id="contact" className="section-deferred [--section-intrinsic-h:540px] relative overflow-x-clip bg-[#FCFCFB] py-12 dark:bg-[#09090B] sm:py-20">
+      <span
+        aria-hidden="true"
+        className="scroll-divider-draw pointer-events-none absolute top-0 right-0 left-0 h-px bg-zinc-950/[0.08] dark:bg-white/[0.09]"
+      />
+      <div className="mx-auto max-w-5xl px-5 sm:px-6 xl:max-w-6xl xl:px-8 2xl:max-w-[1320px]">
         <div
           ref={revealRef}
-          className="grid grid-cols-1 gap-8 md:grid-cols-12 md:items-start md:gap-8 lg:gap-12"
+          className="grid grid-cols-1 gap-8 md:grid-cols-12 md:items-start md:gap-8 lg:gap-12 xl:gap-14"
         >
           <ContactDirectInfo
             heading={contact.heading}
@@ -382,7 +387,7 @@ export function ContactSection({ prefillInquiry }: ContactSectionProps) {
             id="contact-panel-form"
             role={isMobileTabs ? 'tabpanel' : undefined}
             aria-labelledby={isMobileTabs ? 'contact-tab-form' : undefined}
-            className={`reveal-frame reveal-delay-1 ${isVisible ? 'reveal-visible' : ''} ${
+            className={`scroll-converge-trail ${isVisible ? 'reveal-visible' : ''} ${
               mobileTab === 'direct' ? 'hidden md:block' : 'block'
             } rounded-lg bg-white p-5 ring-1 ring-zinc-950/[0.07] dark:bg-[#111113] dark:ring-white/[0.1] sm:p-6 md:col-span-7 lg:col-span-8 lg:p-8`}
           >
@@ -424,12 +429,6 @@ export function ContactSection({ prefillInquiry }: ContactSectionProps) {
             )}
           </div>
         </div>
-
-        <ContactFaq
-          location={profile.location}
-          timezone={profile.timezone}
-          focusSummary={profile.focusSummary}
-        />
       </div>
     </section>
   );

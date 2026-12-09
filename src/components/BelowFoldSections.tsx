@@ -66,10 +66,10 @@ export const BelowFoldSections = memo(function BelowFoldSections({
       <Suspense fallback={<SectionShell id="experience" minHeight="min-h-[1080px]" />}>
         <LazyExperienceSection onAskSkill={onAskSkill} onOpenResume={onOpenResume} />
       </Suspense>
-      <Suspense fallback={<SectionShell id="services" minHeight="min-h-[620px]" />}>
+      <Suspense fallback={<SectionShell id="services" minHeight="min-h-[520px]" />}>
         <LazyServicesSection onInquireService={onInquireService} />
       </Suspense>
-      <Suspense fallback={<SectionShell id="contact" minHeight="min-h-[760px]" />}>
+      <Suspense fallback={<SectionShell id="contact" minHeight="min-h-[540px]" />}>
         <LazyContactSection prefillInquiry={prefillInquiry} />
       </Suspense>
     </>

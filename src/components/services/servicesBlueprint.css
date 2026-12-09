@@ -1,0 +1,199 @@
+.service-blueprint-stage {
+  background-image: radial-gradient(var(--schematic-hairline) 1px, transparent 1px);
+  background-size: 18px 18px;
+}
+
+@keyframes service-blueprint-enter {
+  from {
+    opacity: 0;
+    filter: blur(2px);
+    transform: translate3d(0, 8px, 0);
+  }
+  to {
+    opacity: 1;
+    filter: blur(0);
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.service-blueprint-enter {
+  animation: service-blueprint-enter 280ms var(--ease-out) both;
+}
+
+.bp-node {
+  transition:
+    opacity 220ms var(--ease-out),
+    transform 240ms var(--ease-out);
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+@keyframes bp-piece-assemble {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.bp-stage[data-revealed='false'] .bp-construct-1,
+.bp-stage[data-revealed='false'] .bp-construct-2,
+.bp-stage[data-revealed='false'] .bp-construct-3,
+.bp-stage[data-revealed='false'] .bp-gauge-arc,
+.bp-stage[data-revealed='false'] .bp-gauge-arc-lg,
+.bp-stage[data-revealed='false'] .bp-bar-resolve {
+  animation-play-state: paused;
+}
+
+.bp-construct-1 {
+  animation: bp-piece-assemble 520ms cubic-bezier(0.22, 1, 0.36, 1) 80ms both;
+}
+
+.bp-construct-2 {
+  animation: bp-piece-assemble 520ms cubic-bezier(0.22, 1, 0.36, 1) 190ms both;
+}
+
+.bp-construct-3 {
+  animation: bp-piece-assemble 520ms cubic-bezier(0.22, 1, 0.36, 1) 300ms both;
+}
+
+@keyframes bp-packet-flow {
+  0% {
+    transform: translate3d(0, 0, 0);
+    opacity: 0;
+  }
+  18% {
+    opacity: 1;
+  }
+  82% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(0, 20px, 0);
+    opacity: 0;
+  }
+}
+
+.bp-packet {
+  animation: bp-packet-flow 2.4s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+
+.bp-packet-delayed {
+  animation: bp-packet-flow 2.4s cubic-bezier(0.45, 0, 0.55, 1) 1.2s infinite;
+}
+
+@keyframes bp-emerald-halo {
+  0% {
+    transform: scale(1);
+    opacity: 0.65;
+  }
+  75%,
+  100% {
+    transform: scale(2.4);
+    opacity: 0;
+  }
+}
+
+.bp-emerald-halo {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: bp-emerald-halo 2.6s var(--ease-out) infinite;
+}
+
+@keyframes bp-drawer-breathe {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(-12px, 0, 0);
+  }
+}
+
+.bp-drawer-breathe {
+  animation: bp-drawer-breathe 3.6s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+
+@keyframes bp-gauge-draw {
+  from {
+    stroke-dashoffset: 66;
+  }
+  to {
+    stroke-dashoffset: 6;
+  }
+}
+
+.bp-gauge-arc {
+  stroke-dasharray: 66;
+  stroke-dashoffset: 6;
+  animation: bp-gauge-draw 760ms cubic-bezier(0.22, 1, 0.36, 1) 100ms both;
+}
+
+@keyframes bp-gauge-draw-lg {
+  from {
+    stroke-dashoffset: 101;
+  }
+  to {
+    stroke-dashoffset: 6;
+  }
+}
+
+.bp-gauge-arc-lg {
+  stroke-dasharray: 101;
+  stroke-dashoffset: 6;
+  animation: bp-gauge-draw-lg 820ms cubic-bezier(0.22, 1, 0.36, 1) 120ms both;
+}
+
+@keyframes bp-bar-resolve {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.bp-bar-resolve {
+  transform-box: fill-box;
+  transform-origin: left center;
+  animation: bp-bar-resolve 680ms cubic-bezier(0.22, 1, 0.36, 1) 120ms both;
+}
+
+@keyframes bp-scan-sweep {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+    opacity: 0.45;
+  }
+  50% {
+    transform: translate3d(216px, 0, 0);
+    opacity: 0.95;
+  }
+}
+
+.bp-scan-sweep {
+  animation: bp-scan-sweep 3.2s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .service-blueprint-enter,
+  .bp-construct-1,
+  .bp-construct-2,
+  .bp-construct-3,
+  .bp-packet,
+  .bp-packet-delayed,
+  .bp-emerald-halo,
+  .bp-drawer-breathe,
+  .bp-gauge-arc,
+  .bp-gauge-arc-lg,
+  .bp-bar-resolve,
+  .bp-scan-sweep {
+    animation: none;
+    filter: none;
+    transform: none;
+    opacity: 1;
+  }
+}
