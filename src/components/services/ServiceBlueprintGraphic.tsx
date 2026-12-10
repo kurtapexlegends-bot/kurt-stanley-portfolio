@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type PointerEvent } from 'react';
 import {
   DebuggingScene,
   FrontendScene,
@@ -15,6 +15,12 @@ interface ServiceBlueprintGraphicProps {
   onToggleDeliverable?: (dIdx: number) => void;
   onHoverDeliverable?: (dIdx: number | null) => void;
 }
+
+const SERVICE_STUDIO_RENDERS = [
+  { src: '/textures/service-fullstack.webp', alt: '' },
+  { src: '/textures/service-frontend.webp', alt: '' },
+  { src: '/textures/service-debugging.webp', alt: '' },
+] as const;
 
 function getLayerTone(
   layerIdx: number,
@@ -38,11 +44,11 @@ function getLayerTone(
 }
 
 const SVG_CLASS =
-  'h-auto w-full max-w-[330px] overflow-visible sm:max-w-[376px] lg:max-w-[392px] xl:max-w-[440px] 2xl:max-w-[480px]';
+  'relative z-10 h-auto w-full max-w-[330px] overflow-visible sm:max-w-[376px] lg:max-w-[392px] xl:max-w-[440px] 2xl:max-w-[480px]';
 
 /**
- * Living monochrome blueprint stage synced 1:1 with steps 01 -> 02 -> 03.
- * Pauses infinite animations automatically when scrolled out of view.
+ * Living monochrome blueprint stage synced 1:1 with steps 01 -> 02 -> 03,
+ * layered over art-directed monochrome hardware renders with scroll parallax & pointer tilt.
  */
 export function ServiceBlueprintGraphic({
   index,
@@ -54,6 +60,7 @@ export function ServiceBlueprintGraphic({
   onHoverDeliverable,
 }: ServiceBlueprintGraphicProps) {
   const stageRef = useRef<HTMLDivElement>(null);
+  const tiltRafRef = useRef(0);
   const [isInView, setIsInView] = useState(
     () => typeof IntersectionObserver === 'undefined'
   );
@@ -71,10 +78,45 @@ export function ServiceBlueprintGraphic({
     );
 
     observer.observe(node);
-    return () => observer.disconnect();
+    return () => {
+      observer.disconnect();
+      if (tiltRafRef.current !== 0) window.cancelAnimationFrame(tiltRafRef.current);
+    };
+  }, []);
+
+  const handleStagePointerMove = useCallback((e: PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType !== 'mouse') return;
+    const node = stageRef.current;
+    if (!node) return;
+    const rect = node.getBoundingClientRect();
+    const nx = ((e.clientX - rect.left) / Math.max(1, rect.width) - 0.5) * 2;
+    const ny = ((e.clientY - rect.top) / Math.max(1, rect.height) - 0.5) * 2;
+
+    if (tiltRafRef.current !== 0) window.cancelAnimationFrame(tiltRafRef.current);
+    tiltRafRef.current = window.requestAnimationFrame(() => {
+      tiltRafRef.current = 0;
+      node.style.setProperty('--bp-tilt-x', `${(-ny * 3.6).toFixed(2)}deg`);
+      node.style.setProperty('--bp-tilt-y', `${(nx * 4.2).toFixed(2)}deg`);
+      node.style.setProperty('--bp-shift-x', `${(nx * -7).toFixed(1)}px`);
+      node.style.setProperty('--bp-shift-y', `${(ny * -5).toFixed(1)}px`);
+    });
+  }, []);
+
+  const handleStagePointerLeave = useCallback(() => {
+    const node = stageRef.current;
+    if (!node) return;
+    if (tiltRafRef.current !== 0) {
+      window.cancelAnimationFrame(tiltRafRef.current);
+      tiltRafRef.current = 0;
+    }
+    node.style.setProperty('--bp-tilt-x', '0deg');
+    node.style.setProperty('--bp-tilt-y', '0deg');
+    node.style.setProperty('--bp-shift-x', '0px');
+    node.style.setProperty('--bp-shift-y', '0px');
   }, []);
 
   const mode = index % 3;
+  const renderAsset = SERVICE_STUDIO_RENDERS[mode];
   const steps: [LayerTone, LayerTone, LayerTone] = [
     getLayerTone(0, activeDeliverables, hoveredDeliverable),
     getLayerTone(1, activeDeliverables, hoveredDeliverable),
@@ -93,11 +135,29 @@ export function ServiceBlueprintGraphic({
       ref={stageRef}
       data-revealed={isRevealed ? 'true' : 'false'}
       data-in-view={isInView ? 'true' : 'false'}
-      className="bp-stage service-blueprint-stage flex h-full min-h-[235px] flex-col justify-between bg-[#FCFCFB] p-5 dark:bg-[#0B0B0E] sm:min-h-[280px] sm:p-6 xl:p-8 2xl:p-10"
+      data-focused-step={hoveredDeliverable !== null ? String(hoveredDeliverable) : undefined}
+      onPointerMove={handleStagePointerMove}
+      onPointerLeave={handleStagePointerLeave}
+      className="bp-stage service-blueprint-stage relative flex h-full min-h-[240px] flex-col justify-between overflow-clip bg-[#FCFCFB] p-5 dark:bg-[#0B0B0E] sm:min-h-[288px] sm:p-6 xl:p-8 2xl:p-10"
     >
+      {/* Full-bleed Nano Banana monochrome hardware render behind the interactive blueprint */}
+      <div
+        aria-hidden="true"
+        className="service-studio-backdrop pointer-events-none absolute inset-0 overflow-clip"
+      >
+        <img
+          key={renderAsset.src}
+          src={renderAsset.src}
+          alt={renderAsset.alt}
+          loading="lazy"
+          decoding="async"
+          className="service-studio-render h-full w-full object-cover object-center"
+        />
+      </div>
+
       <div
         key={mode}
-        className="service-blueprint-enter flex flex-1 items-center justify-center py-1"
+        className="service-blueprint-enter relative z-10 flex flex-1 items-center justify-center py-1"
       >
         {mode === 0 && (
           <FullStackScene svgClass={SVG_CLASS} steps={steps} layerProps={layerProps} />
@@ -110,7 +170,7 @@ export function ServiceBlueprintGraphic({
         )}
       </div>
 
-      <div className="flex items-center justify-between gap-3 border-t border-zinc-950/[0.07] pt-3 text-xs dark:border-white/[0.08]">
+      <div className="relative z-10 flex items-center justify-between gap-3 border-t border-zinc-950/[0.07] pt-3 text-xs dark:border-white/[0.08]">
         <span className="text-zinc-500 dark:text-zinc-400">Typical timeline</span>
         <span className="font-mono text-[11px] tabular-nums text-zinc-900 dark:text-zinc-200">
           {timeline}

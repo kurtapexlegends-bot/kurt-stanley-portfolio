@@ -1,6 +1,88 @@
 .service-blueprint-stage {
+  --bp-tilt-x: 0deg;
+  --bp-tilt-y: 0deg;
+  --bp-shift-x: 0px;
+  --bp-shift-y: 0px;
   background-image: radial-gradient(var(--schematic-hairline) 1px, transparent 1px);
   background-size: 18px 18px;
+}
+
+.service-studio-backdrop {
+  perspective: 900px;
+  -webkit-mask-image: radial-gradient(
+    82% 76% at 50% 46%,
+    #000 32%,
+    rgba(0, 0, 0, 0.45) 68%,
+    transparent 100%
+  );
+  mask-image: radial-gradient(
+    82% 76% at 50% 46%,
+    #000 32%,
+    rgba(0, 0, 0, 0.45) 68%,
+    transparent 100%
+  );
+}
+
+.service-studio-render {
+  opacity: 0.14;
+  filter: invert(1) contrast(1.04) brightness(1.04);
+  mix-blend-mode: multiply;
+  transform: translate3d(var(--bp-shift-x), var(--bp-shift-y), 0)
+    rotateX(var(--bp-tilt-x))
+    rotateY(var(--bp-tilt-y))
+    scale(1.08);
+  transition:
+    transform 360ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 260ms var(--ease-out),
+    filter 260ms var(--ease-out);
+  will-change: transform;
+}
+
+.dark .service-studio-render {
+  opacity: 0.42;
+  filter: contrast(1.12) brightness(1.05);
+  mix-blend-mode: lighten;
+}
+
+.bp-stage[data-focused-step] .service-studio-render {
+  opacity: 0.2;
+  transform: translate3d(var(--bp-shift-x), var(--bp-shift-y), 0)
+    rotateX(var(--bp-tilt-x))
+    rotateY(var(--bp-tilt-y))
+    scale(1.13);
+}
+
+.dark .bp-stage[data-focused-step] .service-studio-render {
+  opacity: 0.56;
+  filter: contrast(1.18) brightness(1.14);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports ((animation-timeline: view()) and (animation-range: entry)) {
+    @keyframes service-studio-scroll-depth {
+      from {
+        transform: translate3d(0, -14px, 0) scale(1.04);
+      }
+      to {
+        transform: translate3d(0, 14px, 0) scale(1.08);
+      }
+    }
+
+    .service-studio-backdrop {
+      animation: service-studio-scroll-depth auto linear both;
+      animation-timeline: view(block);
+      animation-range: cover 0% cover 100%;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .service-studio-backdrop,
+  .service-studio-render {
+    animation: none !important;
+    transition: none;
+    transform: scale(1.04);
+  }
 }
 
 @keyframes service-blueprint-enter {
