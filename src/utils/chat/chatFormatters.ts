@@ -13,6 +13,7 @@ import {
   EDUCATION_REGEX,
   getFirstName,
   shortProjectTitle,
+  stripTrailingPeriod,
   type ChatAction,
   type ChatResponse,
 } from './chatTypes';
@@ -339,7 +340,7 @@ export function formatResumeReply(data: PortfolioData): ChatResponse {
   ];
   if (topProject) {
     summaryLines.push(
-      `Capstone (${RESUME_FACTS.capstoneRole}): ${shortProjectTitle(topProject.title)} — ${topProject.outcome}.`
+      `Capstone (${RESUME_FACTS.capstoneRole}): ${shortProjectTitle(topProject.title)} — ${stripTrailingPeriod(topProject.outcome)}.`
     );
   }
 

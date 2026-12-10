@@ -5,6 +5,7 @@ import { summarizeArchitectureForProject } from './chatResumeFacts';
 import {
   getFirstName,
   shortProjectTitle,
+  stripTrailingPeriod,
   type ChatAction,
   type ChatConversationContext,
   type ChatResponse,
@@ -77,6 +78,7 @@ export function formatSingleProjectReply(
 
   const nextContext: ChatConversationContext = {
     lastProjectId: project.id,
+    lastAspect: aspect,
     lastTopic: 'project',
   };
   const withFollowUps = (resp: Omit<ChatResponse, 'followUps'>): ChatResponse => ({
@@ -170,7 +172,7 @@ export function formatProjectsOverviewReply(
     : data.projects;
   const featured = pool.slice(0, 6);
   const listText = featured
-    .map((p) => `• ${p.title} (${p.category}, ${p.year}) — ${p.outcome}.`)
+    .map((p) => `• ${p.title} (${p.category}, ${p.year}) — ${stripTrailingPeriod(p.outcome)}.`)
     .join('\n');
 
   const actions: ChatAction[] = featured.slice(0, 3).map((p) => ({
@@ -202,8 +204,8 @@ export function formatProjectComparisonReply(
   return {
     text: [
       `Side-by-side comparison: ${nameA} vs. ${nameB}`,
-      `• ${nameA} (${projectA.category}, ${projectA.year}): ${projectA.outcome}. Stack: ${projectA.stack.slice(0, 5).join(', ')}.`,
-      `• ${nameB} (${projectB.category}, ${projectB.year}): ${projectB.outcome}. Stack: ${projectB.stack.slice(0, 5).join(', ')}.`,
+      `• ${nameA} (${projectA.category}, ${projectA.year}): ${stripTrailingPeriod(projectA.outcome)}. Stack: ${projectA.stack.slice(0, 5).join(', ')}.`,
+      `• ${nameB} (${projectB.category}, ${projectB.year}): ${stripTrailingPeriod(projectB.outcome)}. Stack: ${projectB.stack.slice(0, 5).join(', ')}.`,
     ].join('\n\n'),
     actions: [
       { type: 'project', projectId: projectA.id, label: `Open ${nameA}` },

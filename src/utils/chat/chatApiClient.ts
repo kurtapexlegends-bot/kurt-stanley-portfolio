@@ -14,6 +14,11 @@ export interface FetchAiChatParams {
   onDelta?: (accumulatedText: string) => void;
 }
 
+export type FetchAiChatResult =
+  | { status: 'ok'; text: string }
+  | { status: 'aborted'; partialText: string }
+  | { status: 'fallback'; reason: 'http' | 'stream' | 'network' };
+
 interface SseEventPayload {
   delta?: unknown;
   done?: unknown;
@@ -58,7 +63,7 @@ async function consumeSseChatStream(
   body: ReadableStream<Uint8Array>,
   onDelta?: (accumulatedText: string) => void,
   signal?: AbortSignal
-): Promise<{ ok: true; text: string } | null> {
+): Promise<FetchAiChatResult> {
   const reader = body.getReader();
   const decoder = new TextDecoder();
   let buffer = '';
@@ -113,30 +118,38 @@ async function consumeSseChatStream(
       }
     }
   } catch {
-    if (signal?.aborted) return null;
+    if (signal?.aborted) {
+      return { status: 'aborted', partialText: accumulated.trim() };
+    }
     streamErrored = true;
   } finally {
     reader.releaseLock();
   }
 
-  if (signal?.aborted) return null;
+  if (signal?.aborted) {
+    return { status: 'aborted', partialText: accumulated.trim() };
+  }
+
   const trimmed = accumulated.trim();
-  if (!trimmed || (streamErrored && !trimmed)) return null;
-  return { ok: true, text: trimmed };
+  if (streamErrored || !trimmed) {
+    return { status: 'fallback', reason: 'stream' };
+  }
+  return { status: 'ok', text: trimmed };
 }
 
-/** Sends a bounded conversation turn to /api/chat (SSE streaming with JSON fallback), returning null on fallback. */
+/** Sends a bounded conversation turn to /api/chat (SSE streaming with JSON fallback). */
 export async function fetchAiChatReply({
   message,
   history,
   githubStats,
   signal,
   onDelta,
-}: FetchAiChatParams): Promise<{ ok: true; text: string } | null> {
+}: FetchAiChatParams): Promise<FetchAiChatResult> {
   try {
+    const timeoutSignal = AbortSignal.timeout(22_000);
     const combinedSignal = signal
-      ? AbortSignal.any([signal, AbortSignal.timeout(15_000)])
-      : AbortSignal.timeout(15_000);
+      ? AbortSignal.any([signal, timeoutSignal])
+      : timeoutSignal;
 
     const res = await fetch('/api/chat', {
       method: 'POST',
@@ -146,13 +159,15 @@ export async function fetchAiChatReply({
       },
       body: JSON.stringify({
         message,
-        history: history.slice(-6),
+        history: history.slice(-8),
         ...(githubStats ? { githubStats } : {}),
       }),
       signal: combinedSignal,
     });
 
-    if (!res.ok) return null;
+    if (!res.ok) {
+      return { status: 'fallback', reason: 'http' };
+    }
 
     const contentType = res.headers.get('content-type') ?? '';
     if (contentType.includes('text/event-stream') && res.body) {
@@ -161,10 +176,13 @@ export async function fetchAiChatReply({
 
     const data = (await res.json()) as { ok?: boolean; text?: unknown };
     if (data?.ok && typeof data.text === 'string' && data.text.trim()) {
-      return { ok: true, text: data.text.trim() };
+      return { status: 'ok', text: data.text.trim() };
     }
-    return null;
+    return { status: 'fallback', reason: 'http' };
   } catch {
-    return null;
+    if (signal?.aborted) {
+      return { status: 'aborted', partialText: '' };
+    }
+    return { status: 'fallback', reason: 'network' };
   }
 }

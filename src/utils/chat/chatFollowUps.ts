@@ -21,37 +21,76 @@ export function getFollowUpsForContext(
   data: PortfolioData
 ): string[] {
   const topic = context?.lastTopic;
+  const lastQueryLower = context?.lastQuery?.trim().toLowerCase();
 
+  let candidates: string[];
   if (topic === 'project' && context?.lastProjectId) {
     const active = data.projects.find((p) => p.id === context.lastProjectId);
     const shortName = active ? shortProjectTitle(active.title) : 'Project';
-    return [
-      `${shortName} architecture`,
-      `${shortName} stack`,
-      'Compare builds',
-    ];
+    switch (context.lastAspect) {
+      case 'architecture':
+        candidates = [`${shortName} stack`, `${shortName} details`, 'Compare builds'];
+        break;
+      case 'stack':
+        candidates = [`${shortName} architecture`, `${shortName} details`, 'Other projects'];
+        break;
+      case 'details':
+        candidates = [`${shortName} architecture`, `${shortName} links`, 'Other projects'];
+        break;
+      case 'links':
+        candidates = [`${shortName} architecture`, `${shortName} stack`, 'Other projects'];
+        break;
+      default:
+        candidates = [`${shortName} architecture`, `${shortName} stack`, 'Compare builds'];
+        break;
+    }
+  } else {
+    switch (topic) {
+      case 'stack':
+        candidates = ['Featured builds', 'GitHub activity', 'Why hire Kurt?'];
+        break;
+      case 'availability':
+        candidates = ['Why hire Kurt?', 'Preview resume', 'Featured builds'];
+        break;
+      case 'why-hire':
+        candidates = ['Availability & roles', 'Compare builds', 'Resume & contact'];
+        break;
+      case 'comparison':
+        candidates = ['LikhangKamay architecture', 'Pastil ni Liling architecture', 'Why hire Kurt?'];
+        break;
+      case 'github':
+        candidates = ['Featured builds', 'Tech stack', 'Why hire Kurt?'];
+        break;
+      case 'services':
+        candidates = ['Availability & roles', 'Featured builds', 'Resume & contact'];
+        break;
+      case 'experience':
+        candidates = ['Why hire Kurt?', 'Availability & roles', 'GitHub activity'];
+        break;
+      case 'contact':
+        candidates = ['Preview resume', 'Featured builds', 'Availability & roles'];
+        break;
+      default:
+        candidates = ['Why hire Kurt?', 'Featured builds', 'Availability & roles'];
+        break;
+    }
   }
 
-  switch (topic) {
-    case 'stack':
-      return ['Featured builds', 'GitHub activity', 'Why hire Kurt?'];
-    case 'availability':
-      return ['Why hire Kurt?', 'Preview resume', 'Featured builds'];
-    case 'why-hire':
-      return ['Availability & roles', 'Compare builds', 'Resume & contact'];
-    case 'comparison':
-      return ['LikhangKamay architecture', 'Pastil ni Liling architecture', 'Why hire Kurt?'];
-    case 'github':
-      return ['Featured builds', 'Tech stack', 'Why hire Kurt?'];
-    case 'services':
-      return ['Availability & roles', 'Featured builds', 'Resume & contact'];
-    case 'experience':
-      return ['Why hire Kurt?', 'Availability & roles', 'GitHub activity'];
-    case 'contact':
-      return ['Preview resume', 'Featured builds', 'Availability & roles'];
-    default:
-      return ['Why hire Kurt?', 'Featured builds', 'Availability & roles'];
+  if (!lastQueryLower) return candidates.slice(0, 3);
+  const filtered = candidates.filter((c) => c.toLowerCase() !== lastQueryLower);
+  if (filtered.length < 3) {
+    const spares = ['Featured builds', 'Tech stack', 'Availability & roles', 'Why hire Kurt?'];
+    for (const spare of spares) {
+      if (
+        filtered.length < 3 &&
+        spare.toLowerCase() !== lastQueryLower &&
+        !filtered.some((f) => f.toLowerCase() === spare.toLowerCase())
+      ) {
+        filtered.push(spare);
+      }
+    }
   }
+  return filtered.slice(0, 3);
 }
 
 export function deriveActionsFromReplyText(
@@ -70,7 +109,9 @@ export function deriveActionsFromReplyText(
 
   for (const project of matchedProjects.slice(0, 2)) {
     const shortTitle = shortProjectTitle(project.title);
-    const wantsArch = hasAnyKeyword(combinedLower, ['architecture', 'diagram', 'flow', 'isolat', 'hub_id', 'schema']);
+    const wantsArch = hasAnyKeyword(combinedLower, [
+      'architecture', 'diagram', 'flow', 'isolation', 'isolated', 'hub_id', 'schema', 'multi-tenant',
+    ]);
     const wantsVideo =
       Boolean(safeHref(project.walkthroughUrl, { httpsOrRootOnly: true })) &&
       hasAnyKeyword(combinedLower, ['walkthrough', 'video', 'demo']);
@@ -106,7 +147,7 @@ export function deriveActionsFromReplyText(
   }
 
   if (
-    hasAnyKeyword(combinedLower, ['ojt', 'intern', 'hire', 'contact', 'email', 'reach', 'freelance', 'project', 'role', 'full-time'])
+    hasAnyKeyword(combinedLower, ['hire', 'hiring', 'contact', 'email', 'reach', 'freelance', 'availability', 'available', 'full-time', 'junior role'])
   ) {
     actions.push({
       type: 'inquire',
@@ -116,6 +157,10 @@ export function deriveActionsFromReplyText(
     });
   }
 
+  if (hasAnyKeyword(combinedLower, ['email', 'contact', 'reach']) && actions.length < 4) {
+    actions.push({ type: 'copy-email', label: 'Copy Email' });
+  }
+
   if (actions.length === 0) {
     actions.push({ type: 'scroll', sectionId: 'work', label: 'Browse Work' });
     actions.push({ type: 'scroll', sectionId: 'contact', label: 'Go to Contact' });
@@ -123,8 +168,15 @@ export function deriveActionsFromReplyText(
 
   const nextContext: ChatConversationContext =
     matchedProjects.length === 1
-      ? { lastProjectId: matchedProjects[0].id, lastTopic: 'project' }
-      : context ?? {};
+      ? {
+          lastProjectId: matchedProjects[0].id,
+          lastTopic: 'project',
+          lastAspect: hasAnyKeyword(combinedLower, ['architecture', 'diagram', 'schema'])
+            ? 'architecture'
+            : undefined,
+          lastQuery: userQuery.trim(),
+        }
+      : { ...(context ?? {}), lastQuery: userQuery.trim() };
 
   return {
     actions: actions.slice(0, 4),

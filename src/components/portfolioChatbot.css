@@ -57,6 +57,28 @@
   animation-delay: 300ms;
 }
 
+@keyframes chat-caret-blink {
+  0%,
+  45% {
+    opacity: 1;
+  }
+  55%,
+  100% {
+    opacity: 0.15;
+  }
+}
+
+.chat-caret {
+  display: inline-block;
+  width: 2px;
+  height: 0.95em;
+  margin-left: 2px;
+  vertical-align: -0.12em;
+  border-radius: 1px;
+  background-color: currentColor;
+  animation: chat-caret-blink 0.9s step-end infinite;
+}
+
 @media (max-height: 480px) and (max-width: 900px) {
   .chatbot-panel {
     max-height: calc(100dvh - 1rem);
@@ -70,7 +92,8 @@
     transition: none;
   }
 
-  .chat-dot {
+  .chat-dot,
+  .chat-caret {
     animation: none;
     opacity: 0.7;
   }

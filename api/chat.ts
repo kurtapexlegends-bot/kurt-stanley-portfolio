@@ -4,28 +4,30 @@ import {
   buildPortfolioSystemPrompt,
   type GitHubStatsSummary,
 } from '../src/utils/chat/chatResumeFacts';
+import {
+  cleanControlText,
+  createDeltaSanitizer,
+  extractGeminiChunkText,
+  normalizeHistory,
+} from '../src/utils/chat/chatStreamSanitizer';
 
 const DEFAULT_GEMINI_BASE =
   'https://generativelanguage.googleapis.com/v1beta/models';
 const DEFAULT_GEMINI_MODEL = 'gemini-flash-lite-latest';
-const MAX_BODY_BYTES = 8 * 1024;
+const MAX_BODY_BYTES = 12 * 1024;
 const MAX_MESSAGE_CHARS = 280;
-const MAX_HISTORY_ITEMS = 6;
-const MAX_HISTORY_TEXT_CHARS = 400;
+const MAX_HISTORY_ITEMS = 8;
+const MAX_HISTORY_TEXT_CHARS = 600;
+const UPSTREAM_CONNECT_TIMEOUT_MS = 10_000;
+const STREAM_IDLE_TIMEOUT_MS = 12_000;
 const RATE_LIMIT_WINDOW_MS = 10 * 60 * 1000;
-const RATE_LIMIT_MAX_REQUESTS = 15;
+const RATE_LIMIT_MAX_REQUESTS = 18;
 const MAX_RATE_LIMIT_KEYS = 500;
-const CONTROL_CHARS_MULTILINE_REGEX =
-  /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g;
 const RATE_LIMIT_BUCKETS = new Map<string, number[]>();
 
 const PORTFOLIO_DATA = portfolioJson as unknown as PortfolioData;
 const BASE_SYSTEM_PROMPT = buildPortfolioSystemPrompt(PORTFOLIO_DATA, null);
-
-interface ChatHistoryInput {
-  role: 'user' | 'assistant';
-  text: string;
-}
+const SSE_ENCODER = new TextEncoder();
 
 interface RawChatPayload {
   message?: unknown;
@@ -49,10 +51,8 @@ function jsonResponse(
   });
 }
 
-function cleanText(value: unknown): string {
-  return typeof value === 'string'
-    ? value.replace(CONTROL_CHARS_MULTILINE_REGEX, '').trim()
-    : '';
+function encodeSseEvent(payload: unknown): Uint8Array {
+  return SSE_ENCODER.encode(`data: ${JSON.stringify(payload)}\n\n`);
 }
 
 function getClientIp(request: Request): string {
@@ -175,21 +175,6 @@ async function readRequestBodyWithLimit(
   }
 }
 
-function normalizeHistory(rawHistory: unknown): ChatHistoryInput[] {
-  if (!Array.isArray(rawHistory)) return [];
-  const items: ChatHistoryInput[] = [];
-  for (const entry of rawHistory.slice(-MAX_HISTORY_ITEMS)) {
-    if (!entry || typeof entry !== 'object') continue;
-    const obj = entry as { role?: unknown; text?: unknown };
-    const role = obj.role === 'assistant' ? 'assistant' : obj.role === 'user' ? 'user' : null;
-    const text = cleanText(obj.text).slice(0, MAX_HISTORY_TEXT_CHARS);
-    if (role && text) {
-      items.push({ role, text });
-    }
-  }
-  return items;
-}
-
 function normalizeGitHubStats(raw: unknown): GitHubStatsSummary | null {
   if (!raw || typeof raw !== 'object') return null;
   const obj = raw as Record<string, unknown>;
@@ -208,51 +193,10 @@ function normalizeGitHubStats(raw: unknown): GitHubStatsSummary | null {
   };
 }
 
-interface GeminiStreamChunk {
-  candidates?: Array<{
-    content?: { parts?: Array<{ text?: string; thought?: boolean }> };
-  }>;
-}
-
-const SSE_ENCODER = new TextEncoder();
-
-function encodeSseEvent(payload: unknown): Uint8Array {
-  return SSE_ENCODER.encode(`data: ${JSON.stringify(payload)}\n\n`);
-}
-
-function cleanStreamDelta(
-  text: string,
-  atLineStart: boolean
-): { cleaned: string; atLineStart: boolean } {
-  let cleaned = text
-    .replace(/\*\*/g, '')
-    .replace(/`/g, '')
-    .replace(/\n#{1,6}\s+/g, '\n');
-  if (atLineStart) {
-    cleaned = cleaned.replace(/^#{1,6}\s+/, '');
-  }
-  const nextAtLineStart =
-    cleaned.length > 0 ? cleaned.endsWith('\n') : atLineStart;
-  return { cleaned, atLineStart: nextAtLineStart };
-}
-
-function extractChunkText(dataStr: string): string {
-  if (!dataStr || dataStr === '[DONE]') return '';
-  try {
-    const chunk = JSON.parse(dataStr) as GeminiStreamChunk;
-    return (
-      chunk.candidates?.[0]?.content?.parts
-        ?.filter((p) => !p.thought)
-        .map((p) => p.text ?? '')
-        .join('') ?? ''
-    );
-  } catch {
-    return '';
-  }
-}
-
 function createGeminiSseStream(
-  upstreamBody: ReadableStream<Uint8Array>
+  upstreamBody: ReadableStream<Uint8Array>,
+  upstreamAbort: AbortController,
+  onCleanup: () => void
 ): ReadableStream<Uint8Array> {
   const reader = upstreamBody.getReader();
   const decoder = new TextDecoder();
@@ -260,28 +204,44 @@ function createGeminiSseStream(
   return new ReadableStream<Uint8Array>({
     async start(controller) {
       let buffer = '';
-      let atLineStart = true;
       let hasEmitted = false;
+      const sanitizer = createDeltaSanitizer();
+      let idleTimer: ReturnType<typeof setTimeout> | undefined;
 
-      const processLine = (rawLine: string) => {
-        const line = rawLine.endsWith('\r') ? rawLine.slice(0, -1) : rawLine;
-        if (!line.startsWith('data:')) return;
-        const rawDelta = extractChunkText(line.slice(5).trim());
-        if (!rawDelta) return;
+      const resetIdleTimer = () => {
+        if (idleTimer !== undefined) clearTimeout(idleTimer);
+        idleTimer = setTimeout(() => {
+          upstreamAbort.abort();
+        }, STREAM_IDLE_TIMEOUT_MS);
+      };
 
-        const result = cleanStreamDelta(rawDelta, atLineStart);
-        atLineStart = result.atLineStart;
-        const delta = hasEmitted ? result.cleaned : result.cleaned.trimStart();
+      const clearIdleTimer = () => {
+        if (idleTimer !== undefined) {
+          clearTimeout(idleTimer);
+          idleTimer = undefined;
+        }
+      };
+
+      const emit = (delta: string) => {
         if (!delta) return;
-
         hasEmitted = true;
         controller.enqueue(encodeSseEvent({ delta }));
       };
 
+      const processLine = (rawLine: string) => {
+        const line = rawLine.endsWith('\r') ? rawLine.slice(0, -1) : rawLine;
+        if (!line.startsWith('data:')) return;
+        const rawDelta = extractGeminiChunkText(line.slice(5).trim());
+        if (!rawDelta) return;
+        emit(sanitizer.push(rawDelta));
+      };
+
       try {
+        resetIdleTimer();
         while (true) {
           const { done, value } = await reader.read();
           if (done) break;
+          resetIdleTimer();
           buffer += decoder.decode(value, { stream: true });
           const lines = buffer.split('\n');
           buffer = lines.pop() ?? '';
@@ -290,12 +250,14 @@ function createGeminiSseStream(
           }
         }
 
+        clearIdleTimer();
         buffer += decoder.decode();
         if (buffer) {
           for (const line of buffer.split('\n')) {
             processLine(line);
           }
         }
+        emit(sanitizer.flush());
 
         if (!hasEmitted) {
           controller.enqueue(encodeSseEvent({ error: 'upstream_error' }));
@@ -304,7 +266,10 @@ function createGeminiSseStream(
         }
         controller.close();
       } catch (err) {
-        console.error('Gemini SSE stream error:', err);
+        clearIdleTimer();
+        if (!upstreamAbort.signal.aborted) {
+          console.error('Gemini SSE stream error:', err);
+        }
         try {
           controller.enqueue(encodeSseEvent({ error: 'upstream_error' }));
           controller.close();
@@ -312,10 +277,14 @@ function createGeminiSseStream(
           // Stream already closed by consumer
         }
       } finally {
+        clearIdleTimer();
+        onCleanup();
         reader.releaseLock();
       }
     },
     async cancel() {
+      onCleanup();
+      upstreamAbort.abort();
       await reader.cancel().catch(() => {});
     },
   });
@@ -349,15 +318,6 @@ export default {
       );
     }
 
-    const rateResult = checkRateLimit(getClientIp(request));
-    if (!rateResult.allowed) {
-      return jsonResponse(
-        { ok: false, code: 'rate_limited', error: 'Too many chat requests.' },
-        429,
-        { 'Retry-After': String(rateResult.retryAfterSeconds) }
-      );
-    }
-
     const rawResult = await readRequestBodyWithLimit(request);
     if (!rawResult.ok) {
       return jsonResponse({ ok: false, error: rawResult.error }, rawResult.status);
@@ -370,7 +330,7 @@ export default {
       return jsonResponse({ ok: false, error: 'Invalid JSON payload.' }, 400);
     }
 
-    const message = cleanText(body.message);
+    const message = cleanControlText(body.message);
     if (!message || message.length > MAX_MESSAGE_CHARS) {
       return jsonResponse(
         { ok: false, error: `Message must be between 1 and ${MAX_MESSAGE_CHARS} characters.` },
@@ -378,10 +338,19 @@ export default {
       );
     }
 
-    const history = normalizeHistory(body.history);
+    const rateResult = checkRateLimit(getClientIp(request));
+    if (!rateResult.allowed) {
+      return jsonResponse(
+        { ok: false, code: 'rate_limited', error: 'Too many chat requests.' },
+        429,
+        { 'Retry-After': String(rateResult.retryAfterSeconds) }
+      );
+    }
+
+    const history = normalizeHistory(body.history, MAX_HISTORY_ITEMS, MAX_HISTORY_TEXT_CHARS);
     const githubStats = normalizeGitHubStats(body.githubStats);
     const systemPrompt = githubStats
-      ? `${BASE_SYSTEM_PROMPT}\nLive GitHub Activity: ${githubStats.totalContributions} contributions across ${githubStats.activeDays} active days in the past year (current streak: ${githubStats.currentStreak} days, longest streak: ${githubStats.longestStreak} days) at ${PORTFOLIO_DATA.contact.githubUrl}.`
+      ? buildPortfolioSystemPrompt(PORTFOLIO_DATA, githubStats)
       : BASE_SYSTEM_PROMPT;
 
     const model = process.env.GEMINI_MODEL?.trim() || DEFAULT_GEMINI_MODEL;
@@ -398,6 +367,17 @@ export default {
       { role: 'user', parts: [{ text: message }] },
     ];
 
+    const upstreamAbort = new AbortController();
+    const onClientAbort = () => upstreamAbort.abort();
+    const cleanupAbortListener = () =>
+      request.signal.removeEventListener('abort', onClientAbort);
+
+    if (request.signal.aborted) {
+      return jsonResponse({ ok: false, code: 'aborted', error: 'Request aborted.' }, 499);
+    }
+    request.signal.addEventListener('abort', onClientAbort, { once: true });
+    const connectTimer = setTimeout(() => upstreamAbort.abort(), UPSTREAM_CONNECT_TIMEOUT_MS);
+
     try {
       const upstream = await fetch(endpoint, {
         method: 'POST',
@@ -406,40 +386,45 @@ export default {
           systemInstruction: { parts: [{ text: systemPrompt }] },
           contents,
           generationConfig: {
-            temperature: 0.35,
-            maxOutputTokens: 512,
+            temperature: 0.3,
+            maxOutputTokens: 640,
           },
         }),
-        signal: AbortSignal.timeout(7_500),
+        signal: upstreamAbort.signal,
       });
 
-      if (!upstream.ok) {
-        const errText = await upstream.text().catch(() => '');
-        console.error(`Gemini API error (${upstream.status}): ${errText.slice(0, 300)}`);
+      clearTimeout(connectTimer);
+
+      if (!upstream.ok || !upstream.body) {
+        cleanupAbortListener();
+        const errText = upstream.ok ? '' : await upstream.text().catch(() => '');
+        if (!upstream.ok) {
+          console.error(`Gemini API error (${upstream.status}): ${errText.slice(0, 300)}`);
+        }
         return jsonResponse(
           { ok: false, code: 'upstream_error', error: 'AI service unavailable.' },
           upstream.status === 429 ? 429 : 502
         );
       }
 
-      if (!upstream.body) {
-        return jsonResponse(
-          { ok: false, code: 'upstream_error', error: 'AI service unavailable.' },
-          502
-        );
-      }
-
-      return new Response(createGeminiSseStream(upstream.body), {
-        status: 200,
-        headers: {
-          'Content-Type': 'text/event-stream; charset=utf-8',
-          'Cache-Control': 'no-store',
-          'X-Content-Type-Options': 'nosniff',
-          Vary: 'Sec-Fetch-Dest, Sec-Fetch-Mode, Sec-Fetch-Site',
-        },
-      });
+      return new Response(
+        createGeminiSseStream(upstream.body, upstreamAbort, cleanupAbortListener),
+        {
+          status: 200,
+          headers: {
+            'Content-Type': 'text/event-stream; charset=utf-8',
+            'Cache-Control': 'no-store',
+            'X-Content-Type-Options': 'nosniff',
+            Vary: 'Sec-Fetch-Dest, Sec-Fetch-Mode, Sec-Fetch-Site',
+          },
+        }
+      );
     } catch (err) {
-      console.error('Gemini API request failed:', err);
+      clearTimeout(connectTimer);
+      cleanupAbortListener();
+      if (!request.signal.aborted) {
+        console.error('Gemini API request failed:', err);
+      }
       return jsonResponse(
         { ok: false, code: 'network_error', error: 'AI service unreachable.' },
         502

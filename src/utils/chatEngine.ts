@@ -37,6 +37,8 @@ import {
   hasTerm,
   projectMatchesTerms,
   shortProjectTitle,
+  shouldEscalateQueryToAi,
+  stripTrailingPeriod,
   type ChatAction,
   type ChatConversationContext,
   type ChatResponse,
@@ -50,10 +52,40 @@ export type {
 } from './chat/chatTypes';
 
 const GREETING_ONLY_REGEX =
-  /^(?:hi|hello|hey|yo|sup|kumusta|good\s+(?:morning|afternoon|evening))[\s!?.]*$/i;
+  /^(?:hi|hello|hey|yo|sup|kumusta|kamusta|good\s+(?:morning|afternoon|evening))[\s!?.]*$/i;
 
 const THANKS_ONLY_REGEX =
   /^(?:thanks|thank\s+you|ty|cool|nice|awesome|got\s+it|great|ok|okay|noted|salamat)[\s!?.]*$/i;
+
+const INSTANT_CHIP_QUERIES = new Set([
+  'featured builds',
+  'why hire kurt?',
+  'tech stack',
+  'availability & roles',
+  'resume & contact',
+  'compare builds',
+  'github activity',
+  'preview resume',
+  'other projects',
+]);
+
+function finalizeLocalReply(
+  reply: ChatResponse,
+  rawQuery: string,
+  data: PortfolioData,
+  escalate: boolean
+): ChatResponse {
+  const nextContext: ChatConversationContext = {
+    ...(reply.nextContext ?? {}),
+    lastQuery: rawQuery.trim(),
+  };
+  return {
+    ...reply,
+    shouldEscalateToAi: reply.shouldEscalateToAi || escalate,
+    nextContext,
+    followUps: getFollowUpsForContext(nextContext, data),
+  };
+}
 
 export function generateChatReply(
   query: string,
@@ -73,12 +105,17 @@ export function generateChatReply(
     return formatThanksReply(data);
   }
 
+  const isKnownChip = INSTANT_CHIP_QUERIES.has(q);
+  const wantsAi = !isKnownChip && shouldEscalateQueryToAi(q, wordCount);
+  const finish = (reply: ChatResponse, allowEscalation = true): ChatResponse =>
+    finalizeLocalReply(reply, query, data, allowEscalation && wantsAi);
+
   if (
     hasAnyKeyword(q, [
       'why hire', 'stand out', 'strengths', 'qualifications', 'good fit', 'pitch', 'why kurt',
     ])
   ) {
-    return formatWhyHireReply(data, githubStats);
+    return finish(formatWhyHireReply(data, githubStats));
   }
 
   if (
@@ -86,7 +123,7 @@ export function generateChatReply(
       'github activity', 'commits', 'contributions', 'streak', 'active on github', 'how active',
     ])
   ) {
-    return formatGitHubActivityReply(data, githubStats);
+    return finish(formatGitHubActivityReply(data, githubStats));
   }
 
   const namedProjects = findMatchingProjectsByName(q, data.projects);
@@ -99,7 +136,7 @@ export function generateChatReply(
       namedProjects.length >= 2
         ? [namedProjects[0], namedProjects[1]]
         : [data.projects[0], data.projects[1]].filter(Boolean);
-    if (a && b) return formatProjectComparisonReply(a, b, data);
+    if (a && b) return finish(formatProjectComparisonReply(a, b, data));
   }
 
   if (namedProjects.length === 0 && context?.lastProjectId) {
@@ -110,11 +147,11 @@ export function generateChatReply(
           'other projects', 'what else', 'more projects', 'another', 'other builds', 'next project', 'others',
         ])
       ) {
-        return formatProjectsOverviewReply(data, activeProject.id);
+        return finish(formatProjectsOverviewReply(data, activeProject.id), false);
       }
       const followUpAspect = detectProjectAspect(q);
       if (followUpAspect !== 'overview') {
-        return formatSingleProjectReply(activeProject, data, followUpAspect);
+        return finish(formatSingleProjectReply(activeProject, data, followUpAspect));
       }
     }
   }
@@ -125,14 +162,14 @@ export function generateChatReply(
     ]) &&
     data.projects.length > 0
   ) {
-    return formatSingleProjectReply(data.projects[0], data, detectProjectAspect(q));
+    return finish(formatSingleProjectReply(data.projects[0], data, detectProjectAspect(q)));
   }
 
   if (namedProjects.length > 0) {
     const aspect = detectProjectAspect(q);
     if (namedProjects.length === 1) {
       const reply = formatSingleProjectReply(namedProjects[0], data, aspect);
-      return wordCount >= 11 ? { ...reply, shouldEscalateToAi: true } : reply;
+      return finish(reply);
     }
     const actions: ChatAction[] = namedProjects.slice(0, 3).map((p) => ({
       type: 'project',
@@ -140,16 +177,14 @@ export function generateChatReply(
       label: `Open ${shortProjectTitle(p.title)}`,
     }));
     const nextContext: ChatConversationContext = { lastTopic: 'project' };
-    return {
+    return finish({
       text: namedProjects
         .slice(0, 3)
-        .map((p) => `• ${p.title} (${p.category}) — ${p.outcome}.`)
+        .map((p) => `• ${p.title} (${p.category}) — ${stripTrailingPeriod(p.outcome)}.`)
         .join('\n'),
       actions,
-      followUps: getFollowUpsForContext(nextContext, data),
-      shouldEscalateToAi: wordCount >= 9,
       nextContext,
-    };
+    });
   }
 
   const asksSocialOrContactLink =
@@ -161,7 +196,7 @@ export function generateChatReply(
     ]) ||
       ['github', 'linkedin', 'email', 'resume & contact'].includes(q));
   if (asksSocialOrContactLink) {
-    return formatContactReply(data);
+    return finish(formatContactReply(data), false);
   }
 
   const catalog = buildSkillCatalog(data);
@@ -193,7 +228,7 @@ export function generateChatReply(
     const projectLines =
       matchingProjects.length > 0
         ? `Used in:\n${matchingProjects
-            .map((p) => `• ${shortProjectTitle(p.title)} (${p.year}) — ${p.outcome}.`)
+            .map((p) => `• ${shortProjectTitle(p.title)} (${p.year}) — ${stripTrailingPeriod(p.outcome)}.`)
             .join('\n')}`
         : `Core focus: ${data.profile.focusSummary}.`;
 
@@ -205,13 +240,11 @@ export function generateChatReply(
     actions.push({ type: 'scroll', sectionId: 'experience', label: 'View Tech Stack' });
     const nextContext: ChatConversationContext = { lastTopic: 'stack', lastSkill: primaryNames[0] };
 
-    return {
+    return finish({
       text: `${introLine}\n\n${projectLines}`,
       actions,
-      followUps: getFollowUpsForContext(nextContext, data),
-      shouldEscalateToAi: wordCount >= 11,
       nextContext,
-    };
+    });
   }
 
   for (const gap of EXTERNAL_TECH_GAPS) {
@@ -221,7 +254,7 @@ export function generateChatReply(
     );
     if (mentioned && !inPortfolio) {
       const localGap = formatSkillGapReply(gap.label, data);
-      return wordCount >= 6 ? { ...localGap, shouldEscalateToAi: true } : localGap;
+      return finish(localGap, wantsAi || wordCount >= 5);
     }
   }
 
@@ -229,7 +262,7 @@ export function generateChatReply(
     hasAnyKeyword(q, ['contact', 'email', 'reach']) &&
     hasAnyKeyword(q, ['resume', 'cv'])
   ) {
-    return formatContactReply(data);
+    return finish(formatContactReply(data), false);
   }
 
   if (
@@ -239,7 +272,7 @@ export function generateChatReply(
       'work history', 'experience', 'ncst', 'pcu', 'dnnhs', 'coursework', 'seminar',
     ])
   ) {
-    return formatResumeReply(data);
+    return finish(formatResumeReply(data), false);
   }
 
   if (
@@ -248,7 +281,7 @@ export function generateChatReply(
       'technologies', 'tools', 'languages', 'frameworks',
     ])
   ) {
-    return formatTechStackReply(data);
+    return finish(formatTechStackReply(data));
   }
 
   if (
@@ -263,7 +296,7 @@ export function generateChatReply(
       'education', 'degree', 'university', 'college', 'school', 'graduated',
       'ncst', 'pcu', 'dnnhs', 'bsit', 'coursework', 'seminar', 'seminars',
     ]);
-    return formatExperienceReply(data, educationOnly);
+    return finish(formatExperienceReply(data, educationOnly));
   }
 
   if (
@@ -273,7 +306,7 @@ export function generateChatReply(
       'invoice', 'invoicing', 'english', 'fluent', 'language',
     ])
   ) {
-    return formatRemoteReadinessReply(data);
+    return finish(formatRemoteReadinessReply(data));
   }
 
   const asksNotice = hasAnyKeyword(q, [
@@ -299,7 +332,7 @@ export function generateChatReply(
   ) {
     const asksPricing = hasAnyKeyword(q, ['pricing', 'price', 'cost', 'rate', 'rates', 'budget', 'magkano']);
     const asksProcess = hasAnyKeyword(q, ['process', 'workflow', 'how projects run']);
-    return formatServicesReply(data, asksPricing, asksProcess);
+    return finish(formatServicesReply(data, asksPricing, asksProcess));
   }
 
   if (
@@ -319,7 +352,7 @@ export function generateChatReply(
         'full-time', 'full time', 'role', 'roles', 'contract', 'hire', 'hiring',
       ]),
     });
-    return wordCount >= 11 ? { ...localAvail, shouldEscalateToAi: true } : localAvail;
+    return finish(localAvail);
   }
 
   if (
@@ -328,12 +361,12 @@ export function generateChatReply(
       'case studies', 'case study', 'built', 'examples', 'demo', 'demos', 'repos', 'repositories', 'builds',
     ])
   ) {
-    return formatProjectsOverviewReply(data);
+    return finish(formatProjectsOverviewReply(data));
   }
 
   const matchedExperience = findMatchingExperience(queryTokens, data.experience);
   if (matchedExperience.length > 0) {
-    return formatExperienceReply(data, false, matchedExperience);
+    return finish(formatExperienceReply(data, false, matchedExperience));
   }
 
   if (
@@ -341,12 +374,12 @@ export function generateChatReply(
       'contact', 'email', 'mail', 'reach', 'message', 'github', 'linkedin', 'social', 'links', 'connect', 'talk',
     ])
   ) {
-    return formatContactReply(data);
+    return finish(formatContactReply(data), false);
   }
 
   const corpusReply = searchCorpusFallback(query, queryTokens, data);
   if (corpusReply) {
-    return wordCount >= 7 ? { ...corpusReply, shouldEscalateToAi: true } : corpusReply;
+    return finish(corpusReply, wantsAi || wordCount >= 3);
   }
 
   const fallbackActions: ChatAction[] = [
@@ -356,10 +389,15 @@ export function generateChatReply(
   if (safeHref(data.profile.resumeUrl, { httpsOrRootOnly: true })) {
     fallbackActions.push({ type: 'resume', label: 'Preview Resume' });
   }
-  return {
-    text: `I only answer questions based on ${firstName}'s portfolio — projects, architectures, tech stack, experience, and 486-hour OJT availability. Pick a topic below or reach out via Contact.`,
-    actions: fallbackActions,
-    followUps: getFollowUpsForContext(context, data),
-    shouldEscalateToAi: true,
-  };
+  return finalizeLocalReply(
+    {
+      text: `I only answer questions based on ${firstName}'s portfolio — projects, architectures, tech stack, experience, and freelance or post-grad availability. Pick a topic below or reach out via Contact.`,
+      actions: fallbackActions,
+      shouldEscalateToAi: true,
+      nextContext: context,
+    },
+    query,
+    data,
+    true
+  );
 }

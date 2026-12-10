@@ -14,6 +14,7 @@ import {
   hasTerm,
   shortProjectTitle,
   STOP_WORDS,
+  stripTrailingPeriod,
   type ChatConversationContext,
   type ChatResponse,
 } from './chatTypes';
@@ -92,11 +93,7 @@ export function searchCorpusFallback(
   if (tokens.length === 0) return null;
 
   const matchedProjects = data.projects.filter((project) => {
-    const galleryCorpus = (project.gallery ?? []).flatMap((g) => [
-      g.label,
-      g.caption ?? '',
-    ]);
-    const corpus = [
+    const coreCorpus = [
       project.title,
       project.category,
       project.summary,
@@ -105,12 +102,13 @@ export function searchCorpusFallback(
       project.outcome,
       ...project.stack,
       ...project.highlights,
-      ...galleryCorpus,
       project.walkthroughUrl ? 'walkthrough video demo' : '',
     ]
       .join(' ')
       .toLowerCase();
-    return tokens.some((token) => hasTerm(corpus, token));
+    const coreHits = tokens.filter((token) => hasTerm(coreCorpus, token)).length;
+    const minRequired = tokens.length >= 3 ? 2 : 1;
+    return coreHits >= minRequired;
   });
 
   if (matchedProjects.length > 0) {
@@ -125,7 +123,7 @@ export function searchCorpusFallback(
     return {
       text: `Related case studies for "${query.trim()}":\n\n${matchedProjects
         .slice(0, 3)
-        .map((p) => `• ${p.title} (${p.category}) — ${p.outcome}.`)
+        .map((p) => `• ${p.title} (${p.category}) — ${stripTrailingPeriod(p.outcome)}.`)
         .join('\n')}`,
       actions: matchedProjects.slice(0, 3).map((p) => ({
         type: 'project',

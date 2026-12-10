@@ -26,6 +26,8 @@ export type ChatAction =
 
 export interface ChatConversationContext {
   lastProjectId?: string;
+  lastAspect?: 'overview' | 'stack' | 'details' | 'architecture' | 'links';
+  lastQuery?: string;
   lastTopic?:
     | 'project'
     | 'stack'
@@ -135,11 +137,9 @@ const NON_PROJECT_FUZZY_WORDS = new Set([
 
 const SKILL_ALIASES: Record<string, string[]> = {
   typescript: ['typescript', 'ts'],
-  'javascript (es2024)': [
-    'javascript', 'es2024', 'js', 'react', 'node.js', 'inertia.js', 'three.js',
-  ],
-  'php 8.2+': ['php', 'php 8.2', 'php 8.3', 'laravel', 'laravel 12', 'laravel 13'],
-  sql: ['sql', 'postgresql', 'mysql', 'relational', 'fifo'],
+  'javascript (es2024)': ['javascript', 'es2024', 'js'],
+  'php 8.2+': ['php', 'php 8.2', 'php 8.3'],
+  sql: ['sql', 'relational'],
   'html5 & css3': ['html', 'html5', 'css', 'css3'],
   'react 18/19': ['react', 'react 18', 'react 19'],
   'next.js': ['next.js', 'nextjs', 'next.js 15', 'next.js 16'],
@@ -150,16 +150,53 @@ const SKILL_ALIASES: Record<string, string[]> = {
   'laravel 12': ['laravel', 'laravel 12', 'laravel 13', 'spatie', 'sanctum', 'rbac'],
   'node.js / express': ['node.js', 'nodejs', 'node', 'express', 'vite'],
   'postgresql (neon)': ['postgresql', 'postgres', 'psql', 'neon'],
-  mysql: ['mysql', 'sql', 'relational', 'laravel', 'migrations'],
+  mysql: ['mysql'],
   'supabase real-time': ['supabase', 'supabase real-time', 'realtime'],
   'git & github': ['git', 'git workflow'],
   'vercel serverless': ['vercel', 'vercel serverless', 'vercel blob'],
-  'phpunit / playwright': [
-    'phpunit', 'playwright', 'testing', 'tests', 'test suites', 'assertions', 'dole',
-  ],
+  'phpunit / playwright': ['phpunit', 'playwright', 'testing', 'test suites'],
   'paymongo & lalamove apis': ['paymongo', 'lalamove', 'webhooks', 'recharts'],
   'electron & vs code api': ['electron', 'vs code', 'vscode', 'xterm.js'],
 };
+
+const TAGALOG_OR_TAGLISH_TERMS = [
+  'ano', 'paano', 'bakit', 'kaya', 'pwede', 'puwede', 'meron', 'siya', 'niya',
+  'gumawa', 'tungkol', 'magkano', 'kailan', 'saan', 'pinaka', 'alin', 'sino',
+  'naman', 'lang', 'mga', 'kumusta', 'kamusta',
+];
+
+const ANALYTICAL_PHRASES = [
+  'how does', 'how did', 'why did', 'why does', 'explain', 'walk me through',
+  'tell me more', 'elaborate', 'go deeper', 'can he', 'could he', 'would he',
+  'can kurt', 'is kurt', 'instead of', 'better than', 'tradeoff', 'trade-off',
+  'pros and cons', 'recommend', 'what makes', 'biggest challenge', 'hardest part',
+  'deep dive', 'in detail',
+];
+
+const DEEP_TECHNICAL_TERMS = [
+  'webhook', 'webhooks', 'hmac', 'acid', 'etag', 'fifo', 'rbac', 'pty',
+  'ansi', 'compaction', 'webgl', 'glb', 'gltf', 'payroll', 'cashier',
+  'multi-tenant', 'single-device', 'optimistic', 'spatie', 'sanctum',
+  'worktree', 'blackboard', 'paymongo', 'lalamove', 'ics', 'csv',
+  'recharts', 'xterm', 'websocket', 'websockets', 'subagent', 'hallucination',
+  'reliance', 'cooperative',
+];
+
+export function stripTrailingPeriod(value: string): string {
+  return value.trim().replace(/\.+$/, '');
+}
+
+export function shouldEscalateQueryToAi(
+  queryLower: string,
+  wordCount: number
+): boolean {
+  if (hasAnyKeyword(queryLower, TAGALOG_OR_TAGLISH_TERMS)) return true;
+  if (hasAnyKeyword(queryLower, ANALYTICAL_PHRASES)) return true;
+  if (hasAnyKeyword(queryLower, DEEP_TECHNICAL_TERMS)) return true;
+  if (wordCount >= 8) return true;
+  if (queryLower.includes('?') && wordCount >= 5) return true;
+  return false;
+}
 
 function escapeRegExp(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -213,12 +250,16 @@ export function levenshteinDistance(a: string, b: string): number {
 }
 
 function isFuzzyWordMatch(queryWord: string, targetWord: string): boolean {
-  if (queryWord.length < 4 || targetWord.length < 4) return false;
+  if (queryWord.length < 5 || targetWord.length < 5) return false;
   if (queryWord === targetWord) return true;
   if (queryWord.length >= 5 && targetWord.startsWith(queryWord)) return true;
 
-  const maxDist = Math.max(queryWord.length, targetWord.length) >= 7 ? 2 : 1;
+  const maxLen = Math.max(queryWord.length, targetWord.length);
+  const maxDist = maxLen >= 8 ? 2 : 1;
   if (Math.abs(queryWord.length - targetWord.length) > maxDist) return false;
+  if (maxDist === 1 && maxLen <= 6 && queryWord[0] !== targetWord[0]) {
+    return false;
+  }
   return levenshteinDistance(queryWord, targetWord) <= maxDist;
 }
 
@@ -279,7 +320,14 @@ export function buildSkillCatalog(data: PortfolioData): SkillCatalogEntry[] {
 
   for (const project of data.projects) {
     for (const tech of project.stack) {
-      register(tech, null);
+      const normalized = tech.trim().toLowerCase();
+      if (!normalized) continue;
+      const alreadyCovered = Array.from(entries.values()).some((entry) =>
+        entry.terms.includes(normalized)
+      );
+      if (!alreadyCovered) {
+        register(tech, null);
+      }
     }
   }
 
