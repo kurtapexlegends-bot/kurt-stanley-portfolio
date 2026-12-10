@@ -1,11 +1,11 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="dark">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="color-scheme" content="light dark" />
-    <meta name="theme-color" content="#FCFCFB" />
-    <script>try{var s=localStorage.getItem('color-scheme');if(s==='light'||s==='dark'){var m=document.querySelector('meta[name="color-scheme"]');if(m)m.content=s;}var d=s==='dark'||(s!=='light'&&window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.classList.toggle('dark',d);document.documentElement.classList.toggle('light',!d);var t=document.querySelector('meta[name="theme-color"]');if(t)t.content=d?'#09090B':'#FCFCFB';}catch(e){}</script>
+    <meta name="color-scheme" content="dark light" />
+    <meta name="theme-color" content="#09090B" />
+    <script>try{var s=localStorage.getItem('color-scheme');var d=s==='light'?false:s==='system'?!!(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches):true;var m=document.querySelector('meta[name="color-scheme"]');if(m)m.content=s==='system'?'dark light':d?'dark':'light';document.documentElement.classList.toggle('dark',d);document.documentElement.classList.toggle('light',!d);var t=document.querySelector('meta[name="theme-color"]');if(t)t.content=d?'#09090B':'#FCFCFB';}catch(e){document.documentElement.classList.add('dark');}</script>
     <title>Kurt Stanley — Full-Stack Web Developer</title>
     <meta
       name="description"

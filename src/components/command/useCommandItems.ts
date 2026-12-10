@@ -177,7 +177,12 @@ export function useCommandItems({
       id: 'action-toggle-theme',
       group: 'Quick Actions',
       label: resolved === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode',
-      subtitle: override ? 'Manual override' : 'Following system',
+      subtitle:
+        override === 'system'
+          ? `Following system (${system})`
+          : resolved === 'dark'
+            ? 'Dark (default)'
+            : 'Light',
       keywords: 'theme dark mode light appearance color scheme toggle',
       icon: resolved === 'dark' ? Sun : Moon,
       run: () => {
@@ -186,7 +191,7 @@ export function useCommandItems({
       },
     });
 
-    if (override !== null) {
+    if (override !== 'system') {
       items.push({
         id: 'action-system-theme',
         group: 'Quick Actions',

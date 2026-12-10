@@ -4,7 +4,7 @@
   "description": "Full-stack web developer engineering multi-tenant ERPs, production web apps, and AI developer tools.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#FCFCFB",
+  "background_color": "#09090B",
   "theme_color": "#09090B",
   "icons": [
     {

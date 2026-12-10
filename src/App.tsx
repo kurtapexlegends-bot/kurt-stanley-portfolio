@@ -16,7 +16,7 @@ import {
   clearProjectQueryParam, getInitialProjectId, isKurtAccessPath, mapServiceToInquiryType,
 } from './utils/appRouting';
 import { scrollToContactMessage } from './utils/scrollToSection';
-import { useColorScheme } from './utils/theme';
+import { useColorSchemeSync } from './utils/theme';
 import { toast } from './utils/toast';
 import { trackEvent } from './utils/analytics';
 
@@ -48,7 +48,7 @@ const ProdInquiriesPortal = !import.meta.env.DEV
   : null;
 
 export default function App() {
-  useColorScheme();
+  useColorSchemeSync();
   const { data } = usePortfolio();
   const [pathname, setPathname] = useState(() => window.location.pathname);
   const [unlocked, setUnlocked] = useState(false);
