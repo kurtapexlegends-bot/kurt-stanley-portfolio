@@ -46,7 +46,8 @@ export function useContactFormValidation(
   formRef: RefObject<HTMLFormElement | null>,
   isFormVisible: boolean,
   announceTimerRef: { current: number | undefined },
-  setAnnouncement: (text: string) => void
+  setAnnouncement: (text: string) => void,
+  rebindKey?: string
 ): void {
   const announcedFieldRef = useRef<HTMLElement | null>(null);
 
@@ -212,5 +213,5 @@ export function useContactFormValidation(
       form.removeEventListener('input', onInput);
       form.removeEventListener('invalid', onInvalid, true);
     };
-  }, [formRef, isFormVisible, announceTimerRef, setAnnouncement]);
+  }, [formRef, isFormVisible, announceTimerRef, setAnnouncement, rebindKey]);
 }

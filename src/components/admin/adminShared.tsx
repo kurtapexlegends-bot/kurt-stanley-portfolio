@@ -228,6 +228,18 @@ export function validatePortfolioDraft(
   ) {
     errors['contact.linkedinUrl'] = 'Enter a valid https:// or http:// URL.';
   }
+  if (
+    (data.contact.facebookUrl ?? '').trim() &&
+    !isExternalHttpUrl(data.contact.facebookUrl ?? '')
+  ) {
+    errors['contact.facebookUrl'] = 'Enter a valid https:// or http:// URL.';
+  }
+  if (
+    (data.contact.instagramUrl ?? '').trim() &&
+    !isExternalHttpUrl(data.contact.instagramUrl ?? '')
+  ) {
+    errors['contact.instagramUrl'] = 'Enter a valid https:// or http:// URL.';
+  }
 
   return errors;
 }

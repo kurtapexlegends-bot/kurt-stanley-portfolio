@@ -88,6 +88,8 @@ export interface PortfolioData {
     formEndpoint: string;
     githubUrl: string;
     linkedinUrl: string;
+    facebookUrl?: string;
+    instagramUrl?: string;
   };
 }
 
@@ -247,49 +249,32 @@ function sanitizeProfile(
 function sanitizeContact(
   raw: unknown
 ): { ok: true; data: PortfolioData['contact'] } | { ok: false; error: string } {
-  if (!isPlainObject(raw)) {
-    return { ok: false, error: 'Invalid contact section.' };
-  }
+  if (!isPlainObject(raw)) return { ok: false, error: 'Invalid contact section.' };
   if (
-    !isNonEmptyString(raw.heading) ||
-    !isNonEmptyString(raw.subtext) ||
-    !isNonEmptyString(raw.email) ||
-    !EMAIL_REGEX.test(raw.email.trim()) ||
-    !isString(raw.formEndpoint) ||
-    !isString(raw.githubUrl) ||
-    !isString(raw.linkedinUrl)
+    !isNonEmptyString(raw.heading) || !isNonEmptyString(raw.subtext) ||
+    !isNonEmptyString(raw.email) || !EMAIL_REGEX.test(raw.email.trim()) ||
+    !isString(raw.formEndpoint) || !isString(raw.githubUrl) || !isString(raw.linkedinUrl)
   ) {
     return { ok: false, error: 'Contact contains missing or invalid fields.' };
   }
-
   const safeEndpoint = sanitizeOptionalUrl(raw.formEndpoint, getSafeFormEndpoint);
   if (!safeEndpoint.ok) {
     return { ok: false, error: 'Contact formEndpoint must be an https:// URL or root path (/...).' };
   }
-
-  const safeGithub = sanitizeOptionalUrl(raw.githubUrl, (v) =>
-    isExternalHttpUrl(v) ? safeHref(v) : ''
-  );
-  if (!safeGithub.ok) {
-    return { ok: false, error: 'Contact githubUrl must be a valid http(s):// URL.' };
+  const checkExt = (v: unknown) =>
+    v === undefined ? { ok: true as const, value: '' } : sanitizeOptionalUrl(v, (u) => (isExternalHttpUrl(u) ? safeHref(u) : ''));
+  const [safeGithub, safeLinkedin, safeFacebook, safeInstagram] = [
+    checkExt(raw.githubUrl), checkExt(raw.linkedinUrl), checkExt(raw.facebookUrl), checkExt(raw.instagramUrl),
+  ];
+  if (!safeGithub.ok || !safeLinkedin.ok || !safeFacebook.ok || !safeInstagram.ok) {
+    return { ok: false, error: 'Contact social URLs must be valid http(s):// URLs.' };
   }
-
-  const safeLinkedin = sanitizeOptionalUrl(raw.linkedinUrl, (v) =>
-    isExternalHttpUrl(v) ? safeHref(v) : ''
-  );
-  if (!safeLinkedin.ok) {
-    return { ok: false, error: 'Contact linkedinUrl must be a valid http(s):// URL.' };
-  }
-
   return {
     ok: true,
     data: {
-      heading: raw.heading,
-      subtext: raw.subtext,
-      email: raw.email,
-      formEndpoint: safeEndpoint.value ?? '',
-      githubUrl: safeGithub.value ?? '',
-      linkedinUrl: safeLinkedin.value ?? '',
+      heading: raw.heading, subtext: raw.subtext, email: raw.email,
+      formEndpoint: safeEndpoint.value ?? '', githubUrl: safeGithub.value ?? '',
+      linkedinUrl: safeLinkedin.value ?? '', facebookUrl: safeFacebook.value ?? '', instagramUrl: safeInstagram.value ?? '',
     },
   };
 }

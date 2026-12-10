@@ -30,25 +30,49 @@ export function ContactFallbackView({
 }: ContactFallbackViewProps) {
   if (status === 'sent') {
     return (
-      <div className="space-y-4 py-6">
+      <div className="space-y-5 py-4">
         <div className="inline-flex h-9 w-9 items-center justify-center rounded-md bg-zinc-950 text-white dark:bg-zinc-100 dark:text-zinc-950">
           <Check className="h-4 w-4" aria-hidden="true" />
         </div>
-        <h3
-          ref={statusHeadingRef}
-          tabIndex={-1}
-          className="text-lg font-medium text-zinc-950 dark:text-zinc-50"
-        >
-          Message sent
-        </h3>
-        <p className="text-sm text-zinc-600 dark:text-zinc-400">
-          Thanks, {submitted?.name}. Your message has been delivered and I will
-          get back to you within one business day.
-        </p>
+        <div>
+          <h3
+            ref={statusHeadingRef}
+            tabIndex={-1}
+            className="text-lg font-medium tracking-[-0.015em] text-zinc-950 dark:text-zinc-50"
+          >
+            Message sent
+          </h3>
+          <p className="mt-1.5 text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
+            Thanks, {submitted?.name}. Your message has been delivered and I will
+            get back to you within 24 hours.
+          </p>
+        </div>
+
+        {submitted && (
+          <dl className="grid grid-cols-1 gap-2 rounded-md bg-[#FCFCFB] p-3.5 text-xs ring-1 ring-zinc-950/[0.08] dark:bg-[#0B0B0E] dark:ring-white/[0.09] sm:grid-cols-2">
+            <div>
+              <dt className="font-mono text-[10px] uppercase tracking-[0.08em] text-zinc-500 dark:text-zinc-400">
+                Topic
+              </dt>
+              <dd className="mt-0.5 font-medium text-zinc-900 dark:text-zinc-100">
+                {submitted.inquiryType}
+              </dd>
+            </div>
+            <div>
+              <dt className="font-mono text-[10px] uppercase tracking-[0.08em] text-zinc-500 dark:text-zinc-400">
+                Reply to
+              </dt>
+              <dd className="mt-0.5 truncate font-mono text-zinc-900 dark:text-zinc-100">
+                {submitted.email}
+              </dd>
+            </div>
+          </dl>
+        )}
+
         <button
           type="button"
           onClick={onResetForm}
-          className="inline-flex min-h-[44px] items-center rounded-md bg-white px-4 py-2 text-xs font-medium text-zinc-950 ring-1 ring-zinc-950/[0.1] transition-[color,background-color,box-shadow,transform] duration-150 ease-out hover:bg-zinc-50 hover:ring-zinc-950/25 active:scale-[0.98] dark:bg-[#09090B] dark:text-zinc-100 dark:ring-white/[0.12] dark:hover:bg-zinc-900 dark:hover:ring-white/25"
+          className="inline-flex min-h-[44px] items-center rounded-md bg-white px-4 py-2 text-xs font-medium text-zinc-950 ring-1 ring-zinc-950/[0.1] transition-[color,background-color,box-shadow,transform] duration-150 ease-out hover:bg-zinc-50 hover:ring-zinc-950/25 active:scale-[0.98] dark:bg-[#141417] dark:text-zinc-100 dark:ring-white/[0.12] dark:hover:bg-[#1C1C21] dark:hover:ring-white/25"
         >
           Send another message
         </button>

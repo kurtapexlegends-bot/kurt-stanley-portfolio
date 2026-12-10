@@ -10,7 +10,11 @@ import { useReveal } from '../hooks/useReveal';
 import { copyTextToClipboard } from '../utils/clipboard';
 import { toast } from '../utils/toast';
 import { getSafeFormEndpoint, safeHref, safeMailto } from '../utils/url';
-import { ContactDirectInfo, type CopyState } from './contact/ContactDirectInfo';
+import {
+  buildSocialLinks,
+  ContactDirectInfo,
+  type CopyState,
+} from './contact/ContactDirectInfo';
 import { ContactFallbackView } from './contact/ContactFallbackView';
 import { ContactInquiryForm } from './contact/ContactInquiryForm';
 import {
@@ -53,8 +57,7 @@ export function ContactSection({ prefillInquiry }: ContactSectionProps) {
 
   const [emailCopyState, setEmailCopyState] = useState<CopyState>('idle');
   const [inquiryCopyState, setInquiryCopyState] = useState<CopyState>('idle');
-  const [mobileTab, setMobileTab] = useState<'direct' | 'form'>('direct');
-  const [isMobileTabs, setIsMobileTabs] = useState(false);
+  const [prefillSourceLabel, setPrefillSourceLabel] = useState<string | null>(null);
   const [status, setStatus] = useState<FormStatus>('idle');
   useLayoutEffect(() => {
     statusRef.current = status;
@@ -69,8 +72,12 @@ export function ContactSection({ prefillInquiry }: ContactSectionProps) {
   const [message, setMessage] = useState('');
 
   const firstName = profile.name.trim().split(/\s+/)[0] || 'there';
-  const githubHref = safeHref(contact.githubUrl);
-  const linkedinHref = safeHref(contact.linkedinUrl);
+  const socials = buildSocialLinks({
+    githubHref: safeHref(contact.githubUrl),
+    linkedinHref: safeHref(contact.linkedinUrl),
+    facebookHref: safeHref(contact.facebookUrl ?? ''),
+    instagramHref: safeHref(contact.instagramUrl ?? ''),
+  });
   const endpointHref = getSafeFormEndpoint(contact.formEndpoint);
   const hasDirectEndpoint = Boolean(endpointHref);
 
@@ -84,17 +91,7 @@ export function ContactSection({ prefillInquiry }: ContactSectionProps) {
   };
 
   useEffect(() => {
-    if (typeof window === 'undefined' || !window.matchMedia) return;
-    const mq = window.matchMedia('(max-width: 767px)');
-    const sync = () => setIsMobileTabs(mq.matches);
-    sync();
-    mq.addEventListener('change', sync);
-    return () => mq.removeEventListener('change', sync);
-  }, []);
-
-  useEffect(() => {
     if (!prefillInquiry) return;
-    setMobileTab('form');
     const wasSent = statusRef.current === 'sent';
     abortInFlightSubmit();
     setStatus('idle');
@@ -104,6 +101,7 @@ export function ContactSection({ prefillInquiry }: ContactSectionProps) {
     if (INQUIRY_OPTIONS.includes(prefillInquiry.type)) {
       setInquiryType(prefillInquiry.type);
     }
+    setPrefillSourceLabel(prefillInquiry.serviceTitle);
     setMessage((prev) =>
       wasSent ||
       prev.trim() === '' ||
@@ -131,6 +129,9 @@ export function ContactSection({ prefillInquiry }: ContactSectionProps) {
         } else {
           msgEl.removeAttribute('aria-describedby');
         }
+      }
+      if (!nameInputRef.current?.value.trim()) {
+        nameInputRef.current?.focus({ preventScroll: true });
       }
     });
   }, [prefillInquiry]);
@@ -298,22 +299,35 @@ export function ContactSection({ prefillInquiry }: ContactSectionProps) {
 
       if (abortControllerRef.current !== controller) return;
       if (!response.ok) {
-        throw new Error(`Server returned ${response.status}`);
+        const errBody = (await response.json().catch(() => null)) as
+          | { error?: unknown }
+          | null;
+        const serverMsg =
+          typeof errBody?.error === 'string' && errBody.error.trim()
+            ? errBody.error.trim()
+            : '';
+        throw new Error(serverMsg || `Server returned ${response.status}`);
       }
       setName('');
       setEmail('');
       setInquiryType(INQUIRY_OPTIONS[0]);
       setMessage('');
+      setPrefillSourceLabel(null);
       setStatus('sent');
       toast.success('Inquiry sent', {
         id: 'contact-submit',
         description: `${firstName} will reply shortly.`,
       });
-    } catch {
+    } catch (err) {
       if (abortControllerRef.current !== controller) return;
-      setErrorMessage(
-        'Direct delivery failed. You can still open your email app or copy the formatted message below.'
-      );
+      const specificReason =
+        err instanceof Error &&
+        err.message &&
+        !err.message.startsWith('Server returned') &&
+        err.name !== 'AbortError'
+          ? `${err.message} You can still open your email app or copy the formatted message below.`
+          : 'Direct delivery failed. You can still open your email app or copy the formatted message below.';
+      setErrorMessage(specificReason);
       setStatus('error');
       toast.error('Direct delivery failed', {
         id: 'contact-submit',
@@ -333,12 +347,18 @@ export function ContactSection({ prefillInquiry }: ContactSectionProps) {
     setEmail('');
     setInquiryType(INQUIRY_OPTIONS[0]);
     setMessage('');
+    setPrefillSourceLabel(null);
     setSubmitted(null);
     setErrorMessage('');
     setStatus('idle');
     window.requestAnimationFrame(() => {
       nameInputRef.current?.focus();
     });
+  };
+
+  const handleDismissPrefill = () => {
+    setPrefillSourceLabel(null);
+    setMessage('');
   };
 
   const handleEditMessage = () => {
@@ -358,7 +378,7 @@ export function ContactSection({ prefillInquiry }: ContactSectionProps) {
     : directMailHref;
 
   return (
-    <section id="contact" className="section-deferred [--section-intrinsic-h:540px] relative overflow-x-clip bg-[#FCFCFB] py-12 dark:bg-[#09090B] sm:py-20">
+    <section id="contact" className="section-deferred [--section-intrinsic-h:480px] relative scroll-mt-16 overflow-x-clip bg-[#FCFCFB] py-12 dark:bg-[#09090B] sm:scroll-mt-20 sm:py-20">
       <span
         aria-hidden="true"
         className="scroll-divider-draw pointer-events-none absolute top-0 right-0 left-0 h-px bg-zinc-950/[0.08] dark:bg-white/[0.09]"
@@ -366,30 +386,22 @@ export function ContactSection({ prefillInquiry }: ContactSectionProps) {
       <div className="mx-auto max-w-5xl px-5 sm:px-6 xl:max-w-6xl xl:px-8 2xl:max-w-[1320px]">
         <div
           ref={revealRef}
-          className="grid grid-cols-1 gap-8 md:grid-cols-12 md:items-start md:gap-8 lg:gap-12 xl:gap-14"
+          className="grid grid-cols-1 gap-6 sm:gap-8 lg:grid-cols-12 lg:items-stretch lg:gap-12 xl:gap-14"
         >
           <ContactDirectInfo
             heading={contact.heading}
             subtext={contact.subtext}
             email={contact.email}
             directMailHref={directMailHref}
-            githubHref={githubHref}
-            linkedinHref={linkedinHref}
+            socials={socials}
             emailCopyState={emailCopyState}
             onCopyEmail={handleCopyEmail}
-            mobileTab={mobileTab}
-            onMobileTabChange={setMobileTab}
-            isMobileTabs={isMobileTabs}
             isVisible={isVisible}
           />
 
           <div
             id="contact-panel-form"
-            role={isMobileTabs ? 'tabpanel' : undefined}
-            aria-labelledby={isMobileTabs ? 'contact-tab-form' : undefined}
-            className={`surface-card scroll-converge-trail ${isVisible ? 'reveal-visible' : ''} ${
-              mobileTab === 'direct' ? 'hidden md:block' : 'block'
-            } rounded-lg bg-white p-5 ring-1 ring-zinc-950/[0.085] dark:bg-[#111113] dark:ring-white/[0.11] sm:p-6 md:col-span-7 lg:col-span-8 lg:p-8`}
+            className={`surface-card scroll-converge-trail ${isVisible ? 'reveal-visible' : ''} rounded-lg bg-white p-4 ring-1 ring-zinc-950/[0.085] dark:bg-[#111113] dark:ring-white/[0.11] sm:p-6 lg:col-span-7 lg:p-7`}
           >
             <div aria-live="polite" className="sr-only">
               {announcement}
@@ -420,6 +432,8 @@ export function ContactSection({ prefillInquiry }: ContactSectionProps) {
                 message={message}
                 isSubmitting={status === 'submitting'}
                 hasDirectEndpoint={hasDirectEndpoint}
+                prefillSourceLabel={prefillSourceLabel}
+                onDismissPrefill={handleDismissPrefill}
                 onNameChange={setName}
                 onEmailChange={setEmail}
                 onInquiryTypeChange={setInquiryType}

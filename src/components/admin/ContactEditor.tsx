@@ -211,6 +211,58 @@ export function ContactEditor({
               inputId="contact-linkedin-input"
             />
           </div>
+          <div>
+            <label htmlFor="contact-facebook-input" className={LABEL_CLASS}>
+              Facebook URL
+            </label>
+            <input
+              id="contact-facebook-input"
+              type="url"
+              placeholder="https://facebook.com/username"
+              value={contact.facebookUrl ?? ''}
+              onChange={(e) => update('facebookUrl', e.target.value)}
+              aria-invalid={Boolean(errors['contact.facebookUrl'])}
+              aria-describedby={
+                errors['contact.facebookUrl']
+                  ? 'contact-facebook-input-error'
+                  : undefined
+              }
+              className={getAdminInputClass(
+                Boolean(errors['contact.facebookUrl']),
+                'font-mono text-xs'
+              )}
+            />
+            <AdminFieldError
+              error={errors['contact.facebookUrl']}
+              inputId="contact-facebook-input"
+            />
+          </div>
+          <div>
+            <label htmlFor="contact-instagram-input" className={LABEL_CLASS}>
+              Instagram URL
+            </label>
+            <input
+              id="contact-instagram-input"
+              type="url"
+              placeholder="https://instagram.com/username"
+              value={contact.instagramUrl ?? ''}
+              onChange={(e) => update('instagramUrl', e.target.value)}
+              aria-invalid={Boolean(errors['contact.instagramUrl'])}
+              aria-describedby={
+                errors['contact.instagramUrl']
+                  ? 'contact-instagram-input-error'
+                  : undefined
+              }
+              className={getAdminInputClass(
+                Boolean(errors['contact.instagramUrl']),
+                'font-mono text-xs'
+              )}
+            />
+            <AdminFieldError
+              error={errors['contact.instagramUrl']}
+              inputId="contact-instagram-input"
+            />
+          </div>
         </div>
       </div>
     </div>
