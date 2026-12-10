@@ -387,9 +387,9 @@ export function ContactSection({ prefillInquiry }: ContactSectionProps) {
             id="contact-panel-form"
             role={isMobileTabs ? 'tabpanel' : undefined}
             aria-labelledby={isMobileTabs ? 'contact-tab-form' : undefined}
-            className={`scroll-converge-trail ${isVisible ? 'reveal-visible' : ''} ${
+            className={`surface-card scroll-converge-trail ${isVisible ? 'reveal-visible' : ''} ${
               mobileTab === 'direct' ? 'hidden md:block' : 'block'
-            } rounded-lg bg-white p-5 ring-1 ring-zinc-950/[0.07] dark:bg-[#111113] dark:ring-white/[0.1] sm:p-6 md:col-span-7 lg:col-span-8 lg:p-8`}
+            } rounded-lg bg-white p-5 ring-1 ring-zinc-950/[0.085] dark:bg-[#111113] dark:ring-white/[0.11] sm:p-6 md:col-span-7 lg:col-span-8 lg:p-8`}
           >
             <div aria-live="polite" className="sr-only">
               {announcement}

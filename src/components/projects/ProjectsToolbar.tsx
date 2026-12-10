@@ -152,7 +152,7 @@ export function ProjectsToolbar({
             ref={filterBarRef}
             role="group"
             aria-label="Filter projects by category"
-            className="relative inline-flex w-fit flex-nowrap gap-0.5 rounded-lg bg-white p-1 ring-1 ring-zinc-950/[0.08] dark:bg-[#111113] dark:ring-white/[0.1]"
+            className="relative inline-flex w-fit flex-nowrap gap-0.5 rounded-lg bg-zinc-950/[0.04] p-1 ring-1 ring-zinc-950/[0.08] dark:bg-white/[0.045] dark:ring-white/[0.1]"
           >
             <span
               ref={filterPillRef}
@@ -207,10 +207,10 @@ export function ProjectsToolbar({
                 setSearchOpen(true);
               }
             }}
-            className={`inline-flex h-9 w-9 items-center justify-center rounded-lg transition-[color,background-color,transform] duration-150 active:scale-[0.95] motion-reduce:transition-none motion-reduce:transform-none ${
+            className={`inline-flex h-9 w-9 items-center justify-center rounded-lg transition-[color,background-color,box-shadow,transform] duration-150 active:scale-[0.95] motion-reduce:transition-none motion-reduce:transform-none ${
               isSearchVisible
                 ? 'bg-zinc-950 text-white dark:bg-zinc-100 dark:text-zinc-950'
-                : 'bg-white text-zinc-600 ring-1 ring-zinc-950/[0.08] hover:text-zinc-950 dark:bg-[#111113] dark:text-zinc-400 dark:ring-white/[0.1] dark:hover:text-zinc-50'
+                : 'surface-card bg-white text-zinc-600 ring-1 ring-zinc-950/[0.09] hover:bg-zinc-50 hover:text-zinc-950 hover:ring-zinc-950/20 dark:bg-[#141417] dark:text-zinc-400 dark:ring-white/[0.11] dark:hover:bg-[#1C1C21] dark:hover:text-zinc-50 dark:hover:ring-white/25'
             }`}
           >
             <Search className="h-3.5 w-3.5" aria-hidden="true" />
@@ -219,7 +219,7 @@ export function ProjectsToolbar({
           <div
             role="group"
             aria-label="Project view mode"
-            className="inline-flex items-center gap-0.5 rounded-lg bg-white p-1 ring-1 ring-zinc-950/[0.08] dark:bg-[#111113] dark:ring-white/[0.1]"
+            className="inline-flex items-center gap-0.5 rounded-lg bg-zinc-950/[0.04] p-1 ring-1 ring-zinc-950/[0.08] dark:bg-white/[0.045] dark:ring-white/[0.1]"
           >
             <button
               type="button"

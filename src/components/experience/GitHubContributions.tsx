@@ -254,7 +254,7 @@ export const GitHubContributions = memo(function GitHubContributions({
       </div>
 
       <div
-        className={`scroll-build-aperture relative rounded-lg bg-white p-4 ring-1 ring-zinc-950/[0.08] dark:bg-[#111113] dark:ring-white/[0.1] sm:p-5 ${
+        className={`surface-card scroll-build-aperture relative rounded-lg bg-white p-4 ring-1 ring-zinc-950/[0.085] dark:bg-[#111113] dark:ring-white/[0.11] sm:p-5 ${
           isVisible ? 'reveal-visible' : ''
         }`}
       >

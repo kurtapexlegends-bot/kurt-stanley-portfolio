@@ -2,10 +2,10 @@ import { memo, useEffect, useRef } from 'react';
 import type { ContributionDay, ContributionLevel } from '../../utils/githubClient';
 
 export const LEVEL_CLASSES: Record<ContributionLevel, string> = {
-  0: 'bg-zinc-950/[0.05] dark:bg-white/[0.06]',
-  1: 'bg-zinc-950/[0.18] dark:bg-zinc-100/[0.22]',
-  2: 'bg-zinc-950/[0.40] dark:bg-zinc-100/[0.45]',
-  3: 'bg-zinc-950/[0.68] dark:bg-zinc-100/[0.72]',
+  0: 'bg-zinc-950/[0.045] ring-1 ring-inset ring-zinc-950/[0.05] dark:bg-white/[0.055] dark:ring-white/[0.06]',
+  1: 'bg-zinc-950/[0.18] ring-1 ring-inset ring-zinc-950/[0.06] dark:bg-zinc-100/[0.22] dark:ring-white/[0.07]',
+  2: 'bg-zinc-950/[0.42] ring-1 ring-inset ring-zinc-950/[0.06] dark:bg-zinc-100/[0.46] dark:ring-white/[0.08]',
+  3: 'bg-zinc-950/[0.70] dark:bg-zinc-100/[0.74]',
   4: 'bg-zinc-950 dark:bg-zinc-100',
 };
 

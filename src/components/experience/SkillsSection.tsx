@@ -86,7 +86,7 @@ export const SkillsSection = memo(function SkillsSection({
         <div
           role="group"
           aria-label="Skills display layout"
-          className="inline-flex shrink-0 rounded-md bg-white p-0.5 ring-1 ring-zinc-950/[0.08] dark:bg-[#111113] dark:ring-white/[0.1]"
+          className="inline-flex shrink-0 rounded-md bg-zinc-950/[0.04] p-0.5 ring-1 ring-zinc-950/[0.08] dark:bg-white/[0.045] dark:ring-white/[0.1]"
         >
           <button
             type="button"
@@ -128,7 +128,7 @@ export const SkillsSection = memo(function SkillsSection({
           {groups.map((group) => (
             <div
               key={group.category}
-              className="scroll-build-row relative rounded-lg bg-white p-5 ring-1 ring-zinc-950/[0.08] dark:bg-[#111113] dark:ring-white/[0.1]"
+              className="surface-card scroll-build-row relative rounded-lg bg-white p-5 ring-1 ring-zinc-950/[0.085] dark:bg-[#111113] dark:ring-white/[0.11]"
             >
               <div className="flex items-center justify-between gap-2 border-b border-zinc-950/[0.06] pb-3 dark:border-white/[0.08]">
                 <h4 className="font-mono text-[11px] uppercase tracking-[0.08em] text-zinc-600 dark:text-zinc-400">

@@ -144,7 +144,7 @@ export function HeroShowcase({
     <aside
       ref={asideRef}
       aria-label="Featured projects showcase"
-      className="overflow-hidden rounded-lg bg-white ring-1 ring-zinc-950/[0.08] dark:bg-[#111113] dark:ring-white/[0.1]"
+      className="surface-card overflow-hidden rounded-lg bg-white ring-1 ring-zinc-950/[0.085] dark:bg-[#111113] dark:ring-white/[0.11]"
       onPointerEnter={(e) => {
         if (e.pointerType === 'mouse') setIsPointerPaused(true);
       }}
@@ -240,7 +240,7 @@ export function HeroShowcase({
                     decoding="async"
                     fetchPriority={idx === 0 ? 'high' : 'low'}
                     onError={() => markProjectImageFailed(project.id)}
-                    className={`h-full w-full object-cover object-top transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.02] motion-reduce:transition-none motion-reduce:group-hover:scale-100 ${
+                    className={`h-full w-full object-cover object-top transition-[transform,filter] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.02] motion-reduce:transition-none motion-reduce:group-hover:scale-100 dark:brightness-[0.93] dark:contrast-[1.03] dark:group-hover:brightness-100 ${
                       idx === 0 ? 'hero-media-settle' : ''
                     }`}
                   />

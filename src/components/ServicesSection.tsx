@@ -219,7 +219,7 @@ export function ServicesSection({ onInquireService }: ServicesSectionProps) {
               ref={tablistRef}
               role="tablist"
               aria-label="Service capabilities"
-              className="relative grid w-full grid-cols-3 rounded-md bg-white p-1 ring-1 ring-zinc-950/[0.08] dark:bg-[#111113] dark:ring-white/[0.1] sm:inline-flex sm:w-auto"
+              className="relative grid w-full grid-cols-3 rounded-md bg-zinc-950/[0.04] p-1 ring-1 ring-zinc-950/[0.08] dark:bg-white/[0.045] dark:ring-white/[0.1] sm:inline-flex sm:w-auto"
             >
               <span
                 ref={activePillRef}
@@ -261,7 +261,7 @@ export function ServicesSection({ onInquireService }: ServicesSectionProps) {
 
         {activeService && (
           <div
-            className={`scroll-build-aperture mt-6 overflow-hidden rounded-lg bg-white ring-1 ring-zinc-950/[0.08] dark:bg-[#111113] dark:ring-white/[0.1] sm:mt-8 ${
+            className={`surface-card scroll-build-aperture mt-6 overflow-hidden rounded-lg bg-white ring-1 ring-zinc-950/[0.085] dark:bg-[#111113] dark:ring-white/[0.11] sm:mt-8 ${
               isVisible ? 'reveal-visible' : ''
             }`}
           >
@@ -333,9 +333,9 @@ export function ServicesSection({ onInquireService }: ServicesSectionProps) {
                                 className={`flex min-h-[44px] w-full items-center gap-3 rounded-md px-3.5 py-2 text-left text-[13px] leading-snug ring-1 transition-[color,background-color,box-shadow,transform] duration-150 active:scale-[0.99] motion-reduce:transition-none ${
                                   checked
                                     ? isHovered
-                                      ? 'bg-zinc-950/[0.03] text-zinc-950 ring-zinc-950/25 dark:bg-white/[0.04] dark:text-zinc-50 dark:ring-white/25'
-                                      : 'bg-[#FCFCFB] text-zinc-800 ring-zinc-950/[0.08] hover:ring-zinc-950/20 dark:bg-[#0D0D10] dark:text-zinc-200 dark:ring-white/[0.1]'
-                                    : 'bg-transparent text-zinc-400 line-through ring-zinc-950/[0.05] hover:text-zinc-600 dark:text-zinc-600 dark:ring-white/[0.06]'
+                                      ? 'bg-zinc-950/[0.035] text-zinc-950 ring-zinc-950/25 dark:bg-white/[0.05] dark:text-zinc-50 dark:ring-white/25'
+                                      : 'bg-[#FCFCFB] text-zinc-800 ring-zinc-950/[0.085] hover:ring-zinc-950/20 dark:bg-[#0D0D10] dark:text-zinc-200 dark:ring-white/[0.11]'
+                                    : 'bg-transparent text-zinc-500 line-through ring-zinc-950/[0.06] hover:text-zinc-700 dark:text-zinc-500 dark:ring-white/[0.08] dark:hover:text-zinc-300'
                                 }`}
                               >
                                 <span

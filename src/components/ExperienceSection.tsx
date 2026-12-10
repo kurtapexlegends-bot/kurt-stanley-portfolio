@@ -135,7 +135,12 @@ export function ExperienceSection({
               const isOpen = Boolean(expandedKeys[stateKey]);
 
               return (
-                <article key={stateKey} className="relative">
+                <article
+                  key={stateKey}
+                  className={`relative transition-colors duration-200 motion-reduce:transition-none ${
+                    isOpen ? 'bg-zinc-950/[0.018] dark:bg-white/[0.024]' : ''
+                  }`}
+                >
                   <span
                     ref={(el) => setNodeRef(idx, el)}
                     aria-hidden="true"

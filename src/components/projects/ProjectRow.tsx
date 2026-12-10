@@ -93,13 +93,13 @@ export const ProjectRow = memo(function ProjectRow({
             {visibleStack.map((tech, tIdx) => (
               <span
                 key={`${tech}-${tIdx}`}
-                className="rounded-md bg-white px-2 py-0.5 font-mono text-[11px] text-zinc-700 ring-1 ring-zinc-950/[0.07] dark:bg-[#111113] dark:text-zinc-300 dark:ring-white/[0.1]"
+                className="rounded-md bg-white px-2 py-0.5 font-mono text-[11px] text-zinc-700 ring-1 ring-zinc-950/[0.09] dark:bg-[#16161A] dark:text-zinc-300 dark:ring-white/[0.11]"
               >
                 {tech}
               </span>
             ))}
             {hiddenStackCount > 0 && (
-              <span className="rounded-md bg-zinc-100/80 px-2 py-0.5 font-mono text-[11px] tabular-nums text-zinc-600 ring-1 ring-zinc-950/[0.06] dark:bg-zinc-900 dark:text-zinc-400 dark:ring-white/[0.08]">
+              <span className="rounded-md bg-zinc-950/[0.045] px-2 py-0.5 font-mono text-[11px] tabular-nums text-zinc-600 ring-1 ring-zinc-950/[0.07] dark:bg-white/[0.06] dark:text-zinc-400 dark:ring-white/[0.09]">
                 +{hiddenStackCount}
                 <span className="sr-only"> more: {hiddenStack.join(', ')}</span>
               </span>

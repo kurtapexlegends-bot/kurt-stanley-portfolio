@@ -252,7 +252,7 @@ export function Navbar({
         aria-hidden="true"
         className={`pointer-events-none absolute inset-0 z-10 transition-colors duration-200 motion-reduce:transition-none ${
           isScrolled
-            ? 'bg-[#FCFCFB]/[0.96] md:bg-[#FCFCFB]/[0.82] md:backdrop-blur-md dark:bg-[#09090B]/[0.96] dark:md:bg-[#09090B]/[0.82]'
+            ? 'bg-[#FCFCFB]/[0.95] md:bg-[#FCFCFB]/[0.82] md:backdrop-blur-md md:backdrop-saturate-150 dark:bg-[#09090B]/[0.95] dark:md:bg-[#09090B]/[0.78]'
             : 'bg-[#FCFCFB]/[0.98] dark:bg-[#09090B]/[0.98]'
         }`}
       />
@@ -320,23 +320,22 @@ export function Navbar({
             type="button"
             onClick={toggleColorScheme}
             data-theme-toggle="true"
-            className="inline-flex h-11 w-11 items-center justify-center rounded-md bg-white text-zinc-600 ring-1 ring-zinc-950/[0.1] transition-[color,background-color,box-shadow,transform] duration-150 ease-out hover:text-zinc-950 hover:ring-zinc-950/25 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none dark:bg-[#111113] dark:text-zinc-400 dark:ring-white/[0.12] dark:hover:bg-zinc-900 dark:hover:text-zinc-50 dark:hover:ring-white/25 sm:h-10 sm:w-10"
+            title="Toggle color theme"
+            className="group surface-card inline-flex h-11 w-11 items-center justify-center rounded-md bg-white text-zinc-600 ring-1 ring-zinc-950/[0.11] transition-[color,background-color,box-shadow,transform] duration-150 ease-out hover:bg-zinc-50 hover:text-zinc-950 hover:ring-zinc-950/25 active:scale-[0.94] motion-reduce:transition-none motion-reduce:transform-none dark:bg-[#141417] dark:text-zinc-400 dark:ring-white/[0.12] dark:hover:bg-[#1C1C21] dark:hover:text-zinc-50 dark:hover:ring-white/25 sm:h-10 sm:w-10"
           >
-            <span className="inline-flex items-center justify-center dark:hidden">
-              <Moon className="h-4 w-4" aria-hidden="true" />
-              <span className="sr-only">Switch to dark theme</span>
+            <span data-theme-icon="true" className="relative h-4 w-4" aria-hidden="true">
+              <Moon className="absolute inset-0 h-4 w-4 rotate-0 scale-100 opacity-100 transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:-rotate-12 motion-reduce:transition-none motion-reduce:transform-none dark:rotate-90 dark:scale-50 dark:opacity-0" />
+              <Sun className="absolute inset-0 h-4 w-4 -rotate-90 scale-50 opacity-0 transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none motion-reduce:transform-none dark:rotate-0 dark:scale-100 dark:opacity-100 dark:group-hover:rotate-12" />
             </span>
-            <span className="hidden items-center justify-center dark:inline-flex">
-              <Sun className="h-4 w-4" aria-hidden="true" />
-              <span className="sr-only">Switch to light theme</span>
-            </span>
+            <span className="sr-only dark:hidden">Switch to dark theme</span>
+            <span className="sr-only hidden dark:inline">Switch to light theme</span>
           </button>
 
           <button
             type="button"
             onClick={handleOpenCommandMenu}
             aria-label="Open command menu"
-            className="inline-flex h-11 w-11 items-center justify-center gap-2 rounded-md bg-white p-0 text-xs font-medium text-zinc-600 ring-1 ring-zinc-950/[0.1] transition-[color,background-color,box-shadow,transform] duration-150 ease-out hover:text-zinc-950 hover:ring-zinc-950/25 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none dark:bg-[#111113] dark:text-zinc-400 dark:ring-white/[0.12] dark:hover:bg-zinc-900 dark:hover:text-zinc-50 dark:hover:ring-white/25 sm:h-10 sm:w-10 lg:h-auto lg:min-h-[40px] lg:w-auto lg:px-3"
+            className="surface-card inline-flex h-11 w-11 items-center justify-center gap-2 rounded-md bg-white p-0 text-xs font-medium text-zinc-600 ring-1 ring-zinc-950/[0.11] transition-[color,background-color,box-shadow,transform] duration-150 ease-out hover:bg-zinc-50 hover:text-zinc-950 hover:ring-zinc-950/25 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none dark:bg-[#141417] dark:text-zinc-400 dark:ring-white/[0.12] dark:hover:bg-[#1C1C21] dark:hover:text-zinc-50 dark:hover:ring-white/25 sm:h-10 sm:w-10 lg:h-auto lg:min-h-[40px] lg:w-auto lg:px-3"
           >
             <Search className="h-4 w-4 text-zinc-600 dark:text-zinc-400 lg:h-3.5 lg:w-3.5 lg:text-zinc-500 dark:lg:text-zinc-400" aria-hidden="true" />
             <kbd className="hidden font-mono text-[11px] font-normal text-zinc-600 dark:text-zinc-400 lg:inline-flex">
@@ -350,7 +349,7 @@ export function Navbar({
                 type="button"
                 onClick={onOpenResume}
                 aria-label="Preview or download Resume PDF"
-                className="hidden min-h-[40px] items-center gap-1.5 rounded-md bg-white px-3 py-1.5 text-xs font-medium text-zinc-950 ring-1 ring-zinc-950/[0.1] transition-[color,background-color,box-shadow,transform] duration-150 ease-out hover:bg-zinc-50 hover:ring-zinc-950/25 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none dark:bg-[#111113] dark:text-zinc-100 dark:ring-white/[0.12] dark:hover:bg-zinc-900 dark:hover:ring-white/25 sm:inline-flex lg:px-3.5"
+                className="surface-card hidden min-h-[40px] items-center gap-1.5 rounded-md bg-white px-3 py-1.5 text-xs font-medium text-zinc-950 ring-1 ring-zinc-950/[0.11] transition-[color,background-color,box-shadow,transform] duration-150 ease-out hover:bg-zinc-50 hover:ring-zinc-950/25 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none dark:bg-[#141417] dark:text-zinc-100 dark:ring-white/[0.12] dark:hover:bg-[#1C1C21] dark:hover:ring-white/25 sm:inline-flex lg:px-3.5"
               >
                 <FileText className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>
@@ -364,7 +363,7 @@ export function Navbar({
                 target={isExternalResume ? '_blank' : undefined}
                 rel={isExternalResume ? 'noopener noreferrer' : undefined}
                 aria-label="Download Resume PDF"
-                className="hidden min-h-[40px] items-center gap-1.5 rounded-md bg-white px-3 py-1.5 text-xs font-medium text-zinc-950 ring-1 ring-zinc-950/[0.1] transition-[color,background-color,box-shadow,transform] duration-150 ease-out hover:bg-zinc-50 hover:ring-zinc-950/25 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none dark:bg-[#111113] dark:text-zinc-100 dark:ring-white/[0.12] dark:hover:bg-zinc-900 dark:hover:ring-white/25 sm:inline-flex lg:px-3.5"
+                className="surface-card hidden min-h-[40px] items-center gap-1.5 rounded-md bg-white px-3 py-1.5 text-xs font-medium text-zinc-950 ring-1 ring-zinc-950/[0.11] transition-[color,background-color,box-shadow,transform] duration-150 ease-out hover:bg-zinc-50 hover:ring-zinc-950/25 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none dark:bg-[#141417] dark:text-zinc-100 dark:ring-white/[0.12] dark:hover:bg-[#1C1C21] dark:hover:ring-white/25 sm:inline-flex lg:px-3.5"
               >
                 <ArrowDownToLine className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>

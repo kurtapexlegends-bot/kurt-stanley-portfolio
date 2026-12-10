@@ -64,7 +64,7 @@ export function ContactInquiryForm({
             onChange={(e) => onNameChange(e.target.value)}
             data-error="contact-name-error"
             placeholder="John Smith"
-            className="portfolio-field mt-1.5 block min-h-[44px] w-full rounded-md border border-zinc-950/[0.12] bg-white px-3 py-2 text-base text-zinc-950 placeholder:text-zinc-500 aria-[invalid=true]:placeholder:text-zinc-600 transition-[color,background-color,border-color] duration-150 motion-reduce:transition-none hover:border-zinc-950/25 dark:border-white/[0.14] dark:bg-[#09090B] dark:text-zinc-100 dark:placeholder:text-zinc-400 dark:aria-[invalid=true]:placeholder:text-zinc-400 dark:hover:border-white/30 sm:text-sm"
+            className="portfolio-field mt-1.5 block min-h-[44px] w-full rounded-md border border-zinc-950/[0.12] bg-[#FCFCFB] px-3 py-2 text-base text-zinc-950 placeholder:text-zinc-500 aria-[invalid=true]:placeholder:text-zinc-600 transition-[color,background-color,border-color] duration-150 motion-reduce:transition-none hover:border-zinc-950/25 focus:border-zinc-950/35 focus:bg-white dark:border-white/[0.14] dark:bg-[#0B0B0E] dark:text-zinc-100 dark:placeholder:text-zinc-500 dark:aria-[invalid=true]:placeholder:text-zinc-400 dark:hover:border-white/30 dark:focus:border-white/35 dark:focus:bg-[#141418] sm:text-sm"
           />
           <div
             id="contact-name-error"
@@ -92,7 +92,7 @@ export function ContactInquiryForm({
             onChange={(e) => onEmailChange(e.target.value)}
             data-error="contact-email-error"
             placeholder="john@example.com"
-            className="portfolio-field mt-1.5 block min-h-[44px] w-full rounded-md border border-zinc-950/[0.12] bg-white px-3 py-2 text-base text-zinc-950 placeholder:text-zinc-500 aria-[invalid=true]:placeholder:text-zinc-600 transition-[color,background-color,border-color] duration-150 motion-reduce:transition-none hover:border-zinc-950/25 dark:border-white/[0.14] dark:bg-[#09090B] dark:text-zinc-100 dark:placeholder:text-zinc-400 dark:aria-[invalid=true]:placeholder:text-zinc-400 dark:hover:border-white/30 sm:text-sm"
+            className="portfolio-field mt-1.5 block min-h-[44px] w-full rounded-md border border-zinc-950/[0.12] bg-[#FCFCFB] px-3 py-2 text-base text-zinc-950 placeholder:text-zinc-500 aria-[invalid=true]:placeholder:text-zinc-600 transition-[color,background-color,border-color] duration-150 motion-reduce:transition-none hover:border-zinc-950/25 focus:border-zinc-950/35 focus:bg-white dark:border-white/[0.14] dark:bg-[#0B0B0E] dark:text-zinc-100 dark:placeholder:text-zinc-500 dark:aria-[invalid=true]:placeholder:text-zinc-400 dark:hover:border-white/30 dark:focus:border-white/35 dark:focus:bg-[#141418] sm:text-sm"
           />
           <div
             id="contact-email-error"
@@ -117,7 +117,7 @@ export function ContactInquiryForm({
             name="inquiryType"
             value={inquiryType}
             onChange={(e) => onInquiryTypeChange(e.target.value)}
-            className="block min-h-[44px] w-full appearance-none rounded-md border border-zinc-950/[0.12] bg-white py-2 pr-9 pl-3 text-base text-zinc-950 transition-[color,background-color,border-color] duration-150 motion-reduce:transition-none hover:border-zinc-950/25 dark:border-white/[0.14] dark:bg-[#09090B] dark:text-zinc-100 dark:hover:border-white/30 sm:text-sm"
+            className="block min-h-[44px] w-full appearance-none rounded-md border border-zinc-950/[0.12] bg-[#FCFCFB] py-2 pr-9 pl-3 text-base text-zinc-950 transition-[color,background-color,border-color] duration-150 motion-reduce:transition-none hover:border-zinc-950/25 focus:border-zinc-950/35 focus:bg-white dark:border-white/[0.14] dark:bg-[#0B0B0E] dark:text-zinc-100 dark:hover:border-white/30 dark:focus:border-white/35 dark:focus:bg-[#141418] sm:text-sm"
           >
             {INQUIRY_OPTIONS.map((option) => (
               <option
@@ -154,7 +154,7 @@ export function ContactInquiryForm({
           onChange={(e) => onMessageChange(e.target.value)}
           data-error="contact-message-error"
           placeholder={`Hi ${firstName}, we are looking for...`}
-          className="portfolio-field mt-1.5 block w-full resize-y rounded-md border border-zinc-950/[0.12] bg-white px-3 py-2 text-base text-zinc-950 placeholder:text-zinc-500 aria-[invalid=true]:placeholder:text-zinc-600 transition-[color,background-color,border-color] duration-150 motion-reduce:transition-none hover:border-zinc-950/25 dark:border-white/[0.14] dark:bg-[#09090B] dark:text-zinc-100 dark:placeholder:text-zinc-400 dark:aria-[invalid=true]:placeholder:text-zinc-400 dark:hover:border-white/30 sm:text-sm"
+          className="portfolio-field mt-1.5 block w-full resize-y rounded-md border border-zinc-950/[0.12] bg-[#FCFCFB] px-3 py-2 text-base text-zinc-950 placeholder:text-zinc-500 aria-[invalid=true]:placeholder:text-zinc-600 transition-[color,background-color,border-color] duration-150 motion-reduce:transition-none hover:border-zinc-950/25 focus:border-zinc-950/35 focus:bg-white dark:border-white/[0.14] dark:bg-[#0B0B0E] dark:text-zinc-100 dark:placeholder:text-zinc-500 dark:aria-[invalid=true]:placeholder:text-zinc-400 dark:hover:border-white/30 dark:focus:border-white/35 dark:focus:bg-[#141418] sm:text-sm"
         />
         <div
           id="contact-message-error"
