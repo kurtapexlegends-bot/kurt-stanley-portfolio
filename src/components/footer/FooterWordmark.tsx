@@ -13,6 +13,7 @@ import './footerWordmark.css';
 import {
   applyWordmarkDomFrame,
   createWordmarkField,
+  reassembleWordmark,
   scheduleShockwaveImpulse,
   SECRET_MOTTOS,
   startGlyphScramble,
@@ -59,6 +60,8 @@ export function FooterWordmark({ name }: FooterWordmarkProps) {
   const timersRef = useRef<number[]>([]);
   const cancelScrambleRef = useRef<(() => void) | null>(null);
   const restoreTimerRef = useRef<number | undefined>(undefined);
+  const reassembleTimerRef = useRef<number | undefined>(undefined);
+  const isBrokenRef = useRef(false);
   const hoverHintTimerRef = useRef<number | undefined>(undefined);
   const clickComboRef = useRef({ count: 0, lastAt: 0 });
   const mottoIdxRef = useRef(0);
@@ -230,9 +233,15 @@ export function FooterWordmark({ name }: FooterWordmarkProps) {
         keyBufferRef.current = '';
         setEggMode('banana');
         scrambleToText('NANO BANANA', 560);
-        triggerGravityBounce(fieldRef.current, wakePhysicsLoop);
-        flashWhisper('nano banana foil unlocked · returning shortly', 3600);
+        isBrokenRef.current = true;
+        triggerGravityBounce(fieldRef.current, wakePhysicsLoop, 1.05);
+        flashWhisper('nano banana foil unlocked · reassembling shortly', 3600);
         toast.success('Nano Banana foil unlocked', { id: 'wordmark-egg' });
+        window.clearTimeout(reassembleTimerRef.current);
+        reassembleTimerRef.current = window.setTimeout(() => {
+          isBrokenRef.current = false;
+          reassembleWordmark(fieldRef.current, wakePhysicsLoop);
+        }, 2800);
         window.clearTimeout(restoreTimerRef.current);
         restoreTimerRef.current = window.setTimeout(() => {
           scrambleToText(baseText, 520);
@@ -261,6 +270,7 @@ export function FooterWordmark({ name }: FooterWordmarkProps) {
       if (rafRef.current !== 0) window.cancelAnimationFrame(rafRef.current);
       cancelScrambleRef.current?.();
       window.clearTimeout(restoreTimerRef.current);
+      window.clearTimeout(reassembleTimerRef.current);
       window.clearTimeout(hoverHintTimerRef.current);
       clearScheduledTimers();
     };
@@ -299,7 +309,7 @@ export function FooterWordmark({ name }: FooterWordmarkProps) {
     if (e.pointerType === 'mouse' && !eggMode) {
       window.clearTimeout(hoverHintTimerRef.current);
       hoverHintTimerRef.current = window.setTimeout(() => {
-        setWhisper('click to ripple · 3× decode · 5× gravity');
+        setWhisper('click to ripple · 3× decode · 5× break');
         setWhisperVisible(true);
       }, HOVER_WHISPER_DELAY_MS);
     }
@@ -338,14 +348,39 @@ export function FooterWordmark({ name }: FooterWordmarkProps) {
     combo.count = now - combo.lastAt <= CLICK_COMBO_WINDOW_MS ? combo.count + 1 : 1;
     combo.lastAt = now;
 
-    if (combo.count === 5) {
+    // If already broken ("sirang letters"), spamming clicks keeps tossing & scattering the letters!
+    if (isBrokenRef.current) {
+      triggerGravityBounce(fieldRef.current, wakePhysicsLoop, 1.15);
+      flashWhisper('still broken · stop clicking to reassemble', 2600);
+      window.clearTimeout(reassembleTimerRef.current);
+      reassembleTimerRef.current = window.setTimeout(() => {
+        isBrokenRef.current = false;
+        reassembleWordmark(fieldRef.current, wakePhysicsLoop);
+        flashWhisper('reassembled.', 1400);
+      }, 2600);
+      return;
+    }
+
+    if (combo.count >= 5) {
       combo.count = 0;
-      triggerGravityBounce(fieldRef.current, wakePhysicsLoop);
-      flashWhisper('gravity bounce unlocked · try typing "banana"', 3000);
+      cancelScrambleRef.current?.();
+      cancelScrambleRef.current = null;
+      window.clearTimeout(restoreTimerRef.current);
+      setDisplayText(baseText);
+      syncSpringCount(fieldRef.current, baseText.length);
+      isBrokenRef.current = true;
+      triggerGravityBounce(fieldRef.current, wakePhysicsLoop, 1.1);
+      flashWhisper('oops, you broke it · keep clicking or wait to reassemble', 3200);
       toast.success('Easter egg unlocked', {
         id: 'wordmark-egg',
-        description: 'Gravity physics mode triggered.',
+        description: 'You broke the wordmark! Spam to toss or wait to repair.',
       });
+      window.clearTimeout(reassembleTimerRef.current);
+      reassembleTimerRef.current = window.setTimeout(() => {
+        isBrokenRef.current = false;
+        reassembleWordmark(fieldRef.current, wakePhysicsLoop);
+        flashWhisper('reassembled.', 1400);
+      }, 3000);
       return;
     }
 
@@ -354,7 +389,7 @@ export function FooterWordmark({ name }: FooterWordmarkProps) {
       mottoIdxRef.current += 1;
       scrambleToText(motto, 480);
       scheduleShockwaveImpulse(fieldRef.current, closestIdx, timersRef.current, wakePhysicsLoop);
-      flashWhisper(`decoded: ${motto.toLowerCase()} · click 5× for gravity`, 2800);
+      flashWhisper(`decoded: ${motto.toLowerCase()} · click 5× to break`, 2800);
       window.clearTimeout(restoreTimerRef.current);
       restoreTimerRef.current = window.setTimeout(() => scrambleToText(baseText, 480), 2600);
       return;

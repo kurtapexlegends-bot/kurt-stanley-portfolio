@@ -7,8 +7,11 @@ export interface CharSpring {
   vrot: number;
   scale: number;
   vscale: number;
-  /** Temporary gravity-bounce mode active until character settles back on baseline. */
+  /** Temporary broken/collapsed physics mode until reassembled. */
   gravity: boolean;
+  /** Resting broken pose (stays crooked/collapsed on the floor until reassembly). */
+  broken: boolean;
+  floorY: number;
 }
 
 export interface WordmarkFieldState {
@@ -43,6 +46,8 @@ export function createCharSpring(): CharSpring {
     scale: 1,
     vscale: 0,
     gravity: false,
+    broken: false,
+    floorY: 0,
   };
 }
 
@@ -98,20 +103,39 @@ export function scheduleShockwaveImpulse(
   }
 }
 
-/** Easter egg: launches every letter into a damped gravity-bounce cascade. */
+/** Easter egg: breaks & scatters every letter into tumbled, crooked pieces that stay collapsed until reassembled. */
 export function triggerGravityBounce(
+  state: WordmarkFieldState,
+  wakeLoop: () => void,
+  intensity = 1
+): void {
+  const boost = Math.min(1.45, Math.max(0.85, intensity));
+  for (let i = 0; i < state.springs.length; i += 1) {
+    const sp = state.springs[i];
+    if (!sp) continue;
+    const sign = (i + Math.floor(Math.random() * 2)) % 2 === 0 ? 1 : -1;
+    sp.gravity = true;
+    sp.broken = true;
+    sp.floorY = 4 + ((i * 7) % 14);
+    sp.vy = -(280 + Math.random() * 240) * boost;
+    sp.vx = sign * (45 + Math.random() * 95) * boost;
+    sp.vrot = sign * (130 + Math.random() * 210) * boost;
+    sp.vscale = 0.6;
+  }
+  wakeLoop();
+}
+
+/** Smoothly pulls all broken/scattered letters back into crisp alignment via damped springs. */
+export function reassembleWordmark(
   state: WordmarkFieldState,
   wakeLoop: () => void
 ): void {
   for (let i = 0; i < state.springs.length; i += 1) {
     const sp = state.springs[i];
     if (!sp) continue;
-    const spread = ((i % 2 === 0 ? 1 : -1) * (25 + (i % 4) * 14));
-    sp.gravity = true;
-    sp.vy = -(310 + ((i * 53) % 140));
-    sp.vx = spread;
-    sp.vrot = ((i % 2 === 0 ? 1 : -1) * (55 + (i % 3) * 28));
-    sp.vscale = 0.7;
+    sp.gravity = false;
+    sp.broken = false;
+    sp.floorY = 0;
   }
   wakeLoop();
 }
@@ -180,24 +204,32 @@ export function stepWordmarkPhysics(
     if (sp.gravity) {
       sp.vy += GRAVITY_ACCEL * dt;
       sp.y += sp.vy * dt;
-      sp.x += sp.vx * dt;
-      sp.vx *= Math.exp(-3.5 * dt);
-      sp.rot += sp.vrot * dt;
-      sp.vrot *= Math.exp(-4.2 * dt);
+      sp.x = Math.max(-90, Math.min(90, sp.x + sp.vx * dt));
+      sp.vx *= Math.exp(-2.6 * dt);
+      sp.rot = Math.max(-72, Math.min(72, sp.rot + sp.vrot * dt));
+      sp.vrot *= Math.exp(-3.1 * dt);
       sp.scale += (1 - sp.scale) * followAlpha;
       sp.vscale = 0;
 
-      if (sp.y >= 0) {
-        sp.y = 0;
-        if (Math.abs(sp.vy) > 55) {
+      if (sp.y >= sp.floorY) {
+        sp.y = sp.floorY;
+        if (Math.abs(sp.vy) > 65) {
           sp.vy = -sp.vy * BOUNCE_RESTITUTION;
-          sp.vrot *= 0.6;
+          sp.vx *= 0.72;
+          sp.vrot *= 0.58;
         } else {
           sp.vy = 0;
+          sp.vx = 0;
+          sp.vrot = 0;
           sp.gravity = false;
         }
       }
       anyActive = true;
+      continue;
+    }
+
+    // Stay visibly broken/collapsed on the floor until reassembleWordmark() is called
+    if (sp.broken) {
       continue;
     }
 
