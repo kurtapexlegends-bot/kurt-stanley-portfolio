@@ -8,34 +8,86 @@ import {
   type PointerEvent,
 } from 'react';
 import { useReveal } from '../../hooks/useReveal';
+import { toast } from '../../utils/toast';
 import './footerWordmark.css';
+import {
+  applyWordmarkDomFrame,
+  createWordmarkField,
+  scheduleShockwaveImpulse,
+  SECRET_MOTTOS,
+  startGlyphScramble,
+  stepWordmarkPhysics,
+  syncSpringCount,
+  triggerGravityBounce,
+} from './wordmarkPhysics';
 
 interface FooterWordmarkProps {
   name: string;
 }
 
-const PROXIMITY_RADIUS_PX = 165;
-const RIPPLE_CLEANUP_MS = 920;
+type EggMode = 'supernova' | 'banana' | null;
+
+const CLICK_COMBO_WINDOW_MS = 650;
+const HOVER_WHISPER_DELAY_MS = 1600;
 
 /**
  * Interactive 3-layer architectural footer wordmark (Space Grotesk 700):
- * engraved CNC hairline base + ambient metallic sheen + luminous pointer/touch spotlight
- * with magnetic per-character proximity wave and tap ripple.
+ * - 120fps dt-normalized damped spring physics per character (zero idle CPU)
+ * - Nano Banana monochrome liquid-chrome foil spotlight with cursor parallax
+ * - Click shockwaves, 3× glyph-decode motto scramble, 5× gravity bounce, and secret keyboard codes (`kurt`, `banana`)
  */
 export function FooterWordmark({ name }: FooterWordmarkProps) {
   const { ref: revealRef, isVisible: isRevealed } = useReveal<HTMLDivElement>({
     rootMargin: '0px 0px -12px 0px',
   });
+  const baseText = useMemo(() => name.trim().toUpperCase(), [name]);
+  const [displayText, setDisplayText] = useState(baseText);
+  const [isInView, setIsInView] = useState(false);
+  const [eggMode, setEggMode] = useState<EggMode>(null);
+  const [whisper, setWhisper] = useState<string>('');
+  const [whisperVisible, setWhisperVisible] = useState(false);
+  const [pulseState, setPulseState] = useState<{ id: number; x: number; y: number } | null>(null);
+
+  const chars = useMemo(() => Array.from(displayText), [displayText]);
   const stageRef = useRef<HTMLDivElement>(null);
   const baseCharRefs = useRef<Array<HTMLSpanElement | null>>([]);
+  const innerLayerRefs = useRef<Array<Array<HTMLSpanElement | null>>>([[], [], []]);
   const charCentersRef = useRef<number[]>([]);
+  const fieldRef = useRef(createWordmarkField(baseText.length));
   const rafRef = useRef(0);
-  const rippleTimerRef = useRef<number | undefined>(undefined);
-  const pointerRef = useRef({ x: -999, y: -999 });
-  const [isInView, setIsInView] = useState(false);
-  const [rippleOrigin, setRippleOrigin] = useState<number | null>(null);
+  const lastFrameRef = useRef(0);
+  const timersRef = useRef<number[]>([]);
+  const cancelScrambleRef = useRef<(() => void) | null>(null);
+  const restoreTimerRef = useRef<number | undefined>(undefined);
+  const hoverHintTimerRef = useRef<number | undefined>(undefined);
+  const clickComboRef = useRef({ count: 0, lastAt: 0 });
+  const mottoIdxRef = useRef(0);
+  const keyBufferRef = useRef('');
+  const reducedMotionRef = useRef(false);
 
-  const chars = useMemo(() => Array.from(name.trim().toUpperCase()), [name]);
+  useEffect(() => {
+    setDisplayText(baseText);
+  }, [baseText]);
+
+  useEffect(() => {
+    reducedMotionRef.current =
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  }, []);
+
+  const clearScheduledTimers = useCallback(() => {
+    for (const id of timersRef.current) window.clearTimeout(id);
+    timersRef.current = [];
+  }, []);
+
+  const scheduleTimer = useCallback((fn: () => void, ms: number) => {
+    const id = window.setTimeout(() => {
+      timersRef.current = timersRef.current.filter((t) => t !== id);
+      fn();
+    }, ms);
+    timersRef.current.push(id);
+    return id;
+  }, []);
 
   const measureCharCenters = useCallback(() => {
     const stageEl = stageRef.current;
@@ -54,8 +106,66 @@ export function FooterWordmark({ name }: FooterWordmarkProps) {
     charCentersRef.current = centers;
   }, [chars.length]);
 
+  const applyFrameToDom = useCallback(() => {
+    const stageEl = stageRef.current;
+    if (!stageEl) return;
+    applyWordmarkDomFrame(stageEl, fieldRef.current, innerLayerRefs.current);
+  }, []);
+
+  const wakePhysicsLoop = useCallback(() => {
+    if (reducedMotionRef.current || rafRef.current !== 0) return;
+    lastFrameRef.current = performance.now();
+
+    const tick = (now: number) => {
+      const dt = (now - lastFrameRef.current) / 1000;
+      lastFrameRef.current = now;
+      const keepRunning = stepWordmarkPhysics(fieldRef.current, charCentersRef.current, dt);
+      applyFrameToDom();
+
+      if (keepRunning) {
+        rafRef.current = window.requestAnimationFrame(tick);
+      } else {
+        rafRef.current = 0;
+      }
+    };
+
+    rafRef.current = window.requestAnimationFrame(tick);
+  }, [applyFrameToDom]);
+
+  const scrambleToText = useCallback((target: string, durationMs = 520) => {
+    cancelScrambleRef.current?.();
+    cancelScrambleRef.current = null;
+    if (reducedMotionRef.current) {
+      setDisplayText(target);
+      return;
+    }
+    cancelScrambleRef.current = startGlyphScramble(
+      target,
+      durationMs,
+      setDisplayText,
+      () => {
+        cancelScrambleRef.current = null;
+      }
+    );
+  }, []);
+
+  const flashWhisper = useCallback(
+    (text: string, autoHideMs?: number) => {
+      setWhisper(text);
+      setWhisperVisible(true);
+      if (autoHideMs) {
+        scheduleTimer(() => setWhisperVisible(false), autoHideMs);
+      }
+    },
+    [scheduleTimer]
+  );
+
   useEffect(() => {
     baseCharRefs.current.length = chars.length;
+    for (let l = 0; l < 3; l += 1) {
+      innerLayerRefs.current[l].length = chars.length;
+    }
+    syncSpringCount(fieldRef.current, chars.length);
     measureCharCenters();
 
     let resizeRaf = 0;
@@ -88,61 +198,73 @@ export function FooterWordmark({ name }: FooterWordmarkProps) {
       setIsInView(true);
       return;
     }
-
     const observer = new IntersectionObserver(
       (entries) => {
         const visible = entries.some((entry) => entry.isIntersecting);
         setIsInView((prev) => (prev === visible ? prev : visible));
       },
-      { rootMargin: '80px 0px' }
+      { rootMargin: '120px 0px' }
     );
-
     observer.observe(node);
     return () => observer.disconnect();
   }, []);
 
+  // Secret keyboard easter eggs while footer is in view (`kurt` or `banana`)
   useEffect(() => {
-    return () => {
-      if (rafRef.current !== 0) window.cancelAnimationFrame(rafRef.current);
-      if (rippleTimerRef.current !== undefined) {
-        window.clearTimeout(rippleTimerRef.current);
-      }
-    };
-  }, []);
-
-  const applyMagneticField = useCallback(
-    (active: boolean) => {
-      const el = stageRef.current;
-      if (!el) return;
-
-      if (!active) {
-        el.style.setProperty('--spot-opacity', '0');
-        for (let i = 0; i < chars.length; i += 1) {
-          el.style.setProperty(`--l${i}`, '0');
-        }
+    if (!isInView) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey || e.key.length !== 1) return;
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.isContentEditable)
+      ) {
         return;
       }
 
-      const { x, y } = pointerRef.current;
-      el.style.setProperty('--fx', `${x.toFixed(1)}px`);
-      el.style.setProperty('--fy', `${y.toFixed(1)}px`);
-      el.style.setProperty('--spot-opacity', '1');
+      keyBufferRef.current = (keyBufferRef.current + e.key.toLowerCase()).slice(-10);
 
-      const centers = charCentersRef.current;
-      for (let i = 0; i < chars.length; i += 1) {
-        const center = centers[i];
-        if (center === undefined || center < -1000) {
-          el.style.setProperty(`--l${i}`, '0');
-          continue;
-        }
-        const dist = Math.abs(x - center);
-        const raw = Math.max(0, 1 - dist / PROXIMITY_RADIUS_PX);
-        const smooth = raw * raw * (3 - 2 * raw);
-        el.style.setProperty(`--l${i}`, smooth.toFixed(3));
+      if (keyBufferRef.current.endsWith('banana')) {
+        keyBufferRef.current = '';
+        setEggMode('banana');
+        scrambleToText('NANO BANANA', 560);
+        triggerGravityBounce(fieldRef.current, wakePhysicsLoop);
+        flashWhisper('nano banana foil unlocked · returning shortly', 3600);
+        toast.success('Nano Banana foil unlocked', { id: 'wordmark-egg' });
+        window.clearTimeout(restoreTimerRef.current);
+        restoreTimerRef.current = window.setTimeout(() => {
+          scrambleToText(baseText, 520);
+          setEggMode(null);
+        }, 3600);
+      } else if (keyBufferRef.current.endsWith('kurt')) {
+        keyBufferRef.current = '';
+        setEggMode('supernova');
+        scheduleShockwaveImpulse(
+          fieldRef.current,
+          Math.floor(chars.length / 2),
+          timersRef.current,
+          wakePhysicsLoop
+        );
+        flashWhisper('chrome supernova · craft mode', 2600);
+        scheduleTimer(() => setEggMode(null), 2400);
       }
-    },
-    [chars.length]
-  );
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isInView, baseText, chars.length, scrambleToText, wakePhysicsLoop, flashWhisper, scheduleTimer]);
+
+  useEffect(() => {
+    return () => {
+      if (rafRef.current !== 0) window.cancelAnimationFrame(rafRef.current);
+      cancelScrambleRef.current?.();
+      window.clearTimeout(restoreTimerRef.current);
+      window.clearTimeout(hoverHintTimerRef.current);
+      clearScheduledTimers();
+    };
+  }, [clearScheduledTimers]);
 
   const handlePointerMove = (e: PointerEvent<HTMLDivElement>) => {
     const el = stageRef.current;
@@ -151,22 +273,43 @@ export function FooterWordmark({ name }: FooterWordmarkProps) {
       measureCharCenters();
     }
     const rect = el.getBoundingClientRect();
-    pointerRef.current.x = e.clientX - rect.left;
-    pointerRef.current.y = e.clientY - rect.top;
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+    const now = performance.now();
+    const state = fieldRef.current;
 
-    if (rafRef.current !== 0) return;
-    rafRef.current = window.requestAnimationFrame(() => {
-      rafRef.current = 0;
-      applyMagneticField(true);
-    });
+    if (state.pointerActive && state.lastPointerTime > 0) {
+      const dtSec = Math.max(0.004, (now - state.lastPointerTime) / 1000);
+      const rawVx = (x - state.lastPointerX) / dtSec;
+      state.pointerVx = state.pointerVx * 0.65 + Math.max(-2200, Math.min(2200, rawVx)) * 0.35;
+    } else {
+      state.pointerVx = 0;
+    }
+    state.lastPointerX = x;
+    state.lastPointerTime = now;
+    state.targetX = x;
+    state.targetY = y;
+    state.pointerActive = true;
+
+    wakePhysicsLoop();
+  };
+
+  const handlePointerEnter = (e: PointerEvent<HTMLDivElement>) => {
+    handlePointerMove(e);
+    if (e.pointerType === 'mouse' && !eggMode) {
+      window.clearTimeout(hoverHintTimerRef.current);
+      hoverHintTimerRef.current = window.setTimeout(() => {
+        setWhisper('click to ripple · 3× decode · 5× gravity');
+        setWhisperVisible(true);
+      }, HOVER_WHISPER_DELAY_MS);
+    }
   };
 
   const handlePointerLeave = () => {
-    if (rafRef.current !== 0) {
-      window.cancelAnimationFrame(rafRef.current);
-      rafRef.current = 0;
-    }
-    applyMagneticField(false);
+    fieldRef.current.pointerActive = false;
+    window.clearTimeout(hoverHintTimerRef.current);
+    if (!eggMode) setWhisperVisible(false);
+    wakePhysicsLoop();
   };
 
   const handlePointerDown = (e: PointerEvent<HTMLDivElement>) => {
@@ -175,6 +318,8 @@ export function FooterWordmark({ name }: FooterWordmarkProps) {
     if (!el) return;
     const rect = el.getBoundingClientRect();
     const tapX = e.clientX - rect.left;
+    const tapY = e.clientY - rect.top;
+
     let closestIdx = Math.floor(chars.length / 2);
     let minDist = Number.POSITIVE_INFINITY;
     for (let i = 0; i < charCentersRef.current.length; i += 1) {
@@ -185,20 +330,44 @@ export function FooterWordmark({ name }: FooterWordmarkProps) {
       }
     }
 
-    if (rippleTimerRef.current !== undefined) {
-      window.clearTimeout(rippleTimerRef.current);
+    setPulseState({ id: Date.now(), x: tapX, y: tapY });
+    scheduleTimer(() => setPulseState(null), 650);
+
+    const now = performance.now();
+    const combo = clickComboRef.current;
+    combo.count = now - combo.lastAt <= CLICK_COMBO_WINDOW_MS ? combo.count + 1 : 1;
+    combo.lastAt = now;
+
+    if (combo.count === 5) {
+      combo.count = 0;
+      triggerGravityBounce(fieldRef.current, wakePhysicsLoop);
+      flashWhisper('gravity bounce unlocked · try typing "banana"', 3000);
+      toast.success('Easter egg unlocked', {
+        id: 'wordmark-egg',
+        description: 'Gravity physics mode triggered.',
+      });
+      return;
     }
-    setRippleOrigin(null);
-    window.requestAnimationFrame(() => {
-      setRippleOrigin(closestIdx);
-      rippleTimerRef.current = window.setTimeout(() => {
-        rippleTimerRef.current = undefined;
-        setRippleOrigin(null);
-      }, RIPPLE_CLEANUP_MS);
-    });
+
+    if (combo.count === 3) {
+      const motto = SECRET_MOTTOS[mottoIdxRef.current % SECRET_MOTTOS.length];
+      mottoIdxRef.current += 1;
+      scrambleToText(motto, 480);
+      scheduleShockwaveImpulse(fieldRef.current, closestIdx, timersRef.current, wakePhysicsLoop);
+      flashWhisper(`decoded: ${motto.toLowerCase()} · click 5× for gravity`, 2800);
+      window.clearTimeout(restoreTimerRef.current);
+      restoreTimerRef.current = window.setTimeout(() => scrambleToText(baseText, 480), 2600);
+      return;
+    }
+
+    scheduleShockwaveImpulse(fieldRef.current, closestIdx, timersRef.current, wakePhysicsLoop);
   };
 
-  const renderChars = (layerKey: string, registerRefs = false) =>
+  const totalChars = Math.max(1, chars.length - 1);
+  const wordmarkScale =
+    chars.length > 12 ? Math.max(0.72, 12 / chars.length) : 1;
+
+  const renderChars = (layerIdx: 0 | 1 | 2, layerKey: string) =>
     chars.map((char, idx) =>
       char === ' ' ? (
         <span
@@ -212,26 +381,21 @@ export function FooterWordmark({ name }: FooterWordmarkProps) {
         <span
           key={`${layerKey}-${idx}`}
           ref={
-            registerRefs
+            layerIdx === 0
               ? (el) => {
                   baseCharRefs.current[idx] = el;
                 }
               : undefined
           }
           className="footer-wordmark-char"
-          style={{ transitionDelay: `${idx * 32}ms` }}
+          style={{ transitionDelay: `${idx * 28}ms` }}
         >
           <span
+            ref={(el) => {
+              innerLayerRefs.current[layerIdx][idx] = el;
+            }}
             className="footer-wordmark-char-inner"
-            style={
-              {
-                '--lift': `var(--l${idx}, 0)`,
-                '--ripple-delay':
-                  rippleOrigin !== null
-                    ? `${Math.abs(idx - rippleOrigin) * 36}ms`
-                    : '0ms',
-              } as CSSProperties
-            }
+            style={{ '--char-ratio': (idx / totalChars).toFixed(3) } as CSSProperties}
           >
             {char}
           </span>
@@ -246,31 +410,51 @@ export function FooterWordmark({ name }: FooterWordmarkProps) {
         aria-hidden="true"
         data-revealed={isRevealed ? 'true' : 'false'}
         data-in-view={isInView ? 'true' : 'false'}
-        data-rippling={rippleOrigin !== null ? 'true' : undefined}
-        onPointerEnter={handlePointerMove}
+        data-egg={eggMode ?? undefined}
+        onPointerEnter={handlePointerEnter}
         onPointerMove={handlePointerMove}
         onPointerDown={handlePointerDown}
         onPointerLeave={handlePointerLeave}
-        onPointerUp={() => {
-          if (window.matchMedia?.('(hover: none)').matches) {
-            handlePointerLeave();
-          }
+        onPointerUp={(e) => {
+          if (e.pointerType !== 'mouse') handlePointerLeave();
         }}
         onPointerCancel={handlePointerLeave}
+        style={{ '--wordmark-scale': wordmarkScale.toFixed(3) } as CSSProperties}
         className="footer-wordmark-stage relative"
       >
+        {pulseState && (
+          <span
+            key={pulseState.id}
+            className="footer-wordmark-pulse"
+            style={
+              {
+                '--pulse-x': `${pulseState.x.toFixed(1)}px`,
+                '--pulse-y': `${pulseState.y.toFixed(1)}px`,
+              } as CSSProperties
+            }
+          />
+        )}
+
         <p className="footer-wordmark-text footer-wordmark-base relative">
-          {renderChars('base', true)}
+          {renderChars(0, 'base')}
         </p>
 
         <p className="footer-wordmark-text footer-wordmark-sheen pointer-events-none absolute inset-x-0 top-0">
-          {renderChars('sheen')}
+          {renderChars(1, 'sheen')}
         </p>
 
         <p className="footer-wordmark-text footer-wordmark-spotlight pointer-events-none absolute inset-x-0 top-0">
-          {renderChars('spot')}
+          {renderChars(2, 'spot')}
         </p>
       </div>
+
+      <p
+        aria-hidden="true"
+        data-visible={whisperVisible && Boolean(whisper) ? 'true' : 'false'}
+        className="footer-wordmark-whisper mt-1"
+      >
+        {whisper || '\u00A0'}
+      </p>
     </div>
   );
 }
