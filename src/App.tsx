@@ -384,7 +384,7 @@ export default function App() {
     <div
       onPointerOverCapture={handlePrefetchIntent}
       onFocusCapture={handlePrefetchIntent}
-      className="min-h-screen bg-[#FCFCFB] text-zinc-950 antialiased selection:bg-zinc-950 selection:text-white dark:bg-[#09090B] dark:text-zinc-50 dark:selection:bg-zinc-100 dark:selection:text-zinc-950"
+      className="min-h-screen bg-[#FCFCFB] text-zinc-950 antialiased dark:bg-[#09090B] dark:text-zinc-50"
     >
       <a
         href="#main-content"
